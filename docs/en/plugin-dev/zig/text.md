@@ -4,6 +4,7 @@ Chat messages, titles, item names and menu titles are all text components. `pump
 
 ## Plain and formatted text
 
+<!-- #region example -->
 ```zig
 const msg = pumpkin.msg;
 
@@ -11,6 +12,7 @@ player.sendSystemMessage(msg.plain("Hello!"), false);
 player.sendSystemMessage(msg.fmt(.gold, "You have {d} coins.", .{coins}), false);
 player.sendSystemMessage(msg.fmt(null, "Welcome back, {s}.", .{player.getName()}), false);
 ```
+<!-- #endregion example -->
 
 `msg.plain` makes unstyled text. `msg.fmt` takes a color, a `std.fmt` format string and its arguments. Pass `null` as the color to keep the default.
 
@@ -53,7 +55,7 @@ const joined = pumpkin.TextComponent.translate("multiplayer.player.joined", &.{n
 joined.colorNamed(.yellow);
 ```
 
-[The `hello` example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/hello.zig) builds a styled join message.
+`examples/hello.zig` builds a styled join message.
 
 ## Styles in items, menus and prompts
 
@@ -75,3 +77,12 @@ const label = item.build(.{
 `Span.hover` is plain text. For a styled hover, build the component directly and call `component.hoverShowText(msg.build(spans))`. A `.click = .{ .copy = "text" }` action copies text to the player's clipboard; it does not clone the component.
 
 `TextComponent.toJson()` returns JSON text valid for the current callback, and `TextComponent.fromJson(json)` returns an `.ok` component or an `.err` message. Copy serialized text into [owned memory](./memory) before keeping it for another callback.
+
+## Broadcasting in v0.2
+
+```zig
+pumpkin.msg.broadcast(server, "Maintenance in five minutes.");
+server.broadcastMessage(pumpkin.msg.plain("Welcome!"), pumpkin.msg.plain("Guide"));
+```
+
+The first line sends plain system text to each online player. The second passes a message and a sender to the chat API. It consumes both components, even when you use `broadcastMessageAsync`. Build fresh components if you need to send the same message again.

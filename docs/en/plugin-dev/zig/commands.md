@@ -1,11 +1,12 @@
 # Commands
 
-Commands are declared as a tree with `pumpkin.cmd`. The server sends the tree to the client, which uses it to complete commands and check arguments while the player types. A handler only runs once the input has been parsed.
+Once you register `/hello`, Minecraft can suggest it as soon as you type `/he`. That’s because Pumpkin sends the command tree you declare with `pumpkin.cmd` to the client. The server parses the finished command before calling your handler.
 
 ## A first command
 
 Commands listed in `pub const commands` are registered before `onLoad` runs:
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -34,16 +35,41 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 The first entry in `names` is the command's name and the rest are aliases, so this command answers to both `/hello` and `/hi`.
 
-Every command needs a permission node, and the node has to start with the plugin's name followed by a colon. `cmd` registers the node with the server, and `default` decides who has it when the server's permission config doesn't mention it. It is `.allow` unless you set it. `.deny` gives it to no one by default, and `.{ .op = .two }` gives it to operators of level two and above. Set `register_permission = false` when you register the node yourself, for example with children; `description` and `default` then do not register or change that node.
+If you rename the plugin, change the prefix of `my-zig-plugin:command.hello` to match `metadata.name`. Both names use the same permission. The server’s permission settings take precedence over the default in your command spec.
+
+| `.default` | Who can run the command by default |
+| --- | --- |
+| `.allow` (the default) | Everyone |
+| `.deny` | Nobody |
+| `.{ .op = .two }` | Operators of level 2 or higher |
+
+If you register the permission yourself, set `.register_permission = false`. The command’s `description` and `default` then leave that permission alone.
 
 The root permission applies to the whole command tree. Child nodes have no separate permission field; check any additional access rules in their handlers.
 
 A handler finishes with `cmd.ok(n)`, where `n` is the command's result, or with `cmd.fail("...")`, which shows the message to the sender as an error.
 
 Commands can also be registered later, from `onLoad` or anywhere else that has the plugin's context, with `try cmd.register(ctx, spec)`.
+
+## What if the console runs the command?
+
+The console has a name, so the greeting works there too. It has no XP level. Replace `hello` above with this version to see how `sender.asPlayer()` handles that difference.
+
+<!-- #region sender -->
+```zig
+fn hello(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
+    const player = sender.asPlayer() orelse return cmd.fail("Run this command in game");
+    sender.sendMessage(msg.fmt(.gold, "XP level: {d}", .{player.getExperienceLevel()}));
+    return cmd.ok(1);
+}
+```
+<!-- #endregion sender -->
+
+Run `/hi` in game and compare the number with the level above your XP bar. Then type `hello` in the server console. The console gets the error message because `asPlayer()` returned `null`. The check belongs before any code that needs a player.
 
 ## Arguments
 
@@ -156,10 +182,16 @@ fn suggestKits(_: cmd.Sender, _: pumpkin.Server, request: pumpkin.command.Sugges
 
 `cmd.suggestions` offers values with a case-sensitive prefix matching what the player has typed so far.
 
-[The `heal` example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig) has a command tree with arguments read through `cmd.typed`.
+`examples/heal.zig` has a command tree with arguments read through `cmd.typed`.
 
 ## Commands with and without arguments
 
-Put `run` on the root when a command has a useful no-argument form, and on its argument nodes for the other forms. In the [heal example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig), `/heal` heals the sender, while `/heal <target> [amount]` selects another player. The root handler checks `sender.asPlayer()` because commands can also come from the console.
+Put `run` on the root when a command has a useful no-argument form, and on its argument nodes for the other forms. In `examples/heal.zig`, `/heal` heals the sender, while `/heal <target> [amount]` selects another player. The root handler checks `sender.asPlayer()` because commands can also come from the console.
 
 Use `cmd.defaultBadArgument(sender, name, problem)` for cases your custom argument-error hook does not handle. The hook changes typed argument errors; failures in the command's own logic still return `cmd.fail` or `cmd.failWith` directly.
+
+## Commands that reply later
+
+Return a `cmd.Result` during the command callback. For a slow request, check `sender.asPlayer()`, acknowledge the request and pass the UUID to a [scheduled task](./async). Look the player up again before replying. A successful command result then means the request was accepted. Report any later failure separately.
+
+Declarative commands register before `onLoad`. If you modify the command tree at runtime, call `ctx.reloadCommandsForEveryone()` after the changes to refresh connected clients.

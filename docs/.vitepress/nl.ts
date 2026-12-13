@@ -396,6 +396,70 @@ export const nl = defineConfig({
                                 text: "Quick Start",
                                 link: "/nl/plugin-dev/zig/quick-start",
                             },
+                            {
+                                text: "Van API v0.1 naar v0.2",
+                                link: "/nl/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "Synchrone en asynchrone aanroepen",
+                                link: "/nl/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "Hoe een plugin draait",
+                                link: "/nl/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/nl/plugin-dev/zig/gametest",
+                            },
+                            {
+                                text: "Events",
+                                link: "/nl/plugin-dev/zig/events",
+                            },
+                            {
+                                text: "Commando’s",
+                                link: "/nl/plugin-dev/zig/commands",
+                            },
+                            {
+                                text: "Tekst",
+                                link: "/nl/plugin-dev/zig/text",
+                            },
+                            {
+                                text: "Menu’s",
+                                link: "/nl/plugin-dev/zig/menus",
+                            },
+                            {
+                                text: "Vragen in de chat",
+                                link: "/nl/plugin-dev/zig/prompts",
+                            },
+                            {
+                                text: "Voorwerpen",
+                                link: "/nl/plugin-dev/zig/items",
+                            },
+                            {
+                                text: "Taken plannen",
+                                link: "/nl/plugin-dev/zig/scheduling",
+                            },
+                            {
+                                text: "Bestanden en instellingen",
+                                link: "/nl/plugin-dev/zig/files",
+                            },
+                            {
+                                text: "Spelersgegevens",
+                                link: "/nl/plugin-dev/zig/player-data",
+                            },
+                            {
+                                text: "Netwerk",
+                                link: "/nl/plugin-dev/zig/networking",
+                            },
+                            {
+                                text: "Handles en geheugen",
+                                link: "/nl/plugin-dev/zig/memory",
+                            },
+                            {
+                                text: "Wijzigingen",
+                                link: "/nl/plugin-dev/zig/changelog",
+                            },
                         ],
                     },
                     {

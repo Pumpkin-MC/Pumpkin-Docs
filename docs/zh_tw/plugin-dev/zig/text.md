@@ -53,7 +53,7 @@ const joined = pumpkin.TextComponent.translate("multiplayer.player.joined", &.{n
 joined.colorNamed(.yellow);
 ```
 
-[`hello` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/hello.zig)建構了一條帶樣式的加入訊息。
+`examples/hello.zig`建構了一條帶樣式的加入訊息。
 
 ## 物品、選單和提示中的樣式
 
@@ -75,3 +75,5 @@ const label = item.build(.{
 `Span.hover` 是純文字。若需要帶樣式的懸停文字，請直接建構元件並呼叫 `component.hoverShowText(msg.build(spans))`。`.click = .{ .copy = "text" }` 行為會將文字複製到玩家的剪貼簿；它不會克隆元件。
 
 `TextComponent.toJson()` 返回在目前回呼期間有效的 JSON 文字，`TextComponent.fromJson(json)` 返回 `.ok` 元件或 `.err` 訊息。若要在另一個回呼中保留序列化文字，請先將其複製到[自有記憶體](./memory)中。
+
+純文字系統訊息使用 `pumpkin.msg.broadcast(server, text)`。聊天訊息使用 `server.broadcastMessage(message, sender)`，它會消耗兩個文字元件。

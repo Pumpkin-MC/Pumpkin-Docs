@@ -396,6 +396,70 @@ export const jaJP = defineConfig({
                                 text: "クイックスタート",
                                 link: "/ja_jp/plugin-dev/zig/quick-start",
                             },
+                            {
+                                text: "プラグイン API v0.1 から v0.2 への移行",
+                                link: "/ja_jp/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "同期呼び出しと非同期呼び出し",
+                                link: "/ja_jp/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "プラグインの実行の仕組み",
+                                link: "/ja_jp/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/ja_jp/plugin-dev/zig/gametest",
+                            },
+                            {
+                                text: "イベント",
+                                link: "/ja_jp/plugin-dev/zig/events",
+                            },
+                            {
+                                text: "コマンド",
+                                link: "/ja_jp/plugin-dev/zig/commands",
+                            },
+                            {
+                                text: "テキスト",
+                                link: "/ja_jp/plugin-dev/zig/text",
+                            },
+                            {
+                                text: "メニュー",
+                                link: "/ja_jp/plugin-dev/zig/menus",
+                            },
+                            {
+                                text: "チャットでの質問",
+                                link: "/ja_jp/plugin-dev/zig/prompts",
+                            },
+                            {
+                                text: "アイテム",
+                                link: "/ja_jp/plugin-dev/zig/items",
+                            },
+                            {
+                                text: "タスクの予約",
+                                link: "/ja_jp/plugin-dev/zig/scheduling",
+                            },
+                            {
+                                text: "ファイルと設定",
+                                link: "/ja_jp/plugin-dev/zig/files",
+                            },
+                            {
+                                text: "プレイヤーデータ",
+                                link: "/ja_jp/plugin-dev/zig/player-data",
+                            },
+                            {
+                                text: "ネットワーク",
+                                link: "/ja_jp/plugin-dev/zig/networking",
+                            },
+                            {
+                                text: "ハンドルとメモリ",
+                                link: "/ja_jp/plugin-dev/zig/memory",
+                            },
+                            {
+                                text: "変更履歴",
+                                link: "/ja_jp/plugin-dev/zig/changelog",
+                            },
                         ],
                     },
                     {

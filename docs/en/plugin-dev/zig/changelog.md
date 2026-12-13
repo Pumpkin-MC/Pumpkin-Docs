@@ -2,6 +2,21 @@
 
 Changes to the Zig bindings and helpers, grouped by `pumpkin-api-zig` version. These versions are separate from Pumpkin server releases. The plugin API revision named by a release must still match the server.
 
+## 0.3.0
+
+Use a Zig SDK revision built for `pumpkin:plugin@0.2.0` and a server with WASI Preview 3. The old Zig package tag `v0.2.0` targets the v0.1 API. [Migrating from v0.1](./migration) explains how to check your build.
+
+WIT [`6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) · Zig 0.17.1 · WASI 0.3.0
+
+- [Migrate event tags and broadcasts](./migration) and rebuild for Preview 3.
+- [Start independent calls](./async) or yield in a scheduled task with `tasks.then`.
+- Use [bounded async files](./files#async-files) and [host-managed HTTP GET](./networking).
+- Review [GameTest callback support](./gametest) on your target server.
+
+## 0.2.1
+
+WIT [`182c4c8`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/182c4c80546d3d4e342100a2f4bd10d2ea37aa95) · `pumpkin:plugin@0.1.0`
+
 ## 0.2.0
 
 WIT: [pumpkin-plugin-wit@79cc4f0](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/79cc4f05a7f47e5672169d3bef593855267ec5e2).

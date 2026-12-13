@@ -28,6 +28,7 @@ When the server loads a plugin that asks for permissions, it asks the admin in t
 
 `pumpkin.config` keeps a plugin's settings in a file in its data folder. The settings are a struct, and the defaults of its fields are the default config:
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -54,7 +55,7 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     pub const commands: []const cmd.Spec = &.{.{
@@ -64,13 +65,16 @@ const MyPlugin = struct {
         .then = &.{.literal("reload", .{ .run = reload })},
     }};
 
-    var config: pumpkin.config.File(Config) = .{ .path = "config.toml" };
+    var config: pumpkin.config.File(Config) = .{
+        .path = "config.toml",
+        .add_missing = false,
+    };
 
     pub fn onLoad(_: pumpkin.Context) !void {
         try config.load();
     }
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         const c = config.value;
         ev.player.sendSystemMessage(msg.fmt(c.color, "{s}", .{c.message}), false);
         if (c.title.enabled) {
@@ -89,6 +93,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 The first time the plugin loads, `load` writes `plugins/data/my-zig-plugin/config.toml` with the defaults:
 
@@ -102,18 +107,21 @@ text = "Welcome"
 stay = 60
 ```
 
-After that, `load` reads the file into `config.value`. Nested structs become tables, enums are written by name, and slices become arrays. `/welcome reload` above applies changes to the file without a restart.
+Try changing `stay = 60` under `[title]` to `stay = 20`. Run `/welcome reload` and rejoin. The title now stays for one second at 20 TPS, plus the fades. Next, try `stay = "20"`. The quotes turn the number into a string. Reload reports a type error and the previous settings remain active. Remove the quotes before continuing.
 
-The file and the struct don't have to match exactly:
+After that, `load` reads the file into `config.value`. The TOML writer uses tables for nested structs, names for enums and strings for text such as `message`. Lists of numbers become arrays. `/welcome reload` above applies changes to the file without a restart.
 
-- Settings the file lacks get their defaults, and `load` adds them to the file. That's how settings added in a new version of the plugin reach existing configs. Optional fields can be left out without being added.
+This example sets `.add_missing = false`. The first launch still creates the file. Later, a missing setting gets its default in memory. This avoids a reload issue in SDK v0.3.0 where a failed write of missing defaults can invalidate the strings in `config.value`.
+
+What happens when the file and the struct disagree?
+
+- With the default `add_missing = true`, settings the file lacks get their defaults, and `load` adds them to the file. That's how settings added in a new version of the plugin reach existing configs. Optional fields can be left out without being added.
 - Settings the struct does not have are reported in the log. They remain in the file until a save or a missing-setting rewrite serializes the typed config, which omits unknown fields.
 - A syntax error is logged with its position; a wrong-type setting is logged as a conversion error. Both return an error and preserve the previous `config.value`.
-- Adding missing settings can require a write after the new value is loaded. If that write fails, `load` returns an error even though `config.value` already contains the new settings.
 
-`config.save()` writes `config.value` back to the file, and `config.deinit()` frees the loaded values. Files whose `path` ends in `.json` are read and written as JSON instead of TOML.
+`config.save()` writes `config.value` back to the file, and `config.deinit()` frees the loaded values. Unless you set `format` explicitly, a `.json` suffix selects JSON and every other filename selects TOML.
 
-The strings in `config.value` stay valid until `load` installs another parsed value or `deinit` frees them. Installing a value can happen even if writing missing defaults then fails. For data that changes while the server runs, such as a player's coins, use [Player Data](./player-data) instead.
+Read `config.value.message` each time a player joins. A reload can invalidate a saved slice. Keep changing values such as a player’s last login in [Player Data](./player-data).
 
 ## Choosing file behavior
 
@@ -142,11 +150,12 @@ const dir = std.Io.Dir.cwd();
 try dir.writeFile(io, .{ .sub_path = "notes.txt", .data = "hello" });
 const notes = try dir.readFileAlloc(io, "notes.txt", pumpkin.abi.heap, .limited(64 * 1024));
 defer pumpkin.abi.heap.free(notes);
+std.log.info("Read {d} bytes", .{notes.len});
 ```
 
-Files outside the data folder can't be reached. `notes` is allocated with `pumpkin.abi.heap`, so it stays valid after the callback returns. Use `pumpkin.abi.arena()` for data you only need during the callback. [Handles and Memory](./memory) has more on the difference.
+The `defer` frees `notes` when this scope ends. For a read you only need during the callback, pass `pumpkin.abi.arena()` and omit the `free`. If you keep the bytes for later, use the heap and move the cleanup to the code that owns them. See [Handles and Memory](./memory).
 
-[The `config` example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/config.zig) greets players with a message and a title from its config, and reloads it with `/welcome reload`.
+`examples/config.zig` greets players with a message and a title from its config, and reloads it with `/welcome reload`.
 
 ## Configurations with arrays
 
@@ -162,3 +171,31 @@ const Config = struct {
 ```
 
 The writer serializes each destination as a TOML inline table. `load()` does not validate application rules such as a minimum page count or allowed coordinate range; check those after reading `config.value`, as the [vault example](./menus#a-vault-with-pages) does for capacity.
+
+## Async files
+
+Use `pumpkin.files` for a bounded read or write that can yield to Pumpkin. These functions operate inside the plugin data directory. This example needs both `fs.write.data` and `fs.read.data`. Schedule `save` with `_ = pumpkin.tasks.after(.fromTicks(1), save, {});`.
+
+```zig
+fn save(_: pumpkin.Server) void {
+    pumpkin.tasks.then(pumpkin.files.writeAsync("status.txt", "ready"), saved, {});
+}
+
+fn saved(result: pumpkin.files.Error!void, _: void) void {
+    result catch |err| {
+        std.log.err("Write failed with {t}", .{err});
+        return;
+    };
+    pumpkin.tasks.then(pumpkin.files.readAsync("status.txt", 1024), loaded, {});
+}
+
+fn loaded(result: pumpkin.files.Error![]const u8, _: void) void {
+    const bytes = result catch |err| {
+        std.log.err("Read failed with {t}", .{err});
+        return;
+    };
+    std.log.info("Read {d} bytes", .{bytes.len});
+}
+```
+
+`writeAsync` copies the input when attached and creates or truncates the target. Start the read after the write succeeds. Invalid UTF-8 paths return `error.InvalidPath`. A file exceeding the limit returns `error.TooLarge`. The bytes live in the [task arena](./async). For standard file I/O, flush or close a writer before checking file size by path.

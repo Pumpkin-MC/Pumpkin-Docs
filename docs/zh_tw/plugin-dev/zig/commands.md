@@ -45,6 +45,14 @@ comptime {
 
 也可以在之後透過 `try cmd.register(ctx, spec)` 註冊指令，例如在 `onLoad` 中或任何具有插件上下文的位置。
 
+## 從主控台執行指令會怎樣？
+
+主控台也有名稱，但沒有經驗等級。將上面的 `hello` 換成以下函式。
+
+<!-- @include: @/en/plugin-dev/zig/commands.md#sender -->
+
+在遊戲中輸入 `/hi`，將結果與經驗條上方的等級比較。再到伺服器主控台輸入 `hello`。此時 `asPlayer()` 傳回 `null`，主控台會顯示錯誤訊息。
+
 ## 引數
 
 引數和固定單詞放在 `then` 中，每個節點又可以有自己的 `then`。任何帶有 `run` 的節點都是一條完整指令：
@@ -156,10 +164,10 @@ fn suggestKits(_: cmd.Sender, _: pumpkin.Server, request: pumpkin.command.Sugges
 
 `cmd.suggestions` 會提供與玩家目前輸入內容字首匹配的值，匹配時區分大小寫。
 
-[`heal` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig)包含一棵透過 `cmd.typed` 讀取引數的指令樹。
+`examples/heal.zig`包含一棵透過 `cmd.typed` 讀取引數的指令樹。
 
 ## 帶引數和不帶引數的指令
 
-當指令有實用的無引數形式時，請將 `run` 放在根節點，並將其他形式的 `run` 放在引數節點上。在[治療範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig)中，`/heal` 治療傳送者，而 `/heal <target> [amount]` 選擇另一名玩家。根處理函式會檢查 `sender.asPlayer()`，因為指令也可能來自主控台。
+當指令有實用的無引數形式時，請將 `run` 放在根節點，並將其他形式的 `run` 放在引數節點上。在`examples/heal.zig`中，`/heal` 治療傳送者，而 `/heal <target> [amount]` 選擇另一名玩家。根處理函式會檢查 `sender.asPlayer()`，因為指令也可能來自主控台。
 
 對於自訂引數錯誤鉤子未處理的情況，請使用 `cmd.defaultBadArgument(sender, name, problem)`。該鉤子會改變型別化引數的錯誤；指令自身邏輯中的失敗仍直接返回 `cmd.fail` 或 `cmd.failWith`。

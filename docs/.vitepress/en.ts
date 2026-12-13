@@ -405,6 +405,22 @@ export const en = defineConfig({
                                 link: "/plugin-dev/zig/quick-start",
                             },
                             {
+                                text: "Migrate from API v0.1 to v0.2",
+                                link: "/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "Sync and Async Calls",
+                                link: "/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "How a plugin runs",
+                                link: "/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/plugin-dev/zig/gametest",
+                            },
+                            {
                                 text: "Events",
                                 link: "/plugin-dev/zig/events",
                             },

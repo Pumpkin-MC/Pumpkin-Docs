@@ -2,6 +2,8 @@
 
 插件可以发起 Web 请求、运行 TCP 服务器、连接其他服务以及发送 UDP 数据报。`pumpkin.http` 负责 Web 请求，`pumpkin.net` 负责每个 tick 处理一次且不阻塞游戏的套接字，标准的 `std.Io.net` 函数同样可用。
 
+异步 GET 使用 `http.outbound` 权限和 [`tasks.then`](./async)，由服务器处理 TLS。下方套接字权限和证书适用于同步客户端。
+
 ## 权限
 
 | 权限 | 允许的操作 |
@@ -15,19 +17,25 @@
 
 ## Web 请求
 
+将示例 URL 换成以 JSON 返回服务器状态的 HTTP 服务地址。游戏端口不接受 HTTP 请求。这里使用 `cmd = pumpkin.cmd` 和 `msg = pumpkin.msg`。
+
 ```zig
 const http = pumpkin.http;
 
-const Status = struct { online: bool, players: u32 };
+const Status = struct { online: bool, players: ?u32 = null };
 
 fn checkStatus(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
-    const res = http.get("https://api.example.com/status", .{}) catch |err| return cmd.fail(@errorName(err));
+    const res = http.get("https://api.example.com/status", .{ .max_body = 4096 }) catch |err| return cmd.fail(@errorName(err));
     if (!res.ok()) return cmd.fail("the API answered with an error");
     const status = res.json(Status) catch return cmd.fail("the API sent something unexpected");
-    sender.sendMessage(msg.fmt(.green, "{d} players online", .{status.players}));
+    if (!status.online) return cmd.fail("The server is offline");
+    const count = status.players orelse return cmd.fail("Missing player count");
+    sender.sendMessage(msg.fmt(.green, "{d} players online", .{count}));
     return cmd.ok(1);
 }
 ```
+
+即使 HTTP 状态为 200，游戏服务器也可能离线。`{"online":true,"players":0}` 表示服务器在线但没有玩家，`{"online":false}` 表示离线。`res.ok()` 只检查 HTTP 状态。
 
 `http.get`、`head` 和 `delete` 接受 URL，`post`、`put` 和 `patch` 接受 URL 和请求体。`http.sendJson(method, url, value, options)` 将任意值作为 JSON 发送。选项可设置 `headers`、`content_type`、`authorization`、`user_agent` 和 `max_body`，后者是接受的最长响应体，除非另行设置，否则为 8 MiB。
 
@@ -58,12 +66,13 @@ var game: pumpkin.Server = undefined;
 pub fn onLoad(ctx: pumpkin.Context) !void {
     game = ctx.getServer();
     game.keep();
-    pumpkin.on(ctx, .player_chat_event, onChat, .{});
+    errdefer game.deinit();
     server = try net.listen(.{
         .port = 25580,
         .on_connect = onConnect,
         .callbacks = .{ .on_line = onLine },
     });
+    pumpkin.on(ctx, .player_chat, onChat, .{});
 }
 
 pub fn onUnload(_: pumpkin.Context) !void {
@@ -76,15 +85,16 @@ fn onConnect(conn: *net.Connection) void {
 }
 
 fn onLine(_: *net.Connection, line: []const u8) void {
-    game.broadcast(std.fmt.allocPrint(pumpkin.abi.arena(), "[tcp] {s}", .{line}) catch return);
+    if (!std.unicode.utf8ValidateSlice(line)) return;
+    pumpkin.msg.broadcast(game, std.fmt.allocPrint(pumpkin.abi.arena(), "[tcp] {s}", .{line}) catch return);
 }
 
-fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat_event)) void {
+fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat)) void {
     server.broadcast(std.fmt.allocPrint(pumpkin.abi.arena(), "<{s}> {s}\n", .{ ev.player.getName(), ev.message }) catch return);
 }
 ```
 
-`onChat` 注册用于 `player_chat_event`，因此聊天消息会发送给每个已连接的客户端。除非 `host` 另有指定，否则服务器监听 `127.0.0.1`，只有同一台机器上的程序可以连接。设置 `.host = "0.0.0.0"` 可接受其他机器的连接。
+`onChat` 注册用于 `player_chat`，因此聊天消息会发送给每个已连接的客户端。除非 `host` 另有指定，否则服务器监听 `127.0.0.1`，只有同一台机器上的程序可以连接。设置 `.host = "0.0.0.0"` 可接受其他机器的连接。
 
 套接字每个 tick 检查一次，在套接字上有事情发生之前不会运行任何内容，因此空闲套接字几乎不消耗资源，也绝不会阻碍游戏。`on_connect` 在服务器接受连接时运行，每个连接都有以下回调：
 
@@ -146,7 +156,7 @@ defer stream.close(io);
 
 这些调用会阻塞到完成，因此游戏也会等待它们。`net.ready(handle)` 表示原始套接字是否有连接、数据或数据报等待处理，插件借此可以从任务中检查自己的套接字而不阻塞。
 
-示例涵盖了上述每种用法：[`https`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/https.zig) 用于 Web 请求，[`tcp-server`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/tcp-server.zig) 用于 TCP 服务器，[`udp`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/udp.zig) 用于 UDP，[`dns`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/dns.zig) 和 [`http`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/http.zig) 用于 `std.Io.net`，[`nettest`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/nettest.zig) 则通过 `/nettest` 运行所有网络路径。
+示例涵盖了上述每种用法：`examples/https.zig` 用于 Web 请求，`examples/tcp-server.zig` 用于 TCP 服务器，`examples/udp.zig` 用于 UDP，`examples/dns.zig` 和 `examples/http.zig` 用于 `std.Io.net`，`examples/nettest.zig` 则通过 `/nettest` 运行所有网络路径。
 
 ## 缓冲区所有权和交付
 
@@ -156,6 +166,6 @@ defer stream.close(io);
 
 轮询 `send` 成功表示数据已在本地接受或排队，并不确认已交付给远端。`close()` 会尝试刷新可以立即发送的内容，并可能丢弃队列中的其余内容。`read_timeout_ms` 适用于手动 `readLine()` 调用，而不是空闲连接计时器。
 
-若要有界接收 HTTP 响应，请设置 `max_body`；更大的响应会返回 `error.BodyTooLong`。在 0.2.0 中，`http.Options` 没有请求超时选项。在调度任务中运行请求只会延迟其开始时间，并不会使其变为非阻塞。
+若要有界接收 HTTP 响应，请设置 `max_body`；更大的响应会返回 `error.BodyTooLong`。`http.Options` 没有请求超时选项。在调度任务中运行请求只会延迟其开始时间，并不会使其变为非阻塞。
 
-[`nettest` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/nettest.zig)包含 22 项服务器端检查，包括大型自定义接收缓冲区，以及未终止行填满缓冲区时关闭连接。授予其请求的网络权限，运行 `/nettest`，并检查各项结果。
+`examples/nettest.zig`包含 22 项服务器端检查，包括大型自定义接收缓冲区，以及未终止行填满缓冲区时关闭连接。授予其请求的网络权限，运行 `/nettest`，并检查各项结果。

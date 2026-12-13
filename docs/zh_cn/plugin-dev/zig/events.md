@@ -17,20 +17,20 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
-        .player_chat_event = onChat,
-        .block_break_event = onBreak,
+        .player_join = onJoin,
+        .player_chat = onChat,
+        .block_break = onBreak,
     };
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         std.log.info("{s} joined", .{ev.player.getName()});
     }
 
-    fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat_event)) void {
-        if (std.mem.indexOf(u8, ev.message, "spoiler") != null) ev.cancelled = true;
+    fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat)) void {
+        if (std.mem.find(u8, ev.message, "spoiler") != null) ev.cancelled = true;
     }
 
-    fn onBreak(_: pumpkin.Server, ev: *pumpkin.EventData(.block_break_event)) void {
+    fn onBreak(_: pumpkin.Server, ev: *pumpkin.EventData(.block_break)) void {
         ev.should_drop = false;
     }
 };
@@ -40,11 +40,11 @@ comptime {
 }
 ```
 
-每个处理函数都会接收服务器和指向事件的指针。`pumpkin.EventData(.player_chat_event)` 是该事件数据的类型，因此编译器知道它包含哪些字段，事件名称拼写错误时将无法编译。事件及其字段会生成到 `pumpkin.event` 中，在 `pumpkin.EventData(.` 上使用代码补全是快速浏览它们的好方法。
+每个处理函数都会接收服务器和指向事件的指针。`pumpkin.EventData(.player_chat)` 是该事件数据的类型，因此编译器知道它包含哪些字段，事件名称拼写错误时将无法编译。事件及其字段会生成到 `pumpkin.event` 中，在 `pumpkin.EventData(.` 上使用代码补全是快速浏览它们的好方法。
 
 ## 修改和取消事件
 
-由于处理函数通过指针接收事件，它所做的任何修改都会传回服务器。大多数事件都有 `cancelled` 字段。设置该字段会阻止事件发生：上面的聊天消息将永远不会发送，被取消的方块破坏会保留原方块。其他字段的工作方式相同。上面的 `onBreak` 处理函数允许方块被破坏，但阻止其掉落任何物品；`player_join_event` 还有一个可以替换的 `join_message`。
+默认情况下，SDK 会在处理函数返回时写回整个事件记录。[非阻塞处理函数](./runtime#events)会跳过此步骤。大多数事件都有 `cancelled` 字段。设置该字段会阻止事件发生：上面的聊天消息将永远不会发送，被取消的方块破坏会保留原方块。其他字段的工作方式相同。上面的 `onBreak` 处理函数允许方块被破坏，但阻止其掉落任何物品；`player_join` 还有一个可以替换的 `join_message`。
 
 ## 优先级和阻塞
 
@@ -52,8 +52,8 @@ comptime {
 
 ```zig
 pub const events = .{
-    .player_chat_event = .{ onChat, pumpkin.EventOptions{ .priority = .high } },
-    .player_join_event = .{ onJoin, pumpkin.EventOptions{ .blocking = false } },
+    .player_chat = .{ onChat, pumpkin.EventOptions{ .priority = .high } },
+    .player_join = .{ onJoin, pumpkin.EventOptions{ .blocking = false } },
 };
 ```
 
@@ -67,17 +67,17 @@ pub const events = .{
 
 ```zig
 pub fn onLoad(ctx: pumpkin.Context) !void {
-    pumpkin.on(ctx, .player_death_event, onDeath, .{});
+    pumpkin.on(ctx, .player_death, onDeath, .{});
 }
 
-fn onDeath(_: pumpkin.Server, ev: *pumpkin.EventData(.player_death_event)) void {
+fn onDeath(_: pumpkin.Server, ev: *pumpkin.EventData(.player_death)) void {
     std.log.info("{s} died", .{ev.player.getName()});
 }
 ```
 
 最后一个参数接受相同的 `EventOptions`。
 
-[`hello` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/hello.zig)会监听事件并修改加入消息。
+`examples/hello.zig`会监听事件并修改加入消息。
 
 ## 辅助函数使用的事件
 

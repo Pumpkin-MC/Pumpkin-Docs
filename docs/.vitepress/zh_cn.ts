@@ -424,6 +424,22 @@ export const zhCN = defineConfig({
                                 link: "/zh_cn/plugin-dev/zig/quick-start",
                             },
                             {
+                                text: "从插件 API v0.1 迁移到 v0.2",
+                                link: "/zh_cn/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "同步和异步调用",
+                                link: "/zh_cn/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "插件如何运行",
+                                link: "/zh_cn/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/zh_cn/plugin-dev/zig/gametest",
+                            },
+                            {
                                 text: "事件",
                                 link: "/zh_cn/plugin-dev/zig/events",
                             },

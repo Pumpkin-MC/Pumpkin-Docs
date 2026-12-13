@@ -1,8 +1,8 @@
 # Hızlı Başlangıç
 
-Bu kılavuz, [Zig programlama dilini](https://ziglang.org/) kullanarak Pumpkin sunucu eklentileri yazmaya başlamanıza yardımcı olacaktır.
+Sunucunuzda `pumpkin:plugin@0.2.0` ve WASI Preview 3 desteği olmalı. Zig paketinin eski `v0.2.0` etiketi v0.1 API’sini kullanır. [v0.2’ye geçiş rehberine](./migration) bakın.
 
-Pumpkin için Zig eklentileri, resmi [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig) bağlamaları kullanılarak WebAssembly (Wasm) bileşenleri olarak derlenir.
+Bu örnekte sunucu açıldığında ve bir oyuncu katıldığında günlüğe mesaj yazan küçük bir eklenti hazırlayacağız. [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig) ile derledikten sonra sunucuya tek bir `.wasm` dosyası kopyalamanız yeterli.
 
 ---
 
@@ -10,27 +10,28 @@ Pumpkin için Zig eklentileri, resmi [`pumpkin-api-zig`](https://github.com/Pump
 
 Başlamadan önce aşağıdaki araçların kurulu olduğundan emin olun:
 
-- **[Zig](https://ziglang.org/download/)**: Sürüm 0.16.0 veya üzeri.
+- **[Zig](https://ziglang.org/download/)**: Sürüm 0.17.1.
 - **[`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)**: `PATH` ortam değişkeninde mevcut olmalıdır (derleme betiği tarafından WIT meta verilerini gömmek ve WebAssembly bileşenini oluşturmak için kullanılır).
 
 ---
 
-## 1. Projeyi Kurma
+## Projeyi oluşturun
 
 Eklenti projeniz için yeni bir dizin oluşturun:
 
 ```bash
 mkdir my-zig-plugin
 cd my-zig-plugin
+zig init
 ```
 
-`pumpkin-api-zig` paketini bağımlılık olarak ekleyin:
+Eklenti API’si `pumpkin:plugin@0.2.0` için Zig SDK `v0.3.0` kullanın. Zig, [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) bağımlılığını otomatik olarak indirir.
 
 ```bash
-zig fetch --save git+https://github.com/Pumpkin-MC/pumpkin-api-zig
+zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
-Proje kökünde `build.zig` dosyasını oluşturun:
+Oluşturulan `build.zig` dosyasının içeriğini aşağıdaki kodla değiştirin.
 
 ```zig [build.zig]
 const std = @import("std");
@@ -46,9 +47,9 @@ pub fn build(b: *std.Build) void {
 
 ---
 
-## 2. Eklentiyi Yazma
+## Oyuncu katıldığında günlüğe yazın
 
-`src` dizinini oluşturun ve kodunuzu `src/main.zig` içine ekleyin:
+Oluşturulan `src/main.zig` dosyasının içeriğini aşağıdaki kodla değiştirin.
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -65,14 +66,14 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     pub fn onLoad(_: pumpkin.Context) !void {
         std.log.info("Zig eklentisinden merhaba!", .{});
     }
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         std.log.info("{s} katıldı", .{ev.player.getName()});
     }
 };
@@ -82,31 +83,29 @@ comptime {
 }
 ```
 
-### Önemli Bileşenler:
-- **`std_options`**: `pumpkin.logFn` aracılığıyla standart Zig günlüklerini (`std.log`) Pumpkin günlük sistemine yönlendirir.
-- **`pub const metadata`**: Bileşen yüklendiğinde Pumpkin tarafından gerekli görülen eklenti bilgilerini (ad, sürüm, yazarlar, açıklama) tanımlar.
-- **`pub const events`**: Eklenti tarafından kaydedilen olay işleyicilerini (örneğin `.player_join_event`) tanımlar.
-- **`pub fn onLoad`**: Pumpkin eklentiyi başlattığında çağrılan giriş noktasıdır.
-- **`pumpkin.register(MyPlugin)`**: Derleme sırasında gerekli WebAssembly bileşeni dışa aktarımlarını ve giriş noktalarını üretir.
+Sunucu eklentiyi yüklediğinde `onLoad` bir kez çalışır. Oyuncu her katıldığında ise `events` içinde `.player_join` için kaydettiğimiz `onJoin` çağrılır. İki mesajı da sunucu konsolunda görmenizi sağlayan ayar `std_options.logFn` satırıdır.
+
+`pumpkin.register(MyPlugin)` bu fonksiyonları Pumpkin’e açar. Kendi eklentinizi yazarken `metadata` içindeki adı değiştirin. Pumpkin bu adı veri dizini ve izinler için de kullanır.
 
 > [!NOTE]
-> API tarafından döndürülen her şey (tanıtıcılar/handles dahil), yalnızca geçerli geri arama (callback) dönene kadar geçerlidir. Bir tanıtıcıyı korumak için `keep()` işlevini çağırın ve işiniz bittiğinde `deinit()` ile serbest bırakın.
+> Oyuncuya birkaç saniye sonra mesaj göndermek isterseniz `ev.player.getId()` değerini saklayın. Olay sunucuya geri yazıldığında oyuncunun kaynağı da geri döner. [Gecikmeli mesaj örneğinde](./migration#oyuncu) oyuncuyu görev içinde yeniden buluyoruz.
 
 ---
 
-## 3. Eklentiyi Derleme
+## Eklentiyi derleyin
 
 Eklentinizi bir WebAssembly bileşeni olarak derleyin:
 
 ```bash
 zig build
+wasm-tools validate zig-out/my-zig-plugin.wasm
 ```
 
 Bu komut proje kök dizininizde `zig-out/my-zig-plugin.wasm` dosyasını oluşturacaktır.
 
 ---
 
-## 4. Eklentiyi Çalıştırma
+## Sunucuda deneyin
 
 1. Derlenen `.wasm` dosyasını Pumpkin sunucunuzun `plugins/` dizinine kopyalayın:
    ```bash
@@ -120,3 +119,5 @@ Bu komut proje kök dizininizde `zig-out/my-zig-plugin.wasm` dosyasını oluştu
    ```text
    [INFO] Zig eklentisinden merhaba!
    ```
+
+[Eklenti nasıl çalışır?](./runtime)

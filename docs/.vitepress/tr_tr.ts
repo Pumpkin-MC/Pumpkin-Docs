@@ -397,6 +397,70 @@ export const trTR = defineConfig({
                                 text: "Hızlı Başlangıç",
                                 link: "/tr_TR/plugin-dev/zig/quick-start",
                             },
+                            {
+                                text: "API v0.1’den v0.2’ye geçiş",
+                                link: "/tr_TR/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "Senkron ve asenkron çağrılar",
+                                link: "/tr_TR/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "Eklenti nasıl çalışır?",
+                                link: "/tr_TR/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/tr_TR/plugin-dev/zig/gametest",
+                            },
+                            {
+                                text: "Olaylar",
+                                link: "/tr_TR/plugin-dev/zig/events",
+                            },
+                            {
+                                text: "Komutlar",
+                                link: "/tr_TR/plugin-dev/zig/commands",
+                            },
+                            {
+                                text: "Metin",
+                                link: "/tr_TR/plugin-dev/zig/text",
+                            },
+                            {
+                                text: "Menüler",
+                                link: "/tr_TR/plugin-dev/zig/menus",
+                            },
+                            {
+                                text: "Sohbette soru sorma",
+                                link: "/tr_TR/plugin-dev/zig/prompts",
+                            },
+                            {
+                                text: "Eşyalar",
+                                link: "/tr_TR/plugin-dev/zig/items",
+                            },
+                            {
+                                text: "Zamanlanmış görevler",
+                                link: "/tr_TR/plugin-dev/zig/scheduling",
+                            },
+                            {
+                                text: "Dosyalar ve ayarlar",
+                                link: "/tr_TR/plugin-dev/zig/files",
+                            },
+                            {
+                                text: "Oyuncu verileri",
+                                link: "/tr_TR/plugin-dev/zig/player-data",
+                            },
+                            {
+                                text: "Ağ işlemleri",
+                                link: "/tr_TR/plugin-dev/zig/networking",
+                            },
+                            {
+                                text: "Kaynaklar ve bellek",
+                                link: "/tr_TR/plugin-dev/zig/memory",
+                            },
+                            {
+                                text: "Sürüm geçmişi",
+                                link: "/tr_TR/plugin-dev/zig/changelog",
+                            },
                         ],
                     },
                     {

@@ -45,6 +45,14 @@ comptime {
 
 也可以在之后通过 `try cmd.register(ctx, spec)` 注册命令，例如在 `onLoad` 中或任何具有插件上下文的位置。
 
+## 从控制台执行命令会怎样？
+
+控制台也有名称，但没有经验等级。将上面的 `hello` 换成以下函数。
+
+<!-- @include: @/en/plugin-dev/zig/commands.md#sender -->
+
+在游戏中输入 `/hi`，将结果与经验条上方的等级对比。再到服务器控制台输入 `hello`。此时 `asPlayer()` 返回 `null`，控制台会显示错误消息。
+
 ## 参数
 
 参数和固定单词放在 `then` 中，每个节点又可以有自己的 `then`。任何带有 `run` 的节点都是一条完整命令：
@@ -156,10 +164,10 @@ fn suggestKits(_: cmd.Sender, _: pumpkin.Server, request: pumpkin.command.Sugges
 
 `cmd.suggestions` 会提供与玩家目前输入内容前缀匹配的值，匹配时区分大小写。
 
-[`heal` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig)包含一棵通过 `cmd.typed` 读取参数的命令树。
+`examples/heal.zig`包含一棵通过 `cmd.typed` 读取参数的命令树。
 
 ## 带参数和不带参数的命令
 
-当命令有实用的无参数形式时，请将 `run` 放在根节点，并将其他形式的 `run` 放在参数节点上。在[治疗示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig)中，`/heal` 治疗发送者，而 `/heal <target> [amount]` 选择另一名玩家。根处理函数会检查 `sender.asPlayer()`，因为命令也可能来自控制台。
+当命令有实用的无参数形式时，请将 `run` 放在根节点，并将其他形式的 `run` 放在参数节点上。在`examples/heal.zig`中，`/heal` 治疗发送者，而 `/heal <target> [amount]` 选择另一名玩家。根处理函数会检查 `sender.asPlayer()`，因为命令也可能来自控制台。
 
 对于自定义参数错误钩子未处理的情况，请使用 `cmd.defaultBadArgument(sender, name, problem)`。该钩子会改变类型化参数的错误；命令自身逻辑中的失败仍直接返回 `cmd.fail` 或 `cmd.failWith`。

@@ -4,11 +4,11 @@
 
 绑定从插件 API 生成，因此 API 提供的所有功能都可以在 Zig 中使用。此外，绑定还为几乎每个插件都会执行的操作提供了辅助函数：监听[事件](./events)、声明[命令](./commands)、构建[文本](./text)、显示[菜单](./menus)、在聊天中[提问](./prompts)、发放[物品](./items)、[调度](./scheduling)工作、读取[配置文件](./files)、保存[玩家数据](./player-data)以及进行[网络](./networking)通信。
 
-这些指南涵盖 `pumpkin-api-zig` 0.2.0。[更新日志](./changelog)列出了自 0.1.0 以来的更改。插件自己的 `metadata.version` 独立于绑定版本。
+请使用面向 `pumpkin:plugin@0.2.0` 的绑定和支持 WASI Preview 3 的服务器。Zig 包的 `v0.2.0` 标签仍使用 v0.1 API。请参阅[迁移指南](./migration)。
 
 ## 前置要求
 
-你需要在 `PATH` 中安装 [Zig](https://ziglang.org/download/) 0.16.0 和 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)。构建过程使用 `wasm-tools` 将插件 API 附加到你的代码，并将其打包为组件。
+你需要在 `PATH` 中安装 [Zig](https://ziglang.org/download/) 0.17.1 和 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)。构建过程使用 `wasm-tools` 将插件 API 附加到你的代码，并将其打包为组件。
 
 ## 设置项目
 
@@ -17,12 +17,13 @@
 ```bash
 mkdir my-zig-plugin
 cd my-zig-plugin
+zig init
 ```
 
-将绑定添加为依赖：
+插件 API `pumpkin:plugin@0.2.0` 对应 Zig SDK `v0.3.0`。Zig 会自动下载 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3)。
 
 ```bash
-zig fetch --save git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.2.0
+zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
 [发布页面](https://github.com/Pumpkin-MC/pumpkin-api-zig/releases)列出了每个已发布版本。若要更新，请使用新版本再次运行该命令。
@@ -70,14 +71,14 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     pub fn onLoad(_: pumpkin.Context) !void {
         std.log.info("Hello from Zig!", .{});
     }
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         std.log.info("{s} joined", .{ev.player.getName()});
     }
 };
@@ -97,6 +98,7 @@ API 提供的一切（包括事件的 `player`）都只存活到回调返回。[
 
 ```bash
 zig build
+wasm-tools validate zig-out/my-zig-plugin.wasm
 cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 ```
 
@@ -115,34 +117,23 @@ cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 
 | 示例 | 展示内容 |
 | --- | --- |
-| [`hello`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/hello.zig) | 事件、命令和带样式的文本 |
-| [`heal`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/heal.zig) | 使用 `cmd.typed` 读取命令参数 |
-| [`menu`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/menu.zig) | 带按钮和自由槽位的物品栏菜单 |
-| [`prompt`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/prompt.zig) | 在聊天中回答的问题和可点击的选项 |
-| [`vault`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/vault.zig) | 支持页面选择、使用情况指示和可配置容量的个人存储 |
-| [`items`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/items.zig) | 构建、编辑和识别物品，以及给予和收取物品 |
-| [`tasks`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/tasks.zig) | 携带一个值的延迟任务和重复任务 |
-| [`config`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/config.zig) | 可重新加载的 TOML 配置文件 |
-| [`store`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/store.zig) | 在独立文件中保存每个玩家的数据 |
-| [`https`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/https.zig) | 使用 `pumpkin.http` 发起 Web 请求 |
-| [`tcp-server`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/tcp-server.zig) | 桥接聊天的 TCP 服务器 |
-| [`udp`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/udp.zig) | 接收和回复 UDP 数据报 |
-| [`dns`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/dns.zig) | 查询主机名的地址 |
-| [`http`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/http.zig) | 建立带超时的 TCP 连接并发送纯 HTTP 请求 |
-| [`nettest`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/nettest.zig) | 通过 `/nettest` 运行所有网络路径并报告各项结果 |
+| `examples/async.zig` | [异步任务](./async) |
+| `examples/wasitest.zig` | WASI 适配器和异步文件测试 |
+| `examples/realm/` | 商店、支付和玩家数据 |
+| `examples/hello.zig` | 事件、命令和带样式的文本 |
+| `examples/heal.zig` | 使用 `cmd.typed` 读取命令参数 |
+| `examples/menu.zig` | 带按钮和自由槽位的物品栏菜单 |
+| `examples/prompt.zig` | 在聊天中回答的问题和可点击的选项 |
+| `examples/vault.zig` | 支持页面选择、使用情况指示和可配置容量的个人存储 |
+| `examples/items.zig` | 构建、编辑和识别物品，以及给予和收取物品 |
+| `examples/tasks.zig` | 携带一个值的延迟任务和重复任务 |
+| `examples/config.zig` | 可重新加载的 TOML 配置文件 |
+| `examples/store.zig` | 在独立文件中保存每个玩家的数据 |
+| `examples/https.zig` | 使用 `pumpkin.http` 发起 Web 请求 |
+| `examples/tcp-server.zig` | 桥接聊天的 TCP 服务器 |
+| `examples/udp.zig` | 接收和回复 UDP 数据报 |
+| `examples/dns.zig` | 查询主机名的地址 |
+| `examples/http.zig` | 建立带超时的 TCP 连接并发送纯 HTTP 请求 |
+| `examples/nettest.zig` | 通过 `/nettest` 运行所有网络路径并报告各项结果 |
 
-## 从 0.1.1 更新
-
-更改依赖后，使用 `zig build` 重新构建插件，并将新的 `.wasm` 复制到服务器。替换可正常工作的安装前，请确认其插件 API 修订与服务器匹配。
-
-新辅助函数和选项在各自页面中介绍：
-
-| 方面 | 0.2.0 中的用法 |
-| --- | --- |
-| [聊天提示](./prompts) | 问题、可点击选项、验证、超时和自定义匹配。 |
-| [菜单](./menus) | `free` 槽位、现有 `stacks`、`menu.items` 和可配置的仓库示例。 |
-| [命令](./commands) | `cmd.bad_argument` 和 `register_permission`。 |
-| [物品](./items) | 斜体样式、显式修饰符 ID、共享数据命名空间和容量检查。 |
-| [配置](./files) | 格式选择、文件大小限制，以及文件创建和重写控制。 |
-| [玩家数据](./player-data) | 编解码器、键检查、闲置驱逐和有界读取。 |
-| [网络](./networking) | 接收缓冲区大小和 HTTPS 证书包路径。 |
+[插件如何运行](./runtime)

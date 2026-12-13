@@ -4,6 +4,7 @@
 
 ## Building an item
 
+<!-- #region example -->
 ```zig
 const item = pumpkin.item;
 
@@ -22,6 +23,7 @@ const sword = item.build(.{
 });
 _ = item.give(player, sword);
 ```
+<!-- #endregion example -->
 
 Only `id` is required. These are the fields of `item.Spec`:
 
@@ -49,7 +51,7 @@ Menu icons are `item.Spec`s too, so a [menu](./menus) button can show anything `
 Values in `data` are stored on the item under the plugin's name, so they can't clash with other plugins. They can be strings, integers, floats or booleans, and stay on the item wherever it goes. They are how a plugin tells its own items apart from vanilla ones with the same id:
 
 ```zig
-fn onInteract(_: pumpkin.Server, ev: *pumpkin.EventData(.player_interact_event)) void {
+fn onInteract(_: pumpkin.Server, ev: *pumpkin.EventData(.player_interact)) void {
     if (ev.action != .right_click_air and ev.action != .right_click_block) return;
     const held = item.held(ev.player) orelse return;
     if (!item.is(held, "id", "excalibur")) return;
@@ -94,19 +96,21 @@ if (!item.take(player, .{ .id = "minecraft:bread" }, 5)) return cmd.fail("you ne
 
 `item.give` puts items in the player's inventory in the same order as vanilla's `/give`: it first tops up stacks of the same item in the main hand, the off hand and the rest of the inventory, then fills empty slots, hotbar first. Counts above the stack size are spread over several slots. It consumes the supplied stack and returns how many items did not fit. That result is a count, not an item handle; leftovers are not dropped or returned as stacks. Keep an independent copy when your plugin needs to return leftovers.
 
-`item.room(player, stack)` counts matching capacity in the inventory and offhand. In 0.2.0 it also counts an empty offhand, while `give` only tops up an occupied matching offhand. Its result can therefore overestimate what `give` will insert; it is not a guarantee that a complete trade will fit.
+`item.room(player, stack)` counts matching capacity in the inventory and offhand. It also counts an empty offhand, while `give` only tops up an occupied matching offhand. Its result can therefore overestimate what `give` will insert; it is not a guarantee that a complete trade will fit.
 
 `item.take(player, match, amount)` takes items in the same order as vanilla's `/clear`. If the player has fewer than `amount`, it takes nothing and returns `false`, so it can't leave a trade half done. `item.count(player, match)` counts the matching items, and `item.has(player, match, amount)` checks for at least `amount` of them.
 
 The `match` selects items either by id, as `.{ .id = "minecraft:bread" }`, or by a stored value, as `.{ .data = .{ .key = "id", .value = .{ .string = "excalibur" } } }`. Ids can be written with or without the `minecraft:` namespace.
 
+**Test a nearly full inventory.** Give ten matching items with room for three. `give` returns `7` and consumes the stack. Retrying the original ten duplicates the first three. Store the seven still owed or refund that part of the purchase. In contrast, `take` checks the full amount before removing anything.
+
 ## Using the item API directly
 
 `build` returns a `pumpkin.item.ItemStack`, the item handle of the plugin API. Its methods, such as `getRegistryKey`, `getCount`, `getEnchantments` and `getLore`, work on stacks from anywhere, including events and inventories.
 
-`item.copy(stack)` makes a copy, preserving custom names, lore and attribute modifiers through their typed APIs. `item.canStack(a, b)` checks whether two stacks have matching item ids and components. Neither function stores the item in a file.
+`item.copy(stack)` calls the host’s `clone()`. `item.canStack(a, b)` calls `a.isSimilar(b.clone())` because the raw method consumes its argument. Both helpers leave the original handles usable.
 
-[The `items` example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/items.zig) puts all of this together: a sword it recognizes and upgrades, bread spread over several slots, and a trade.
+`examples/items.zig` puts all of this together: a sword it recognizes and upgrades, bread spread over several slots, and a trade.
 
 ## Styling and sharing item data
 

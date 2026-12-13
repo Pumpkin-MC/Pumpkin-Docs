@@ -159,11 +159,13 @@ fn saveSettings(_: pumpkin.Server, player: pumpkin.Player) void {
 
 `menu.isOpen(player)` 表示玩家是否打开了插件的菜单。
 
-[`menu` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/menu.zig)包含 `/colors` 和带自由槽位的 `/trash` 菜单。
+`examples/menu.zig`包含 `/colors` 和带自由槽位的 `/trash` 菜单。
+
+在 `on_close` 中，即使 `menu.isOpen(player)` 已经是 `false`，仍可通过 `menu.items(player)` 读取刚关闭的菜单。先保存物品再打开下一个菜单，否则读到的是新菜单。
 
 ## 带页面的仓库
 
-[仓库示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/vault.zig)结合了菜单、配置和玩家数据。`/vault` 打开第一页，`/vault <page>` 打开指定编号的页面，从 1 开始。每页有 45 个存储槽位，底行锁定用于导航。
+`examples/vault.zig`结合了菜单、配置和玩家数据。`/vault` 打开第一页，`/vault <page>` 打开指定编号的页面，从 1 开始。每页有 45 个存储槽位，底行锁定用于导航。
 
 **All pages** 会打开选择器，显示每页已占用的槽位数量和总容量。可以直接选择页面，也可以使用 Previous、Next 和 Back。末影箱按钮会在保存当前仓库页面后打开玩家的末影箱。
 

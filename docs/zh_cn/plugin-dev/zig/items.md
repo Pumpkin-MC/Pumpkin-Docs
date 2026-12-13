@@ -49,7 +49,7 @@ _ = item.give(player, sword);
 `data` 中的值会以插件的名称为命名空间存储在物品上，因此不会与其他插件冲突。它们可以是字符串、整数、浮点数或布尔值，并且无论物品到哪里都会保留。插件正是借此将自己的物品与 ID 相同的原版物品区分开来：
 
 ```zig
-fn onInteract(_: pumpkin.Server, ev: *pumpkin.EventData(.player_interact_event)) void {
+fn onInteract(_: pumpkin.Server, ev: *pumpkin.EventData(.player_interact)) void {
     if (ev.action != .right_click_air and ev.action != .right_click_block) return;
     const held = item.held(ev.player) orelse return;
     if (!item.is(held, "id", "excalibur")) return;
@@ -94,19 +94,21 @@ if (!item.take(player, .{ .id = "minecraft:bread" }, 5)) return cmd.fail("you ne
 
 `item.give` 按与原版 `/give` 相同的顺序将物品放入玩家物品栏：先补充主手、副手和物品栏其余位置中相同物品的堆叠，再填充空槽位，快捷栏优先。超过堆叠上限的数量会分散到多个槽位。它会消耗提供的物品堆叠，并返回无法放入的物品数量。该结果是数量，而不是物品句柄；剩余物品不会掉落，也不会作为物品堆叠返回。如果插件需要返还剩余物品，请保留独立的副本。
 
-`item.room(player, stack)` 计算物品栏和副手中可放入匹配物品的容量。在 0.2.0 中，它也会将空的副手计入，而 `give` 只会补充已占用且物品匹配的副手堆叠。因此，其结果可能高估 `give` 实际能放入的数量，不能保证一笔完整交易所需的物品都能容纳。
+`item.room(player, stack)` 计算物品栏和副手中可放入匹配物品的容量。它也会将空的副手计入，而 `give` 只会补充已占用且物品匹配的副手堆叠。因此，其结果可能高估 `give` 实际能放入的数量，不能保证一笔完整交易所需的物品都能容纳。
 
 `item.take(player, match, amount)` 按与原版 `/clear` 相同的顺序收取物品。如果玩家拥有的数量少于 `amount`，它不会收取任何物品并返回 `false`，因此不会让交易只完成一半。`item.count(player, match)` 计算匹配物品的数量，`item.has(player, match, amount)` 检查是否至少有 `amount` 个。
 
 `match` 可以按 ID 选择物品，如 `.{ .id = "minecraft:bread" }`，也可以按存储值选择，如 `.{ .data = .{ .key = "id", .value = .{ .string = "excalibur" } } }`。ID 可以带 `minecraft:` 命名空间，也可以不带。
 
+背包只能放下 3 件时发放 10 件，`give` 会消耗物品堆并返回 `7`。只补发剩下的 7 件，或退还相应款项。`take` 在数量不足时不会取走任何物品。
+
 ## 直接使用物品 API
 
 `build` 返回 `pumpkin.item.ItemStack`，即插件 API 的物品句柄。它的方法（例如 `getRegistryKey`、`getCount`、`getEnchantments` 和 `getLore`）可用于来自任何位置的物品堆叠，包括事件和物品栏。
 
-`item.copy(stack)` 创建副本，并通过其类型化 API 保留自定义名称、描述和属性修饰符。`item.canStack(a, b)` 检查两个物品堆叠的物品 ID 和组件是否匹配。这两个函数都不会将物品存储到文件中。
+`item.copy(stack)` 调用主机的 `clone()`。`item.canStack(a, b)` 调用 `a.isSimilar(b.clone())`，因为原始方法会消耗参数。两个原始句柄仍可使用。
 
-[`items` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/items.zig)综合运用了上述所有功能：一把可以识别和升级的剑、分散到多个槽位的面包，以及一笔交易。
+`examples/items.zig`综合运用了上述所有功能：一把可以识别和升级的剑、分散到多个槽位的面包，以及一笔交易。
 
 ## 设置物品数据样式与共享物品数据
 

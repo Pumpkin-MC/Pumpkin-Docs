@@ -404,6 +404,22 @@ export const zhHK = defineConfig({
                                 link: "/zh_hk/plugin-dev/zig/quick-start",
                             },
                             {
+                                text: "從插件 API v0.1 遷移到 v0.2",
+                                link: "/zh_hk/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "同步和非同步呼叫",
+                                link: "/zh_hk/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "插件如何運作",
+                                link: "/zh_hk/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/zh_hk/plugin-dev/zig/gametest",
+                            },
+                            {
                                 text: "事件",
                                 link: "/zh_hk/plugin-dev/zig/events",
                             },

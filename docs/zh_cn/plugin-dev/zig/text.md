@@ -53,7 +53,7 @@ const joined = pumpkin.TextComponent.translate("multiplayer.player.joined", &.{n
 joined.colorNamed(.yellow);
 ```
 
-[`hello` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/hello.zig)构建了一条带样式的加入消息。
+`examples/hello.zig`构建了一条带样式的加入消息。
 
 ## 物品、菜单和提示中的样式
 
@@ -75,3 +75,5 @@ const label = item.build(.{
 `Span.hover` 是纯文本。若需要带样式的悬停文本，请直接构建组件并调用 `component.hoverShowText(msg.build(spans))`。`.click = .{ .copy = "text" }` 行为会将文本复制到玩家的剪贴板；它不会克隆组件。
 
 `TextComponent.toJson()` 返回在当前回调期间有效的 JSON 文本，`TextComponent.fromJson(json)` 返回 `.ok` 组件或 `.err` 消息。若要在另一个回调中保留序列化文本，请先将其复制到[自有内存](./memory)中。
+
+纯文本系统消息使用 `pumpkin.msg.broadcast(server, text)`。聊天消息使用 `server.broadcastMessage(message, sender)`，它会消耗两个文本组件。

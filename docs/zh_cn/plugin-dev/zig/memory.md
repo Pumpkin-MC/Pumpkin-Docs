@@ -10,24 +10,19 @@ API 在回调期间提供的任何内容，在回调返回之前都保持有效�
 
 ## 保留句柄
 
-若要在之后的回调中使用句柄，请对其调用 `keep()`。此后句柄归你所有，直到使用 `deinit()` 释放它：
+如果用 `ev.player.keep()` 保留原来的玩家句柄，SDK 会用新句柄回写事件。用完后请调用 `deinit()` 释放保留的句柄。其他句柄仍会交还 Pumpkin。延迟发送消息时，建议用 UUID 重新查找玩家，因为玩家可能已经离线。
 
 ```zig
-var host: ?pumpkin.Player = null;
+var host_id: ?pumpkin.uuid.Uuid = null;
 
-fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
-    if (host == null) {
-        ev.player.keep();
-        host = ev.player;
-    }
+fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
+    if (host_id == null) host_id = ev.player.getId();
 }
 
-fn onLeave(_: pumpkin.Server, ev: *pumpkin.EventData(.player_leave_event)) void {
-    const current = host orelse return;
-    if (std.meta.eql(current.getId(), ev.player.getId())) {
-        current.deinit();
-        host = null;
-    }
+fn notify(server: pumpkin.Server) void {
+    const id = host_id orelse return;
+    const player = server.getPlayerByUuid(id) orelse return;
+    player.sendSystemMessage(pumpkin.msg.plain("Ready"), false);
 }
 ```
 
@@ -42,7 +37,7 @@ fn onLeave(_: pumpkin.Server, ev: *pumpkin.EventData(.player_leave_event)) void 
 ```zig
 var last_message: ?[]const u8 = null;
 
-fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat_event)) void {
+fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat)) void {
     const copy = pumpkin.abi.heap.dupe(u8, ev.message) catch return;
     if (last_message) |old| pumpkin.abi.heap.free(old);
     last_message = copy;
@@ -53,13 +48,13 @@ fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat_event)) void {
 
 ## API 调用期间发生的回调
 
-API 调用可能在返回前运行插件的另一个回调。例如，`player.openGui` 会先关闭玩家当前打开的界面，这会在 `openGui` 仍在运行时触发 `inventory_close_event`。
+API 调用可能在返回前运行插件的另一个回调。例如，`player.openGui` 会先关闭玩家当前打开的界面，这会在 `openGui` 仍在运行时触发 `inventory_close`。
 
 发生这种情况时，内存和句柄仍能保持正确，因为内部回调只清理它自己接收的内容。但你自己的状态可能在调用期间发生变化。如果你的某个回调可能修改你自己的映射或列表，就不要在 API 调用前后一直持有指向该映射或列表内部的指针。
 
 ## 辅助函数中的所有权
 
-保留句柄并不会保留其方法返回的字符串。`player.keep()` 保留的是资源，而 `player.getName()` 返回的仍是由回调拥有的文本。如果之后还需要该字符串，请单独复制。将句柄复制到另一个 Zig 变量也不会克隆底层服务器对象。
+即使持有玩家资源，`player.getName()` 返回的字符串也只在当前回调中有效。需要保留时请复制内容。
 
 | 值 | 需要注意的生命周期 |
 | --- | --- |

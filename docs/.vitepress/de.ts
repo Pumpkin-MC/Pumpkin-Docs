@@ -396,6 +396,70 @@ export const de = defineConfig({
                                 text: "Schnellstart",
                                 link: "/de/plugin-dev/zig/quick-start",
                             },
+                            {
+                                text: "Umstieg von API v0.1 auf v0.2",
+                                link: "/de/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "Synchrone und asynchrone Aufrufe",
+                                link: "/de/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "Wie ein Plugin läuft",
+                                link: "/de/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/de/plugin-dev/zig/gametest",
+                            },
+                            {
+                                text: "Ereignisse",
+                                link: "/de/plugin-dev/zig/events",
+                            },
+                            {
+                                text: "Befehle",
+                                link: "/de/plugin-dev/zig/commands",
+                            },
+                            {
+                                text: "Text",
+                                link: "/de/plugin-dev/zig/text",
+                            },
+                            {
+                                text: "Menüs",
+                                link: "/de/plugin-dev/zig/menus",
+                            },
+                            {
+                                text: "Fragen im Chat",
+                                link: "/de/plugin-dev/zig/prompts",
+                            },
+                            {
+                                text: "Gegenstände",
+                                link: "/de/plugin-dev/zig/items",
+                            },
+                            {
+                                text: "Aufgaben",
+                                link: "/de/plugin-dev/zig/scheduling",
+                            },
+                            {
+                                text: "Dateien und Konfiguration",
+                                link: "/de/plugin-dev/zig/files",
+                            },
+                            {
+                                text: "Spielerdaten",
+                                link: "/de/plugin-dev/zig/player-data",
+                            },
+                            {
+                                text: "Netzwerk",
+                                link: "/de/plugin-dev/zig/networking",
+                            },
+                            {
+                                text: "Handles und Speicher",
+                                link: "/de/plugin-dev/zig/memory",
+                            },
+                            {
+                                text: "Änderungen",
+                                link: "/de/plugin-dev/zig/changelog",
+                            },
                         ],
                     },
                     {

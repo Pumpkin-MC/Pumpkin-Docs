@@ -54,7 +54,7 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     pub const commands: []const cmd.Spec = &.{.{
@@ -64,13 +64,16 @@ const MyPlugin = struct {
         .then = &.{.literal("reload", .{ .run = reload })},
     }};
 
-    var config: pumpkin.config.File(Config) = .{ .path = "config.toml" };
+    var config: pumpkin.config.File(Config) = .{
+        .path = "config.toml",
+        .add_missing = false,
+    };
 
     pub fn onLoad(_: pumpkin.Context) !void {
         try config.load();
     }
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         const c = config.value;
         ev.player.sendSystemMessage(msg.fmt(c.color, "{s}", .{c.message}), false);
         if (c.title.enabled) {
@@ -102,18 +105,21 @@ text = "Welcome"
 stay = 60
 ```
 
+將 `config.toml` 中 `[title]` 下的值改成 `stay = 20`。執行 `/welcome reload` 後重新加入。在 20 TPS 下標題會停留一秒，淡入淡出另計。再試試 `stay = "20"`。引號讓數字變成字串，重新載入時會回報型別錯誤並保留先前的設定。測試後請移除引號。
+
+這個範例設定了 `.add_missing = false`。首次啟動仍會建立檔案。重新載入時，缺少的設定只在記憶體中使用預設值，避免 SDK v0.3.0 自動寫回失敗後字串失效。
+
 之後，`load` 會將檔案讀取到 `config.value`。巢狀結構會成為表，列舉按名稱寫入，切片會成為陣列。上面的 `/welcome reload` 無需重啟即可應用檔案更改。
 
 檔案與結構不必完全一致：
 
-- 檔案缺少的設定使用預設值，且 `load` 會將其新增到檔案中。插件新版本增加的設定就是透過這種方式進入現有設定的。可選欄位可以省略，不會被新增。
+- 預設啟用 `add_missing` 時，檔案缺少的設定使用預設值，且 `load` 會將其新增到檔案中。插件新版本增加的設定就是透過這種方式進入現有設定的。可選欄位可以省略，不會被新增。
 - 結構沒有的設定會記錄在日誌中。它們會保留在檔案裡，直到儲存或缺失設定重寫將型別化設定序列化；序列化會省略未知欄位。
 - 語法錯誤會連同位置一起記錄；型別錯誤的設定會記錄為轉換錯誤。兩者都會返回錯誤並保留先前的 `config.value`。
-- 新增缺失設定可能需要在載入新值後寫入檔案。如果該寫入失敗，即使 `config.value` 已包含新設定，`load` 也會返回錯誤。
 
 `config.save()` 將 `config.value` 寫回檔案，`config.deinit()` 釋放已載入的值。`path` 以 `.json` 結尾的檔案會按 JSON 而非 TOML 讀寫。
 
-`config.value` 中的字串會保持有效，直到 `load` 安裝另一個解析值或 `deinit` 釋放它們。即使隨後寫入缺失預設值失敗，也可能已經安裝了新值。對於伺服器執行期間會變化的資料（例如玩家的金幣），請改用[玩家資料](./player-data)。
+重新載入後請再次讀取 `config.value`。對於伺服器執行期間會變化的資料（例如玩家的金幣），請改用[玩家資料](./player-data)。
 
 ## 選擇檔案行為
 
@@ -142,11 +148,12 @@ const dir = std.Io.Dir.cwd();
 try dir.writeFile(io, .{ .sub_path = "notes.txt", .data = "hello" });
 const notes = try dir.readFileAlloc(io, "notes.txt", pumpkin.abi.heap, .limited(64 * 1024));
 defer pumpkin.abi.heap.free(notes);
+std.log.info("Read {d} bytes", .{notes.len});
 ```
 
-無法存取資料資料夾之外的檔案。`notes` 使用 `pumpkin.abi.heap` 分配，因此在回呼返回後仍然有效。只在回呼期間需要的資料請使用 `pumpkin.abi.arena()`。[控制代碼與記憶體](./memory)更詳細地介紹了兩者的區別。
+離開目前作用域時，`defer` 會釋放 `notes`。若只在本次回呼中使用資料，可以用 `pumpkin.abi.arena()` 並移除 `free`。若要保留資料，請使用堆積配置，由持有者在用完後釋放。參閱[控制代碼與記憶體](./memory)。
 
-[`config` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/config.zig)使用設定中的訊息和標題歡迎玩家，並透過 `/welcome reload` 重新載入設定。
+`examples/config.zig`使用設定中的訊息和標題歡迎玩家，並透過 `/welcome reload` 重新載入設定。
 
 ## 包含陣列的設定
 
@@ -162,3 +169,5 @@ const Config = struct {
 ```
 
 寫入器將每個目的地序列化為 TOML 內聯表。`load()` 不會驗證最小頁數或允許的座標範圍等應用程式規則；讀取 `config.value` 後請自行檢查，就像[倉庫範例](./menus#帶頁面的倉庫)檢查容量那樣。
+
+在排程任務中使用 [`tasks.then`](./async) 呼叫 `pumpkin.files.readAsync(path, limit)` 或 `writeAsync(path, bytes)`。寫入會截斷檔案，請等完成後再讀取。
