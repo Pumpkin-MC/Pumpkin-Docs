@@ -69,7 +69,7 @@ If you start getting errors like
 ```
 main ThreadId(01) pumpkin::plugin: Failed to load plugin from
 "./plugins/my_plugin.wasm": Wasm plugin initialization error: plugin failed
-to load with error: component imports instance 'pumpkin:plugin/gui@0.1.0', but
+to load with error: component imports instance 'pumpkin:plugin/gui@0.2.0', but
 a matching implementation was not found in the linker
 ```
 or other "linker" errors when loading your plugin into Pumpkin, update the `wit` submodule.

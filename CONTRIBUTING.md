@@ -10,7 +10,7 @@ We appreciate your interest in contributing to the Pumpkin documentation! High-q
 
 ## Getting Started
 
-Join our community and ask questions in [our Discord server](https://discord.gg/wT8XjrjKkf) in the `#development` channel.
+Join our community and ask questions in [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/wT8XjrjKkf)) in the `#development` channel.
 
 ### Ways to Contribute
 

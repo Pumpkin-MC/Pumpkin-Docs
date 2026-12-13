@@ -10,11 +10,11 @@ Here is a complete TypeScript plugin file (`src/index.ts`) that registers a `/he
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import { Command } from "pumpkin:plugin/command@0.1.0";
-import { Permission } from "pumpkin:plugin/permission@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
+import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import { Command } from "pumpkin:plugin/command@0.2.0";
+import { Permission } from "pumpkin:plugin/permission@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
 class HelloPlugin extends Plugin {
   metadata(): PluginMetadata {

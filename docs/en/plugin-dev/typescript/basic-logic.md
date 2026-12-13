@@ -8,9 +8,9 @@ Every TypeScript plugin inherits from the `Plugin` base class provided by `@pump
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import * as logging from "pumpkin:plugin/logging@0.1.0";
+import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
 
 class MyPlugin extends Plugin {
   metadata(): PluginMetadata {
@@ -91,11 +91,11 @@ this.scheduleRepeatingTask(0, 100, (srv) => {
 
 ## Logging and Text
 
-Pumpkin provides structured logging through `pumpkin:plugin/logging@0.1.0` and rich text creation with `pumpkin:plugin/text@0.1.0`:
+Pumpkin provides structured logging through `pumpkin:plugin/logging@0.2.0` and rich text creation with `pumpkin:plugin/text@0.2.0`:
 
 ```typescript
-import * as logging from "pumpkin:plugin/logging@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
 // Log levels: 'trace', 'debug', 'info', 'warn', 'error'
 logging.log("info", "Informational server log");
