@@ -2,7 +2,7 @@
 
 Creating inventory GUIs (like chest menus, shop interfaces, or custom player windows) is a common task in Minecraft plugin development.
 
-In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled via `InventoryClickEvent`. In Pumpkin, inventory windows are managed through **Window APIs** and container click packets.
+In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled via `InventoryClickEvent`. In Pumpkin, plugins build menus with the **GUI API** (`Gui`) and intercept clicks with an `InventoryClickEvent` handler.
 
 ---
 
@@ -10,9 +10,9 @@ In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled 
 
 | Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Inventory Creation** | `Bukkit.createInventory(owner, size, title)` | Window container definitions (`WindowType`) |
-| **Opening Windows** | `player.openInventory(inv)` | `player.open_window(window)` |
-| **Click Interception** | `InventoryClickEvent` handling | Window click callback handlers |
+| **Inventory Creation** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
+| **Opening Windows** | `player.openInventory(inv)` | `player.open_gui(gui)` |
+| **Click Interception** | `InventoryClickEvent` handling | `EventHandler<InventoryClickEvent>` |
 | **Item Stacking** | `ItemStack` with `ItemMeta` | `ItemStack` with components / NBT |
 
 ---
@@ -52,21 +52,45 @@ public class MenuGUI implements Listener {
 
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
-    player::Player,
-    item::ItemStack,
-    window::{Window, WindowType},
+    ItemStack, Player, Screen, Server,
+    events::{EventHandler, EventRef, InventoryClickEvent},
+    gui::Gui,
     text::TextComponent,
 };
 
-pub fn open_custom_menu(player: &Player) {
+pub async fn open_custom_menu(player: &Player) {
     // 1. Create a 9-slot chest window
-    let mut window = Window::new(WindowType::Generic9x1, TextComponent::text("Custom Menu"));
+    let gui = Gui::new(Screen::Generic9x1, TextComponent::text("Custom Menu"));
 
     // 2. Set item in slot 4
     let item = ItemStack::new("minecraft:diamond", 1);
-    window.set_item(4, Some(item));
+    item.set_custom_name(Some(TextComponent::text("Click Me!"))).await;
+    gui.set_item(4, item).await;
 
     // 3. Open window for player
-    player.open_window(window);
+    player.open_gui(gui).await;
 }
+
+pub struct MenuClickHandler;
+
+impl EventHandler<InventoryClickEvent> for MenuClickHandler {
+    async fn handle(&self, _server: Server, event: EventRef<'_, InventoryClickEvent>) {
+        let _ = event.update(|click| {
+            if click.window_type == Some(Screen::Generic9x1) {
+                click.cancelled = true;
+                if click.slot == 4 {
+                    click
+                        .player
+                        .send_system_message(TextComponent::text("Diamond clicked!"), false);
+                }
+            }
+        });
+    }
+}
+```
+
+`InventoryClickEvent` doesn't include the inventory title, so the handler recognizes the menu by its window type. Register it as a blocking handler in `on_load`, because only blocking handlers can cancel the click:
+
+```rust
+context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);
 ```

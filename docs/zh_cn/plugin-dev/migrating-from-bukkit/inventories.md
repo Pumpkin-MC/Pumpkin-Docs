@@ -2,7 +2,7 @@
 
 创建物品栏 GUI（例如箱子菜单、商店界面或自定义玩家窗口）是 Minecraft 插件开发中的一项常见任务。
 
-在 Bukkit 中，自定义 GUI 使用 `Bukkit.createInventory()` 创建，并通过 `InventoryClickEvent` 处理。在 Pumpkin 中，物品栏窗口通过 **Window API** 和容器点击数据包进行管理。
+在 Bukkit 中，自定义 GUI 使用 `Bukkit.createInventory()` 创建，并通过 `InventoryClickEvent` 处理。在 Pumpkin 中，插件使用 **GUI API**（`Gui`）创建菜单，并通过 `InventoryClickEvent` 处理器拦截点击。
 
 ---
 
@@ -10,9 +10,9 @@
 
 | 功能 | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **物品栏创建** | `Bukkit.createInventory(owner, size, title)` | 窗口容器定义（`WindowType`） |
-| **打开窗口** | `player.openInventory(inv)` | `player.open_window(window)` |
-| **点击拦截** | 处理 `InventoryClickEvent` | 窗口点击回调处理器 |
+| **物品栏创建** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
+| **打开窗口** | `player.openInventory(inv)` | `player.open_gui(gui)` |
+| **点击拦截** | 处理 `InventoryClickEvent` | `EventHandler<InventoryClickEvent>` |
 | **物品堆叠** | 带有 `ItemMeta` 的 `ItemStack` | 带有组件 / NBT 的 `ItemStack` |
 
 ---
@@ -52,21 +52,45 @@ public class MenuGUI implements Listener {
 
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
-    player::Player,
-    item::ItemStack,
-    window::{Window, WindowType},
+    ItemStack, Player, Screen, Server,
+    events::{EventHandler, EventRef, InventoryClickEvent},
+    gui::Gui,
     text::TextComponent,
 };
 
-pub fn open_custom_menu(player: &Player) {
+pub async fn open_custom_menu(player: &Player) {
     // 1. 创建一个 9 槽位的箱子窗口
-    let mut window = Window::new(WindowType::Generic9x1, TextComponent::text("Custom Menu"));
+    let gui = Gui::new(Screen::Generic9x1, TextComponent::text("Custom Menu"));
 
     // 2. 在槽位 4 中设置物品
     let item = ItemStack::new("minecraft:diamond", 1);
-    window.set_item(4, Some(item));
+    item.set_custom_name(Some(TextComponent::text("Click Me!"))).await;
+    gui.set_item(4, item).await;
 
     // 3. 为玩家打开窗口
-    player.open_window(window);
+    player.open_gui(gui).await;
 }
+
+pub struct MenuClickHandler;
+
+impl EventHandler<InventoryClickEvent> for MenuClickHandler {
+    async fn handle(&self, _server: Server, event: EventRef<'_, InventoryClickEvent>) {
+        let _ = event.update(|click| {
+            if click.window_type == Some(Screen::Generic9x1) {
+                click.cancelled = true;
+                if click.slot == 4 {
+                    click
+                        .player
+                        .send_system_message(TextComponent::text("Diamond clicked!"), false);
+                }
+            }
+        });
+    }
+}
+```
+
+`InventoryClickEvent` 不包含物品栏标题，因此处理器通过窗口类型识别菜单。只有阻塞式处理器才能取消点击，所以请在 `on_load` 中将其注册为阻塞式处理器：
+
+```rust
+context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);
 ```
