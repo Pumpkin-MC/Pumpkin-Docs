@@ -116,7 +116,7 @@ If your panel automates proxy setups (such as Velocity modern forwarding, Bungee
 Ensure container firewall rules permit outbound HTTPS (`443`) to:
 - **Mojang / Xbox Live Authentication**: For online-mode session and texture verification.
 - **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Used on startup when verifying signed marketplace WASM plugins (`[plugins] verify_signatures = true`).
-- **Pumpkin Telemetry (`https://telemetry.pumpkinmc.org`)**: Receives optional anonymous heartbeats (`[telemetry] enabled = true`, see [Telemetry Configuration](../config/telemetry)).
+- **Pumpkin Telemetry (`https://telemetry.pumpkinmc.org`)**: Receives optional anonymous heartbeats (`[telemetry] enabled = true`, see [Telemetry Configuration](../config/telemetry)). This is the default host. After an upgrade, check `telemetry.endpoint` in `pumpkin.toml`. If it still points to the Marketplace, allow the configured host or update the endpoint to `https://telemetry.pumpkinmc.org/v1/heartbeat`.
 
 ---
 

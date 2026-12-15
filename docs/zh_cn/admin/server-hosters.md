@@ -116,7 +116,7 @@ secret = ""
 请确保容器防火墙规则允许访问以下出站 HTTPS（`443`）端点：
 - **Mojang / Xbox Live 身份验证**：用于正版在线模式（online-mode）会话与材质皮肤验证。
 - **Pumpkin 插件市场 (`https://market.pumpkinmc.org`)**：在启动时用于验证已签名的市场 WASM 插件（`[plugins] verify_signatures = true`）。
-- **Pumpkin 遥测 (`https://telemetry.pumpkinmc.org`)**：接收可选的匿名遥测心跳（`[telemetry] enabled = true`，参见[遥测配置](../config/telemetry)）。
+- **Pumpkin 遥测 (`https://telemetry.pumpkinmc.org`)**：接收可选的匿名遥测心跳（`[telemetry] enabled = true`，参见[遥测配置](../config/telemetry)）。 这是默认地址。升级后请检查 `pumpkin.toml` 中的 `telemetry.endpoint`。如果仍指向插件市场，请放行配置中的主机，或将地址更新为 `https://telemetry.pumpkinmc.org/v1/heartbeat`。
 
 ---
 
