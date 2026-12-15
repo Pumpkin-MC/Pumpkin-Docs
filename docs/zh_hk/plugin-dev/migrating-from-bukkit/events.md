@@ -13,7 +13,7 @@
 | **監聽器宣告** | 方法上的 `@EventHandler` 註解 | 實現 `EventHandler<E>` trait / 界面 |
 | **註冊** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
 | **執行模型** | 主線程執行（`EventPriority`） | 可選擇**阻塞**（順序執行/可取消）或**非阻塞**（並發執行） |
-| **取消** | `event.setCancelled(true)` | 對阻塞事件調用 `event.cancel()` |
+| **取消** | `event.setCancelled(true)` | 在阻塞處理器中透過 `event.update(...)` 設定 `cancelled = true` |
 
 ---
 
@@ -23,7 +23,7 @@ Bukkit 的所有事件處理器都在伺服器主線程上順序執行，而 Pum
 
 ```rust
 // Rust 中的註冊簽名：
-context.register_event_handler(handler, priority, is_blocking)?;
+context.register_event_handler(handler, priority, is_blocking);
 ```
 
 - **阻塞（`is_blocking = true`）**：按優先順序順序依次執行。可以修改事件資料（例如編輯加入訊息）或取消事件。
@@ -55,20 +55,17 @@ public class JoinListener implements Listener {
 ```rust [Rust]
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server,
-    events::{EventData, EventHandler, EventPriority, PlayerJoinEvent},
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
     text::TextComponent,
 };
 
 struct JoinHandler;
 
 impl EventHandler<PlayerJoinEvent> for JoinHandler {
-    fn handle<'a>(
-        &'a self,
-        _server: Server,
-        mut event: EventData<PlayerJoinEvent>,
-    ) -> EventData<PlayerJoinEvent> {
-        event.join_message = TextComponent::text("Welcome to the Pumpkin server!");
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| {
+            join.join_message = TextComponent::text("Welcome to the Pumpkin server!");
+        });
     }
 }
 
@@ -83,12 +80,14 @@ impl Plugin for MyPlugin {
             version: "1.0.0".into(),
             authors: vec!["Developer".into()],
             description: "Join event handler".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 註冊具有普通優先順序的阻塞事件處理器
-        context.register_event_handler(JoinHandler, EventPriority::Normal, true)?;
+        context.register_event_handler(JoinHandler, EventPriority::Normal, true);
         Ok(())
     }
 }

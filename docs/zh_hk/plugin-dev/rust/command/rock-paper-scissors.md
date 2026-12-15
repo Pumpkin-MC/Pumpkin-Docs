@@ -14,19 +14,21 @@ Pumpkin 擁有自己的指令處理系統，其核心是每個指令都有一棵
 ## 新增基礎功能
 
 Pumpkin 中的每個指令都定義為一個實現 `CommandHandler` trait 的結構。
-該 trait 要求實現 `handle` 方法，該方法以傳送者、伺服器和已消費的參數為參數，
-並返回 `-> Result<(), CommandError>`。現在我們來定義這個結構：
+該 trait 要求實現 `async` 的 `handle` 方法，該方法以傳送者、伺服器和已消費的參數為參數，
+並返回 `Result<i32, CommandError>`。現在我們來定義這個結構：
 
 ```rust
 use pumpkin_plugin_api::{
-    Server,
-    command::{CommandError, CommandSender, ConsumedArgs},
+    Context, Plugin, PluginMetadata, Server,
+    command::{Command, CommandError, CommandNode, CommandSender, ConsumedArgs},
     commands::CommandHandler,
+    permission::{Permission, PermissionDefault},
+    text::{NamedColor, TextComponent},
 };
 
 struct RockPaperScissorsExecutor;
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         _sender: CommandSender,
         _server: Server,
@@ -38,7 +40,8 @@ impl CommandHandler for RockPaperScissorsExecutor {
 ```
 
 這段程式碼定義了一個空結構 `RockPaperScissorsExecutor`，它實現了
-`CommandExecutor` trait。其 `handler` 方法被定義為在調用時返回 `Ok(1)`。
+`CommandHandler` trait。其 `handle` 方法被定義為在調用時返回 `Ok(1)`。
+這裡的匯入已經包含了本教學後面會用到的類型。
 
 ## 新增輔助列舉
 
@@ -52,8 +55,6 @@ cargo add rand
 並定義幾個函數來生成隨機選擇和檢查結果。將這些內容新增到你的插件程式碼中。
 
 ```rust
-use rand::{rng, Rng};
-
 #[derive(PartialEq, Debug, Clone, Copy)]
 enum Choice {
     Rock,
@@ -84,7 +85,7 @@ impl Choice {
 
 fn get_random_choice() -> Choice {
     let choices = [Choice::Rock, Choice::Paper, Choice::Scissors];
-    let index = rng().random_range(0..3);
+    let index = rand::random_range(0..3);
     choices[index]
 }
 ```
@@ -97,7 +98,7 @@ struct RockPaperScissorsExecutor(Choice); // [!code ++]
 struct RockPaperScissorsExecutor; // [!code --]
 
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -121,7 +122,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -131,14 +132,14 @@ impl CommandHandler for RockPaperScissorsExecutor {
         let computer_choice = get_random_choice();
 
         // [!code ++:9]
-        let you_chose = TextComponent::text("You chose: ");
-        you_chose.add_child(TextComponent::text(&format!("{:?}", player_choice)));
-        you_chose.color_named(NamedColor::Aqua);
+        let you_chose = TextComponent::text("You chose: ")
+            .add_child(TextComponent::text(&format!("{:?}", player_choice)))
+            .color_named(NamedColor::Aqua);
         sender.send_message(you_chose);
 
-        let i_chose = TextComponent::text("I chose: ");
-        i_chose.add_child(TextComponent::text(&format!("{:?}", computer_choice)));
-        i_chose.color_named(NamedColor::Gold);
+        let i_chose = TextComponent::text("I chose: ")
+            .add_child(TextComponent::text(&format!("{:?}", computer_choice)))
+            .color_named(NamedColor::Gold);
         sender.send_message(i_chose);
     }
 }
@@ -148,7 +149,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -156,23 +157,12 @@ impl CommandHandler for RockPaperScissorsExecutor {
     ) -> Result<i32, CommandError> {
         // 現有程式碼
 
-        match player_choice.beats(&computer_choice) { // [!code ++:17]
-            Outcome::Win => {
-                let message = TextComponent::text("You win!");
-                message.color_named(NamedColor::Green);
-                sender.send_message(message);
-            }
-            Outcome::Lose => {
-                let message = TextComponent::text("You lose!");
-                message.color_named(NamedColor::Red);
-                sender.send_message(message);
-            }
-            Outcome::Draw => {
-                let message = TextComponent::text("It's a tie!");
-                message.color_named(NamedColor::Yellow);
-                sender.send_message(message);
-            }
-        }
+        let message = match player_choice.beats(&computer_choice) { // [!code ++:6]
+            Outcome::Win => TextComponent::text("You win!").color_named(NamedColor::Green),
+            Outcome::Lose => TextComponent::text("You lose!").color_named(NamedColor::Red),
+            Outcome::Draw => TextComponent::text("It's a tie!").color_named(NamedColor::Yellow),
+        };
+        sender.send_message(message);
 
         Ok(1)
     }
@@ -193,14 +183,14 @@ impl CommandHandler for RockPaperScissorsExecutor {
 指令樹使用 `Command::new()` 函數初始化。該函數接受兩個參數：
 一個名稱列表，其中第一個是主指令名稱，其餘是指令別名；
 以及一個用於在幫助選單中描述該指令的指令描述。
-然後，我們可以使用 `.then()` 方法向樹中新增“分支”。此方法接受一個“葉節點”，
-該節點可以使用 `CommandNode::literal()`、`CommandNode::argument()` 或
-`CommandNode::require()` 函數構建。
+然後，我們可以使用 `.then()` 方法向樹中新增“分支”，該方法會返回指令本身，因此可以鏈式調用。
+此方法接受一個“葉節點”，該節點可以使用 `CommandNode::literal()` 或
+`CommandNode::argument()` 函數構建。
 
 對於石頭剪刀布指令，我們將建立 3 個獨立分支，
 每個分支都有一個代表玩家選擇的 `CommandNode::literal()` 葉節點。
 我們還會向伺服器註冊該指令樹，並將 `permission` 設為
-`hello-pumpkin:command.rockpaperscisors`，允許擁有該權限的任何人執行此指令。
+`hello-pumpkin:command.rockpaperscissors`，允許擁有該權限的任何人執行此指令。
 將以下程式碼新增到你的 `on_load()` 方法中：
 
 ```rust
@@ -214,29 +204,30 @@ impl Plugin for HelloPlugin {
         // 現有程式碼
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 現有程式碼
 
-        let command = Command::new( // [!code ++:20]
+        let command = Command::new( // [!code ++:21]
             &["rps".to_string(), "rockpaperscissors".to_string()],
             "Play Rock Paper Scissors with the server.",
-        );
-        command.then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)));
-        command
-            .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)));
-        command.then(
+        )
+        .then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
+        .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
+        .then(
             CommandNode::literal("scissors").execute(RockPaperScissorsExecutor(Choice::Scissors)),
         );
 
         let permission = Permission {
-            node: "hello-pumpkin:command.rockpaperscisors".to_string(),
-            description: "Allows the player to play rock paper scisors".to_string(),
+            node: "hello-pumpkin:command.rockpaperscissors".to_string(),
+            description: "Allows the player to play rock paper scissors".to_string(),
             default: PermissionDefault::Allow,
             children: Vec::new(),
         };
 
         context.register_permission(&permission)?;
-        context.register_command(command, "hello-pumpkin:command.rockpaperscisors");
+        context
+            .register_command(command, "hello-pumpkin:command.rockpaperscissors".to_string())
+            .await;
         Ok(())
     }
 }
