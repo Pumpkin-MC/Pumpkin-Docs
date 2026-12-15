@@ -264,6 +264,7 @@ Sunucuda izin verilen maksimum oyuncu sayısını değiştirir.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 max_players = 100000
 ```
 
@@ -276,6 +277,7 @@ Oyuncular için maksimum görüş mesafesini değiştirir.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 view_distance = 10
 ```
 
@@ -288,6 +290,7 @@ Oyuncular için maksimum simülasyon mesafesini değiştirir.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 simulation_distance = 10
 ```
 
@@ -355,6 +358,7 @@ hardcore = false
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 online_mode = true
 ```
 
@@ -370,6 +374,7 @@ Packet şifrelemesinin etkin olup olmadığını düzenler.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 encryption = true
 ```
 
@@ -382,6 +387,7 @@ Günün Mesajı; durum ekranında gösterilen sunucu açıklamasını düzenler.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 motd = "A Blazingly fast Pumpkin Server!"
 ```
 
