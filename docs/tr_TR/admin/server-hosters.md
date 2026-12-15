@@ -115,7 +115,8 @@ Paneliniz vekil kurulumlarını otomatikleştiriyorsa (Velocity modern yönlendi
 ### Dışa Giden HTTPS Uç Noktaları
 Konteyner güvenlik duvarı kurallarının şu adreslere dışa giden HTTPS'e (`443`) izin verdiğinden emin olun:
 - **Mojang / Xbox Live Kimlik Doğrulaması**: Çevrimiçi kip oturum ve doku doğrulaması için.
-- **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: İmzalı pazar WASM eklentileri doğrulanırken (`[plugins] verify_signatures = true`) başlangıçta ve isteğe bağlı anonim kalp atışları için (`[telemetry] enabled = true`, bkz. [Telemetri Yapılandırması](/config/telemetry)) kullanılır.
+- **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Başlangıçta pazardaki imzalı WASM eklentilerini doğrulamak için kullanılır (`[plugins] verify_signatures = true`).
+- **Pumpkin Telemetri (`https://telemetry.pumpkinmc.org`)**: İsteğe bağlı anonim kalp atışları bu adrese gönderilir (`[telemetry] enabled = true`, bkz. [Telemetri Yapılandırması](/config/telemetry)).
 
 ---
 

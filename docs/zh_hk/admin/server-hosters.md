@@ -115,7 +115,8 @@ secret = ""
 ### 出站 HTTPS 端點
 請確保容器防火牆規則允許存取以下出站 HTTPS（`443`）端點：
 - **Mojang / Xbox Live 身份驗證**：用於正版線上模式（online-mode）工作階段與材質皮膚驗證。
-- **Pumpkin 插件市集 (`https://market.pumpkinmc.org`)**：在啟動時用於驗證已簽名的市集 WASM 插件（`[plugins] verify_signatures = true`）以及可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。
+- **Pumpkin 插件市集 (`https://market.pumpkinmc.org`)**：在啟動時用於驗證已簽名的市集 WASM 插件（`[plugins] verify_signatures = true`）。
+- **Pumpkin 遙測 (`https://telemetry.pumpkinmc.org`)**：接收可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。
 
 ---
 
