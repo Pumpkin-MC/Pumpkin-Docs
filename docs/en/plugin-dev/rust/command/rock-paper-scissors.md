@@ -18,20 +18,22 @@ this tutorial is based.
 ## Adding the basics
 
 Each command in Pumpkin is defined as a structure that implements the `CommandHandler` trait.
-This trait requires the implementation of a `handle` method, which takes the sender, server,
-and consumed arguments as parameters, and returns a `-> Result<(), CommandError>`. Let's
+This trait requires the implementation of an `async` `handle` method, which takes the sender, server,
+and consumed arguments as parameters, and returns a `Result<i32, CommandError>`. Let's
 define this structure now:
 
 ```rust
 use pumpkin_plugin_api::{
-    Server,
-    command::{CommandError, CommandSender, ConsumedArgs},
+    Context, Plugin, PluginMetadata, Server,
+    command::{Command, CommandError, CommandNode, CommandSender, ConsumedArgs},
     commands::CommandHandler,
+    permission::{Permission, PermissionDefault},
+    text::{NamedColor, TextComponent},
 };
 
 struct RockPaperScissorsExecutor;
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         _sender: CommandSender,
         _server: Server,
@@ -43,7 +45,8 @@ impl CommandHandler for RockPaperScissorsExecutor {
 ```
 
 This code defines an empty structure `RockPaperScissorsExecutor` that implements the
-`CommandExecutor` trait. The `handler` method is defined to return `Ok(1)` when called.
+`CommandHandler` trait. The `handle` method is defined to return `Ok(1)` when called.
+The imports already include the types we will use later in this tutorial.
 
 ## Adding helper enums
 
@@ -58,8 +61,6 @@ choices and outcomes of the game, as well as well as a couple functions to gener
 choices and check the outcome. Add these to your plugin's code.
 
 ```rust
-use rand::{rng, Rng};
-
 #[derive(PartialEq, Debug, Clone, Copy)]
 enum Choice {
     Rock,
@@ -90,7 +91,7 @@ impl Choice {
 
 fn get_random_choice() -> Choice {
     let choices = [Choice::Rock, Choice::Paper, Choice::Scissors];
-    let index = rng().random_range(0..3);
+    let index = rand::random_range(0..3);
     choices[index]
 }
 ```
@@ -103,7 +104,7 @@ struct RockPaperScissorsExecutor(Choice); // [!code ++]
 struct RockPaperScissorsExecutor; // [!code --]
 
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -128,7 +129,7 @@ First we will show the player their and the computer's choice. Add this code to 
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -138,14 +139,14 @@ impl CommandHandler for RockPaperScissorsExecutor {
         let computer_choice = get_random_choice();
         
         // [!code ++:9]
-        let you_chose = TextComponent::text("You chose: ");
-        you_chose.add_child(TextComponent::text(&format!("{:?}", player_choice)));
-        you_chose.color_named(NamedColor::Aqua);
+        let you_chose = TextComponent::text("You chose: ")
+            .add_child(TextComponent::text(&format!("{:?}", player_choice)))
+            .color_named(NamedColor::Aqua);
         sender.send_message(you_chose);
 
-        let i_chose = TextComponent::text("I chose: ");
-        i_chose.add_child(TextComponent::text(&format!("{:?}", computer_choice)));
-        i_chose.color_named(NamedColor::Gold);
+        let i_chose = TextComponent::text("I chose: ")
+            .add_child(TextComponent::text(&format!("{:?}", computer_choice)))
+            .color_named(NamedColor::Gold);
         sender.send_message(i_chose);
     }
 }
@@ -155,7 +156,7 @@ Next we can compute the game outcome and show it to the player. Add this code to
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -163,24 +164,13 @@ impl CommandHandler for RockPaperScissorsExecutor {
     ) -> Result<i32, CommandError> {
         // Existing Code
 
-        match player_choice.beats(&computer_choice) { // [!code ++:17]
-            Outcome::Win => {
-                let message = TextComponent::text("You win!");
-                message.color_named(NamedColor::Green);
-                sender.send_message(message);
-            }
-            Outcome::Lose => {
-                let message = TextComponent::text("You lose!");
-                message.color_named(NamedColor::Red);
-                sender.send_message(message);
-            }
-            Outcome::Draw => {
-                let message = TextComponent::text("It's a tie!");
-                message.color_named(NamedColor::Yellow);
-                sender.send_message(message);
-            }
-        }
-        
+        let message = match player_choice.beats(&computer_choice) { // [!code ++:6]
+            Outcome::Win => TextComponent::text("You win!").color_named(NamedColor::Green),
+            Outcome::Lose => TextComponent::text("You lose!").color_named(NamedColor::Red),
+            Outcome::Draw => TextComponent::text("It's a tie!").color_named(NamedColor::Yellow),
+        };
+        sender.send_message(message);
+
         Ok(1)
     }
 }
@@ -200,13 +190,13 @@ one required argument (the player's choice).
 The command tree is initialized using the `Command::new()` function. This function takes two
 arguments: a list of names, where the first is the main command name, and the others are aliases
 for the command; and a command description which is used to describe the command in the help menu.
-We can then add 'branches' to the tree using the `.then()` method. This method accepts a 'leaf'
-which can be built with the `CommandNode::literal()`, `CommandNode::argument()`, or
-`CommandNode::require()` functions.
+We can then add 'branches' to the tree using the `.then()` method, which returns the command so
+calls can be chained. This method accepts a 'leaf' which can be built with the
+`CommandNode::literal()` or `CommandNode::argument()` functions.
 
 For the rock-paper-scissors command, we'll create 3 separate branches, each with a `CommandNode::literal()`
 leaf node for the player's choice. We will also register the command tree with the server and
-with a `permission` of `hello-pumpkin:command.rockpaperscisors` which will allow anyone with that
+with a `permission` of `hello-pumpkin:command.rockpaperscissors` which will allow anyone with that
 permission to execute the command. Add the following code to your `on_load()` method:
 
 ```rust
@@ -220,29 +210,30 @@ impl Plugin for HelloPlugin {
         // Existing Code
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // Existing Code
 
-        let command = Command::new( // [!code ++:20]
+        let command = Command::new( // [!code ++:21]
             &["rps".to_string(), "rockpaperscissors".to_string()],
             "Play Rock Paper Scissors with the server.",
-        );
-        command.then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)));
-        command
-            .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)));
-        command.then(
+        )
+        .then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
+        .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
+        .then(
             CommandNode::literal("scissors").execute(RockPaperScissorsExecutor(Choice::Scissors)),
         );
 
         let permission = Permission {
-            node: "hello-pumpkin:command.rockpaperscisors".to_string(),
-            description: "Allows the player to play rock paper scisors".to_string(),
+            node: "hello-pumpkin:command.rockpaperscissors".to_string(),
+            description: "Allows the player to play rock paper scissors".to_string(),
             default: PermissionDefault::Allow,
             children: Vec::new(),
         };
-        
+
         context.register_permission(&permission)?;
-        context.register_command(command, "hello-pumpkin:command.rockpaperscisors");
+        context
+            .register_command(command, "hello-pumpkin:command.rockpaperscissors".to_string())
+            .await;
         Ok(())
     }
 }
