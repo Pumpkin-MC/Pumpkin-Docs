@@ -279,6 +279,10 @@ export const en = defineConfig({
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Licensing & Updates",
                                 link: "/plugin-dev/rust/plugin-utils",
                             },
