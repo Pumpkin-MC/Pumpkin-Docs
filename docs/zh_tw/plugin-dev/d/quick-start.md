@@ -1,135 +1,73 @@
 # 快速入門
 
-本指南將幫助你開始使用 [D 程式語言](https://dlang.org/)編寫 Pumpkin 伺服器插件。
+下面的 Pumpkin 0.3 插件使用 D 提供插件名和啟動訊息。[D SDK 的 `636eb58` 版本](https://github.com/Pumpkin-MC/pumpkin-api-d/blob/636eb589e92f6c77a48fd42f247d01963f97d81c/src/pumpkin/register.d) 仍匯出 WIT 0.1.0。為使用 `pumpkin:plugin@0.2.0`，請將 D 函式編譯為 WebAssembly 目標檔案，再與 C SDK 連結。兩種語言的程式碼在同一個元件內執行。
 
-Pumpkin 的 D 插件使用官方 [`pumpkin-api-d`](https://github.com/Pumpkin-MC/pumpkin-api-d) 綁定編譯為 WebAssembly（Wasm）元件。
+## 準備專案
 
----
+安裝 [LDC 1.43](https://github.com/ldc-developers/ldc/releases/tag/v1.43.0)，然後按照 [C 快速入門](../c/quick-start) 建置 SDK。生成 `pumpkin-api/include` 和 `pumpkin-api/lib` 後，在 `pumpkin-api` 目錄旁建立以下兩個檔案。
 
-## 前提條件
+## 編寫 D 函式
 
-在為 Pumpkin 建構 D 插件之前，請確保已安裝以下內容：
-
-- **[LDC](https://github.com/ldc-developers/ldc)**：1.43 或更高版本（基於 LLVM 的 D 編譯器）。
-- **`addon-wasi`**：LDC 的 WASI 目標包。
-- **[DUB](https://dub.pm/)**：D 的包管理與建構工具（通常隨 LDC 一起提供）。
-
----
-
-## 1. 設定專案
-
-為插件專案建立一個新目錄，並新增 `dub.json` 設定檔案：
-
-```bash
-mkdir my-d-plugin
-cd my-d-plugin
-```
-
-在專案根目錄建立 `dub.json`：
-
-```json [dub.json]
-{
-    "name": "my-d-plugin",
-    "description": "A minimal Pumpkin plugin built with D.",
-    "license": "proprietary",
-    "authors": ["You"],
-    "copyright": "Copyright © 2026, You",
-
-    "dependencies": {
-        "pumpkin-api-d": "~>0.1.0"
-    },
-
-    "targetType": "executable",
-    "dflags": ["-Xcc=-mexec-model=reactor"],
-    "buildTypes": {
-        "debug": {
-            "buildOptions": ["debugMode", "debugInfo"]
-        },
-        "release": {
-            "buildOptions": ["optimize", "inline"],
-            "dflags": ["-L-S"]
-        }
-    }
-}
-```
-
-> [!NOTE]
-> WebAssembly 連結器需要 `-Xcc=-mexec-model=reactor` 標誌，以便將插件視為 reactor（公開入口點的元件），而不是具有退出點的指令列程式。
-
----
-
-## 2. 編寫插件
-
-建立一個 `source` 目錄，並將程式碼放入 `source/app.d`：
-
-```d [source/app.d]
+```d [plugin.d]
 module plugin;
 
-import wit.pumpkin.plugin.plugin;
-import wit.common;
-import pumpkin.register;
-
-struct MyPlugin {
-    @GetMetadata PluginMetadata getMetadata()
-    {
-        immutable(WitString)[$] authors = [
-            "You".witList
-        ];
-
-        return (immutable PluginMetadata(
-                name: "my-d-plugin".witList,
-                version_: "0.1.0".witList,
-                authors: authors.witList,
-                description: "An example plugin in D.".witList,
-                dependencies: WitList!WitString(),
-                permissions: WitList!WitString()
-        )).witClone;
-    }
-
-    @OnLoad
-    Result!(void, WitString) onLoad(Context ctx)
-    {
-        scope (exit)
-            ctx.witDrop; // 傳入的資源在使用後必須清理
-
-        log(Level.info, "Hello from D plugin!".witList);
-        return ok!WitString;
-    }
+extern(C) const(char)* plugin_name() {
+    return "my-d-plugin".ptr;
 }
 
-mixin RegisterPlugin!MyPlugin;
+extern(C) const(char)* startup_message() {
+    return "Hello from D!".ptr;
+}
 ```
 
-### 關鍵要素：
-- **`@GetMetadata`**：定義 Pumpkin 載入元件時請求的插件資訊（名稱、版本、作者、描述、權限）。
-- **`@OnLoad`**：Pumpkin 初始化插件時呼叫的入口點。確保使用 `ctx.witDrop` 釋放傳入的上下文資源（`ctx`）。
-- **`mixin RegisterPlugin!MyPlugin;`**：生成 Pumpkin 的 WASM 載入器所需的 WebAssembly 元件匯出和樣板程式碼。
+`extern(C)` 指定與 C 相容的函式簽名。字串字面量具有靜態儲存期，並以零結尾，因此返回的指標保持有效。請使用與 `-betterC` 相容的程式碼，此模式不包含 D 執行階段環境和垃圾回收器。
 
----
+## 串接 WIT 綁定
 
-## 3. 建構插件
+Pumpkin 請求插件後設資料或載入插件時，C 入口函式會呼叫相應的 D 函式。不要在 `get_meta` 中呼叫宿主介面。
 
-將插件編譯為面向 `wasm32-wasip3` 的 WebAssembly 元件：
+```c [main.c]
+#include "pumpkin_api.h"
+extern const char *plugin_name(void);
+extern const char *startup_message(void);
+
+static pumpkin_metadata_t get_meta(void) {
+    static const char *authors[] = {"You"};
+    return (pumpkin_metadata_t){
+        .name = plugin_name(),
+        .version = "0.1.0",
+        .authors = authors,
+        .authors_count = 1,
+        .description = "A Pumpkin plugin in D",
+    };
+}
+
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    plugin_string_t message;
+    plugin_string_set(&message, startup_message());
+    pumpkin_plugin_logging_log(PUMPKIN_PLUGIN_LOGGING_LEVEL_INFO, &message);
+    pumpkin_plugin_context_context_drop_own(ctx);
+
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
+}
+
+REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
+    .get_metadata = get_meta,
+    .on_load = on_load,
+}))
+```
+
+## 建置並載入
 
 ```bash
-dub build -b release -a wasm32-wasip3
+ldc2 -mtriple=wasm32-unknown-unknown -betterC -wasm-enable-eh -O -c plugin.d -of=plugin.o
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c plugin.o pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my-d-plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my-d-plugin.wasm
+wasm-tools component wit my-d-plugin.wasm
 ```
 
-這會在專案根目錄生成 `my-d-plugin.wasm`。
-
----
-
-## 4. 執行插件
-
-1. 將編譯後的 `.wasm` 檔案複製到伺服器的 `plugins/` 目錄：
-   ```bash
-   cp my-d-plugin.wasm /path/to/pumpkin/plugins/
-   ```
-2. 啟動或重啟 Pumpkin：
-   ```bash
-   ./pumpkin
-   ```
-3. 檢查伺服器日誌，確認插件已載入：
-   ```text
-   [INFO] Hello from D plugin!
-   ```
+確認匯出中包含 `pumpkin:plugin/metadata@0.2.0`，將 `my-d-plugin.wasm` 複製到伺服器的 `plugins/` 目錄。啟動伺服器後，記錄檔中應出現 `Hello from D!`。

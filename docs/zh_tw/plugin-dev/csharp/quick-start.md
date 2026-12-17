@@ -1,116 +1,90 @@
 # 快速入門
 
-本指南將幫助你開始使用 C# 編寫 Pumpkin 伺服器插件。
+::: warning C# SDK 相容性
+[`7c5389a` 版本的 C# 綁定](https://github.com/Pumpkin-MC/pumpkin-api-cs/blob/7c5389af4018b095cca9b518d86cda31ddb9129a/src/gen/PluginWorld_component_type.wit) 仍使用 WIT 0.1.0。只更改 C# 名稱空間不會改變元件介面。
+:::
 
-## 前提條件
+本例在**建置時**使用 C# 定義插件後設資料和啟動訊息。執行時，C 插件透過 Pumpkin 0.3 的 `pumpkin:plugin@0.2.0` 綁定讀取這些值。如需直接在伺服器中執行 C# 回呼，還需要支援非同步 WIT 匯出的 .NET SDK 和綁定。
 
-在開始之前，請確保已安裝以下內容：
-- [.NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) 或更高版本。
-- [WebAssembly 工作負載](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/webassembly-overview)：你可能需要安裝 WASI 工作負載：
-  ```bash
-  dotnet workload install wasi-experimental
-  ```
+## 建立專案
 
-## 設定專案
-
-首先，建立一個新的類庫專案：
+安裝 [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)，並按照 [C 快速入門](../c/quick-start) 建置 SDK。在產生的 `pumpkin-api` 目錄旁建立一個主控台專案。
 
 ```bash
-dotnet new classlib -n MyPumpkinPlugin
-cd MyPumpkinPlugin
+dotnet new console -n Config
 ```
 
-在專案根目錄建立一個 `NuGet.Config` 檔案，以新增實驗性的 .NET 源：
+## 使用 C# 定義插件
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <add key="dotnet-experimental" value="https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json" />
-  </packageSources>
-</configuration>
-```
+用以下程式碼替換 `Config/Program.cs`。`Define` 將字串轉換為 UTF-8 位元組轉義序列，確保訊息中的引號和反斜槓不會改變生成的 C 程式碼。
 
-新增 Pumpkin API 和 WebAssembly SDK：
+```csharp [Config/Program.cs]
+using System.Text;
 
-```bash
-dotnet add package PumpkinMC.PumpkinApi
-dotnet add package ByteCodeAlliance.Componentize.DotNet.Wasm.SDK --prerelease
-```
+var plugin = new Plugin("my-csharp-plugin", "0.1.0", "Hello from C#!");
+File.WriteAllLines("config.h", [
+    Define("PLUGIN_NAME", plugin.Name),
+    Define("PLUGIN_VERSION", plugin.Version),
+    Define("LOAD_MESSAGE", plugin.LoadMessage)
+]);
 
-編輯 `.csproj` 檔案，將目標設為 `wasi-wasm` 並使用 .NET 10.0：
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <RuntimeIdentifier>wasi-wasm</RuntimeIdentifier>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="ByteCodeAlliance.Componentize.DotNet.Wasm.SDK" Version="*-*" />
-    <PackageReference Include="PumpkinMC.PumpkinApi" Version="*" />
-  </ItemGroup>
-
-</Project>
-```
-
-## 建立你的第一個插件
-
-將 `Class1.cs` 的內容替換為以下程式碼（或建立一個新檔案 `MyPlugin.cs`）：
-
-```csharp
-using PluginWorld;
-using PluginWorld.wit.Exports.pumpkin.plugin.v0_1_0;
-using PluginWorld.wit.Imports.pumpkin.plugin.v0_1_0;
-
-namespace MyPumpkinPlugin;
-
-public class MyPlugin : IPluginWorldExports, IMetadataExports
+static string Define(string key, string value)
 {
-    public static void InitPlugin() { }
-
-    public static void OnLoad(IContextImports.Context context)
-    {
-        ILoggingImports.Log(ILoggingImports.Level.Info, "C# plugin loaded!");
-    }
-
-    public static void OnUnload(IContextImports.Context context) { }
-
-    public static IEventImports.Event HandleEvent(uint eventId, IServerImports.Server server, IEventImports.Event @event)
-    {
-        return @event;
-    }
-
-    public static int HandleCommand(uint commandId, ICommandImports.CommandSender sender, IServerImports.Server server, ICommandImports.ConsumedArgs args)
-    {
-        return 0;
-    }
-
-    public static void HandleTask(uint handlerId, IServerImports.Server server) { }
-
-    public static IMetadataExports.PluginMetadata Metadata()
-    {
-        return new IMetadataExports.PluginMetadata(
-            "my-csharp-plugin",
-            "0.1.0",
-            "An example C# plugin.",
-            ["YourName"],
-            []
-        );
-    }
+    if (value.Contains('\0')) throw new ArgumentException("NUL in C string");
+    var bytes = Encoding.UTF8.GetBytes(value);
+    return $"#define {key} \"{string.Concat(bytes.Select(b => $"\\x{b:X2}"))}\"";
 }
+
+record Plugin(string Name, string Version, string LoadMessage);
 ```
 
-## 建構插件
+## 串接 C SDK
 
-將插件建構為 WebAssembly 元件：
+在 `Config/` 目錄旁建立 `main.c`。SDK 呼叫 `get_meta` 時，插件不能存取宿主介面。載入時，SDK 會將上下文傳給 `on_load` 進行初始化。
+
+```c [main.c]
+#include "pumpkin_api.h"
+#include "config.h"
+
+static pumpkin_metadata_t get_meta(void) {
+    static const char *authors[] = {"You"};
+    return (pumpkin_metadata_t){
+        .name = PLUGIN_NAME,
+        .version = PLUGIN_VERSION,
+        .authors = authors,
+        .authors_count = 1,
+        .description = "A Pumpkin plugin configured with C#",
+    };
+}
+
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    plugin_string_t message;
+    plugin_string_set(&message, LOAD_MESSAGE);
+    pumpkin_plugin_logging_log(PUMPKIN_PLUGIN_LOGGING_LEVEL_INFO, &message);
+    pumpkin_plugin_context_context_drop_own(ctx);
+
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
+}
+
+REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
+    .get_metadata = get_meta,
+    .on_load = on_load,
+}))
+```
+
+## 建置並載入
+
+在 `main.c` 所在的目錄執行以下指令。每次更改 C# 設定後，請先重新生成 `config.h`，再編譯插件。
 
 ```bash
-dotnet build -c Release
+dotnet run --project Config
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my_plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my_plugin.wasm
+wasm-tools component wit my_plugin.wasm
 ```
 
-編譯後的 `.wasm` 檔案將位於 `bin/Release/net10.0/wasi-wasm/publish/`。你可以將此檔案放入 Pumpkin 伺服器的 `plugins` 資料夾。
+確認匯出包含 `pumpkin:plugin/metadata@0.2.0`。只需將 `my_plugin.wasm` 複製到伺服器的 `plugins/` 目錄。啟動後，在記錄檔中查詢 `Hello from C#!`。接下來可[建立你的第一個指令](./first-command)。

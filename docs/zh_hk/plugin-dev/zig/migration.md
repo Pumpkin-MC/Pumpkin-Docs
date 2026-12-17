@@ -1,30 +1,38 @@
 # 從插件 API v0.1 遷移到 v0.2
 
-如果插件只註冊了幾個命令，更新依賴項後先試著編譯。原來的 `player.hasPermission(...)` 仍然可用。監聽事件的插件通常要改兩個地方：事件註冊和處理函式的參數。
+如果插件只註冊指令，可以先用新 SDK 重新構建。原來的 `player.hasPermission(...)` 等調用仍然可用。如果插件監聽事件，請在原始碼中[搜尋 `_event`](#event-names)。每個處理函式通常有兩處要修改。
 
-## 先確認你用的是哪個 v0.2
+已經構建成功了？請再檢查[留到以後使用的句柄](#saved-handles)。舊程式碼仍能通過編譯，很容易漏掉這項變化。
 
-插件 API `pumpkin:plugin@0.2.0` 對應 Zig SDK `v0.3.0`。Zig 會自動下載 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3)。
+## 哪個 SDK 版本支援 WIT 0.2？
+
+開啟本地 `pumpkin-api-zig` 中的 `src/bindings/plugin.wit`，確認其中包含 `package pumpkin:plugin@0.2.0;`。
+
+請使用 Zig SDK [`v0.3.0`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) 提供的 `pumpkin:plugin@0.2.0` 綁定。SDK 會自動下載 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3)。
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
-打開 SDK 的 `src/bindings/plugin.wit`，找到 `package pumpkin:plugin@0.2.0;`。Zig 包的舊標籤 `v0.2.1` 仍然使用 API v0.1。插件自己的 `metadata.version` 可以保持不變。
+舊的 **Zig 套件標籤 `v0.2.x`** 使用 v0.1 插件 API。如果之前固定了其中一個版本，請更新 `build.zig.zon` 中的依賴。插件本身的 `metadata.version` 可以保持不變。
 
-這裡使用 Zig 0.17.1、`wasm-tools`、[WIT 6b55751](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) 和支持 WASI Preview 3 的伺服器。開發版即使包名相同，WIT 定義也可能不同。
-
-## 替換依賴項
-
-如果 SDK 和插件在同一父目錄下，只需替換 `build.zig.zon` 中 `.dependencies` 下的這一項。使用發布版時，按[快速入門](./quick-start)選擇對應的標籤。
+如果本機 SDK 目錄和插件目錄位於同一上層目錄下，請用下面這行替換 `.dependencies` 下的 `pumpkin_api_zig` 條目。
 
 ```zig
 .pumpkin_api_zig = .{ .path = "../pumpkin-api-zig" },
 ```
 
-`pumpkin_api.addPlugin`、`pumpkin_api.target(b)` 和 `pumpkin.register` 保持不變。Zig 仍然以 `wasm32-wasi` 為目標。SDK 負責將標準函式庫的 Preview 1 呼叫轉到 Preview 3。只有自己打包元件的插件才需要移除舊的 Preview 2 轉接器。
+使用已釋出的套件時，請按[快速入門](./quick-start)選擇與伺服器 WIT 版本相符的發行版。本文範例使用 Zig 0.17.1、`wasm-tools` 和 [WIT `6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58)。
 
-## 事件名去掉了 `_event`
+### 構建腳本需要改嗎？
+
+可以繼續使用 `pumpkin_api.addPlugin`。為依賴指定目標平台的 `pumpkin_api.target(b)` 和插件中的 `pumpkin.register` 也無需修改。
+
+如果你自行打包元件，請移除新增 Preview 2 reactor 轉接器的步驟。Zig 的目標平台仍是 `wasm32-wasi`。SDK 會將標準函式庫的 Preview 1 調用轉到 WASI Preview 3，伺服器需要支援 Preview 3。
+
+## 事件名去掉了 `_event` 字尾 {#event-names}
+
+請同時修改事件註冊和處理函式的參數類型。
 
 ```diff
 -pub const events = .{ .player_join_event = joined };
@@ -36,11 +44,19 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
  }
 ```
 
-透過 `pumpkin.on` 註冊的事件也要改。原來直接引用 `PlayerJoinEventData` 的地方改用 `PlayerJoinEvent`。其他欄位可以在 `src/bindings/pumpkin/event.zig` 中查到。
+通過 `pumpkin.on(ctx, .player_join, joined, .{})` 註冊事件時，也要這樣修改。如果直接使用產生的記錄類型，請注意這些類型也已改名。
 
-## 哪個事件可以攔截玩家輸入的命令？
+| v0.1 | v0.2 |
+| --- | --- |
+| `.player_chat_event` | `.player_chat` |
+| `.block_break_event` | `.block_break` |
+| `pumpkin.event.PlayerJoinEventData` | `pumpkin.event.PlayerJoinEvent` |
 
-如果你原本在 `.player_command_send_event` 讀取 `ev.command` 或設定 `ev.cancelled`，請把註冊處與參數類型都改成 `.player_command_preprocess`。只刪掉 `_event` 會監聽到另一個事件。
+處理函式中建議使用 `pumpkin.EventData(.player_join)`，讓 Zig 根據標籤推斷記錄類型。如果以前用 `switch` 匹配原始事件聯合類型，現在請為每個標籤分別註冊位置理函式。SDK 會從宿主的事件資源中讀取對應的資料。各欄位的定義見 `src/bindings/pumpkin/event.zig`。
+
+## 應該使用哪個指令事件？
+
+如果舊的 `.player_command_send_event` 處理函式會讀取 `ev.command` 或設定 `ev.cancelled`，請將**註冊位置和參數類型**都改成 `.player_command_preprocess`。直接改成 `.player_command_send` 會監聽到另一個事件。
 
 ```diff
 -pub const events = .{ .player_command_send_event = intercept };
@@ -52,26 +68,26 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
  }
 ```
 
-在測試伺服器依序輸入 `/oldspawn` 和 `/oldspawn home`。只有第一條會被取消。處理函式收到的命令不含一般開頭的斜線。
+在測試伺服器上依次輸入 `/oldspawn` 和 `/oldspawn home`。只有完全匹配的第一條指令會被取消。處理函式收到的指令不含開頭的斜槓。
 
-要隱藏命令提示，請在 `.player_command_send` 從 `ev.commands` 移除名稱。伺服器會忽略新增的名稱。玩家仍可手動輸入隱藏的命令，因此執行時仍要檢查權限。
+要隱藏指令提示，請使用 `.player_command_send`。其中的 `ev.commands` 包含傳送給客戶端的指令名稱。可以從中刪除名稱，但新增名稱不會生效。玩家仍可手動輸入隱藏的指令，因此執行指令時也要檢查權限。
 
-### 伺服器何時收到修改？
+### Pumpkin 何時收到修改？
 
-默認的 `.blocking = true` 會讓 SDK 讀取紀錄，並在處理函式返回時立即寫回，即使沒有變更。只需記錄活動時可用 `.blocking = false` 略過寫回。稍後執行的任務無法取消命令。
+使用預設的 `.blocking = true` 時，SDK 會讀取記錄並調用處理函式。函式一回傳，SDK 就會立即寫回記錄，即使內容沒有改動。只需寫入日誌時可用 `.blocking = false` 跳過寫回。稍後執行的任務無法取消指令。
 
-自行建立測試資料時，請替 `.block_break` 補上 `target_world`。處理 `.player_interact` 時請檢查 `hand`，並在使用 `clicked_face` 前確認它有值。
+如果測試中要手動構造事件記錄，請給 `.block_break` 補上新增的 `target_world` 欄位。處理 `.player_interact` 時請檢查 `hand`，並在確認 `clicked_face` 有值後再解包。
 
-## 三處呼叫方式的變更
+## 需要檢查的三處調用
 
-檢查 `CommandSender` 的權限時移除伺服器參數。玩家的 `player.hasPermission(node)` 用法不變。
+檢查**指令傳送者**的權限時，去掉伺服器參數。玩家的 `player.hasPermission(node)` 用法不變。
 
 ```diff
 -const allowed = sender.hasPermission(server, "minecraft:command.gamemode");
 +const allowed = sender.hasPermission("minecraft:command.gamemode");
 ```
 
-`transfer` 現在回傳布爾值。`true` 表示數據包已排入傳送隊列。玩家抵達目的地前仍可能斷線。若不需要結果，請用 `_ =` 明確捨棄。
+`transfer` 現在回傳布林值。回傳真值只表示伺服器已將封包加入傳送佇列，客戶端在到達目標伺服器前仍可能斷開連線。如果只需要傳送請求，請用 `_ =` 明確捨棄結果。
 
 ```diff
 -player.transfer(host, port);
@@ -79,25 +95,31 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 +if (!queued) std.log.warn("Transfer failed for {s}", .{player.getName()});
 ```
 
-世界年齡現在以帶正負號的整數表示。如果檔案格式要求 `u64`，請先處理負值再轉換。
+儲存世界年齡時請保留符號。如果檔案格式要求 `u64`，請在轉換前決定如何處理負值。
 
 ```diff
 -const ticks: u64 = world.getWorldAge();
 +const ticks: i64 = world.getWorldAge();
 ```
 
-## 如何替換 `server.broadcast`
+## `Server.broadcast` 已移除
+
+傳送純文字公告時，只需修改一行程式碼。
 
 ```diff
 -server.broadcast("Restart in five minutes.");
 +pumpkin.msg.broadcast(server, "Restart in five minutes.");
 ```
 
-`pumpkin.msg.broadcast` 傳送系統訊息。如果要顯示傳送者，請使用 `server.broadcastMessage(message, sender)`。它會接管兩個文字元件。不要批量替換所有的 `.broadcast(`，TCP 監聽器的 `net.Listener.broadcast` 仍然有效。
+要傳送帶有傳送者資訊的聊天訊息，請調用 `server.broadcastMessage(message, sender)`。它會接管[兩個文字元件](./text)的所有權。如果插件還執行 TCP 伺服器，請保留 `net.Listener.broadcast`，它仍然負責向已連線的客戶端寫入資料。
 
-## 為甚麼延遲傳送的歡迎訊息會失敗？
+## 如何保留事件中的玩家資訊？ {#saved-handles}
 
-如果用 `ev.player.keep()` 保留原本的玩家控制代碼，SDK 會用新的控制代碼寫回事件。用完後請呼叫 `deinit()` 釋放保留的控制代碼。其他控制代碼仍會交還 Pumpkin。延遲傳送訊息時，建議用 UUID 重新查詢玩家，因為玩家可能已經離線。
+玩家加入兩秒後可能已經離線。保留句柄無法判斷玩家是否仍在線上。
+
+調用 `ev.player.keep()` 保留原來的 `ev.player` 時，SDK 會用一個新句柄寫回事件。用完後請調用 `deinit()` 釋放保留的玩家句柄。事件中的其他句柄仍會移交給 Pumpkin。
+
+把 UUID 傳給定時器，等需要時再查詢玩家。
 
 ```zig
 fn joined(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
@@ -110,11 +132,15 @@ fn greet(server: pumpkin.Server, id: pumpkin.uuid.Uuid) void {
 }
 ```
 
-兩秒內玩家可能已經退出，此時直接返回即可。需要保留聊天內容時，請複製字串本身。`.blocking = false` 會丟棄事件修改。要攔截訊息，必須在原來的阻塞處理函式中決定。耗時的查詢可以交給[非同步任務](./async)。
+試著在這兩秒內斷開連線。`getPlayerByUuid` 會回傳 `null`，任務隨即結束，不會報錯。如果還要儲存聊天訊息的文字內容，請[複製實際的位元組資料](./memory)。複製切片只會複製指標和長度。
 
-### 哪些操作可以等到下一個遊戲刻？
+### 能在任務中取消事件嗎？
 
-玩家加入時，告訴他是否有權使用 `/gamemode`。將 UUID 傳給任務，在任務中查詢權限。玩家可能已經離線，傳送訊息前要再次查找。
+不能。必須在阻塞處理函式回傳前決定是否取消事件。設定 `.blocking = false` 時，Pumpkin 會忽略所有改動。可以把記錄管理操作等後續任務交給任務處理。
+
+### 哪些操作可以留到下一個遊戲刻？
+
+例如，玩家加入時，告訴他是否有權使用 `/gamemode`。把 UUID 傳給任務，在任務中查詢權限。玩家可能已經離線，傳送回覆前要再次查詢。
 
 ```zig
 fn scheduleCheck(player: pumpkin.Player) void {
@@ -134,17 +160,26 @@ fn reply(allowed: bool, data: anytype) void {
 }
 ```
 
-在加入事件中呼叫 `scheduleCheck(ev.player)`。分別測試有權限與無權限的情況，再試著在結果回來前離線。最後一次查詢會回傳 `null`。若要阻止目前的事件，請在阻塞處理函式中直接呼叫 `player.hasPermission`。
+在加入事件的處理函式中調用 `scheduleCheck(ev.player)`。分別測試有權限和無權限的情況，再試試在結果回傳前斷開連線。最後一次查詢應回傳 `null`。如果判斷結果必須影響當前事件，請在阻塞處理函式中直接調用 `player.hasPermission`。
 
-遇到 `error.Consumed` 時，請確認是否同時把同一個操作交給 `tasks.then` 與 `wait()`。複製操作仍會共用結果。`http.getAsync` 需要 `http.outbound` 權限，繫結到任務時才開始請求。參閱[異步呼叫](./async)。
+遇到 `error.Consumed` 時，檢查是否把同一個操作同時交給了 `tasks.then` 和 `wait()`。複製操作後，副本仍共享同一份結果。`http.getAsync` 需要 `http.outbound` 權限，綁定到任務時才開始請求。參見[非同步調用](./async)。
 
-## 還有哪些程式碼需要檢查？
+## 必須使用非同步調用嗎？
 
-- `item.copy` 和 `item.canStack` 保留原來的物品控制代碼。直接呼叫 `a.isSimilar(b)` 會消耗 `b`。
-- 如果插件處理封包，請核對 Java 和 Bedrock 類型。執行時修改命令樹後，呼叫 `ctx.reloadCommandsForEveryone()`。
-- 使用 [GameTest](./gametest) 時檢查註冊結果。測試升級前備份元件、設定和 `plugins/data/<plugin-name>/`，保持插件名和儲存格式不變。
+不用。如果需要立即判斷指令能否執行，可以繼續使用 `player.hasPermission(node)`。如果兩項檢查彼此獨立，可以[同時發起，再等待結果](./async)。如果可以稍後回覆，請將 UUID 傳給 `tasks.after`，再在任務中調用 `tasks.then`。
 
-## 伺服器仍然載入舊版？
+將網絡請求移出指令處理函式時，若只把 `http.get` 放進排程任務，只會推遲阻塞發生的時間。改用 `http.getAsync` 後，任務可以在等待時讓出執行權，並使用宿主的 TLS 設定。該調用需要申請 `http.outbound` 權限。[同步客戶端](./networking)仍透過套接字和 CA 憑證檔案建立連線。
+
+## 其他需要檢查的變化
+
+- 複製**物品**時，用 `item.copy(stack)` 替代手動複製元件的程式碼。如果之後還要使用兩個物品堆，請用 `item.canStack(a, b)`。直接調用 `a.isSimilar(b)` 會消耗 `b`。
+- 處理**封包**時，請對照重新產生的 Java 版和基岩版類型，檢查各個 `switch` 分支。`ctx.registerJavaVersions` 接收 Java 版的版本值，`ctx.registerBedrockVersions` 接收協議編號。
+- 在執行時修改**指令樹**後，調用 `ctx.reloadCommandsForEveryone()` 為已上線的玩家重新整理指令。
+- 使用 **GameTest** 構建器前，先[檢查註冊結果](./gametest)。某些宿主雖然提供接口，但調用時仍會回傳錯誤。
+
+## 插件構建成功，Pumpkin 卻無法載入
+
+構建元件並檢查它的匯入。請將範例中的檔名改為自己的插件檔名。如果已經把插件複製到伺服器，請對 `plugins/` 中的副本再執行一次這兩條 `wasm-tools` 指令。
 
 ```bash
 zig build
@@ -152,4 +187,6 @@ wasm-tools validate zig-out/my-zig-plugin.wasm
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-查看匯入的 `pumpkin:plugin/event@0.2.0` 和 `wasi:cli/environment@0.3.0`。如果仍顯示舊版本，請核對依賴項和實際複製到 `plugins/` 的檔案。在測試伺服器上修改一條訊息，試試在歡迎訊息發出前退出，再重新啟動一次確認玩家資料仍在。需要回退時，一起恢復伺服器、插件和資料。
+檢查匯入中是否有 `pumpkin:plugin/event@0.2.0` 和 `wasi:cli/environment@0.3.0` 等接口。如果看到 Pumpkin `@0.1.0`，請檢查 Zig 實際解析出的依賴，以及伺服器上是否仍有舊副本。如果版本正確但 Pumpkin 仍提示 API 版本不符，請比較雙方使用的 WIT 提交。開發版可能在不更改套件版本的情況下修改記錄定義。
+
+更新正在使用的插件前，請備份元件、設定和 `plugins/data/<plugin-name>/`。在測試伺服器上用現有玩家的存檔測試升級流程。保持插件名和[儲存格式](./player-data)不變，以便確認插件讀取了同一份檔案。再次重啟伺服器，檢查新資料是否仍在。如果需要回退，請一起恢復相互匹配的伺服器、插件和資料。

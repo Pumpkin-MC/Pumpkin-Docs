@@ -1,12 +1,12 @@
 # 引數型別與建議
 
-Pumpkin 透過 `pumpkin-command` 和主 `pumpkin` 伺服器 crate 提供了一套完整的型別安全指令引數。引數會把原始標記流反序列化為結構化的 Rust 型別、驗證範圍，並為用戶端提供 Tab 自動完成建議。
+`pumpkin-command` 和伺服器主程式 `pumpkin` 這兩個 crate 提供了型別安全的指令引數。解析器將輸入轉換為結構化的 Rust 型別，檢查取值範圍，並向用戶端提供 Tab 補全建議。
 
 ---
 
 ## 標準引數型別
 
-引數解析器實現 [`ArgumentType<S>`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/argument_types/argument_type.rs) trait。指令建構器可使用以下內建型別：
+引數解析器實現 [`ArgumentType<S>`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-command/src/argument_types/argument_type.rs) trait。指令建構器可使用以下內建型別：
 
 ### 1. 原始與標量型別
 
@@ -21,9 +21,9 @@ Pumpkin 透過 `pumpkin-command` 和主 `pumpkin` 伺服器 crate 提供了一�
 
 #### 字串引數行為
 
-- **`StringArgumentType::Word`**：解析不包含空白的單個單詞。
-- **`StringArgumentType::Quotable`**：解析單個單詞或帶引號的短語（`"hello world"`）。
-- **`StringArgumentType::Greedy`**：消耗輸入流中的所有剩餘字元（適合 `/say`、`/me` 等聊天/廣播指令）。
+- **`StringArgumentType::SingleWord`**：解析不包含空白的單個單詞。
+- **`StringArgumentType::QuotablePhrase`**：解析單個單詞或帶引號的短語（`"hello world"`）。
+- **`StringArgumentType::GreedyPhrase`**：消耗輸入流中的所有剩餘字元（適合 `/say`、`/me` 等聊天/廣播指令）。
 
 ---
 
@@ -37,19 +37,19 @@ use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
 
 // 方塊位置（整數 BlockPos）
-argument("pos", BlockPosArgumentType)
+let pos = argument("pos", BlockPosArgumentType);
 
 // 精確實體座標（f64 Vector3）
-argument("location", Vec3ArgumentType)
+let location = argument("location", Vec3ArgumentType::Default);
 ```
 
 ### 獲取解析後的座標
 
-在執行器中，座標引數會基於傳送者在 [`CommandSource`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/context/command_source.rs) 中的目前位置和朝向解析相對偏移：
+在執行器中，座標引數會基於傳送者在 [`CommandSource`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/command/context/command_source.rs) 中的目前位置和朝向解析相對偏移：
 
 ```rust
 // 提取居中的 f64 座標（處理相對於傳送者的 ~ 和 ^）
-let pos: Vector3<f64> = Vec3ArgumentType::get_coordinates(context, "location")?;
+let pos: Vector3<f64> = Vec3ArgumentType::get_coordinates(context, "location")?.resolve(&context.source);
 
 // 提取整數方塊位置
 let block_pos: BlockPos = BlockPosArgumentType::get_block_pos(context, "pos")?;
@@ -61,7 +61,7 @@ let block_pos: BlockPos = BlockPosArgumentType::get_block_pos(context, "pos")?;
 
 實體選擇器允許玩家和指令方塊透過玩家名稱、UUID 或原版目標選擇器（`@p`、`@r`、`@a`、`@e`、`@s`）選擇實體。
 
-在 Pumpkin 中，實體選擇器透過 [`EntityArgumentType`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/argument_types/entity.rs) 使用：
+在 Pumpkin 中，實體選擇器透過 [`EntityArgumentType`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/command/argument_types/entity.rs) 使用：
 
 ```rust
 pub enum EntityArgumentType {
@@ -94,7 +94,7 @@ let entities: Vec<Arc<dyn EntityBase>> = EntityArgumentType::get_entities(contex
 
 ### 支援的選擇器語法
 
-Pumpkin 的實體選擇器解析器（`crates/pumpkin/src/command/argument_types/entity_selector/`）會解析並驗證：
+Pumpkin 的實體選擇器解析器（`crates/pumpkin-core/src/command/argument_types/entity_selector/`）會解析並驗證：
 
 - `@p`：相對於執行座標的最近玩家。
 - `@r`：隨機玩家。
@@ -119,7 +119,7 @@ Pumpkin 為 Minecraft 資料型別提供專用引數解析器：
 
 ## 建議提供器與 Tab 自動完成
 
-引數可以透過 [`SuggestionProvider`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/suggestion/mod.rs) trait 向已連線玩家提供動態 Tab 自動完成候選：
+引數可以透過 [`SuggestionProvider`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/command/mod.rs#L61-L68) trait 向已連線玩家提供動態 Tab 自動完成候選：
 
 ```rust
 use crate::command::context::command_context::CommandContext;
@@ -131,16 +131,16 @@ struct CustomSuggestionProvider;
 impl SuggestionProvider for CustomSuggestionProvider {
     fn suggest(
         &self,
-        context: &CommandContext,
+        _context: &CommandContext,
         mut builder: SuggestionsBuilder,
     ) -> Suggestions {
         // 獲取已輸入的標記字首
-        let remaining = builder.remaining();
+        let remaining = builder.remaining().to_owned();
 
         let candidates = ["alpha", "bravo", "charlie"];
         for candidate in candidates {
-            if candidate.starts_with(remaining) {
-                builder.suggest(candidate);
+            if candidate.starts_with(&remaining) {
+                builder = builder.suggest(candidate);
             }
         }
 
@@ -154,9 +154,12 @@ impl SuggestionProvider for CustomSuggestionProvider {
 在 `RequiredArgumentBuilder` 上使用 `.suggests(...)` 方法：
 
 ```rust
-argument("code", StringArgumentType::Word)
+use crate::command::argument_builder::{ArgumentBuilder, argument};
+use crate::command::argument_types::core::string::StringArgumentType;
+
+let code = argument("code", StringArgumentType::SingleWord)
     .suggests(CustomSuggestionProvider)
-    .executes(MyExecutor)
+    .executes(MyExecutor);
 ```
 
 ### 用戶端自動完成協定

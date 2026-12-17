@@ -23,7 +23,7 @@
 ### WebAssembly 插件
 Pumpkin 的主要插件格式為 WebAssembly（`.wasm`）：
 - **隔離性**：插件在沙箱化的 WebAssembly 執行環境中執行。
-- **語言支援**：開發者可以使用 Rust、Python、Go、C#、C 或 Kotlin 將插件編譯為 WASM。
+- **語言支援**：開發者可以使用 Rust、Python、Go、C#、C 或 Kotlin 將插件編譯為 Wasm。
 - **移植插件**：關於將自訂 Bukkit 插件移植到 Pumpkin，請參見[開發者遷移指南](../plugin-dev/migrating-from-bukkit/index)。
 
 ### Bukkit 插件相容性：PatchBukkit
@@ -104,7 +104,7 @@ java -Xms10G -Xmx10G \
 ./pumpkin.exe
 
 # Docker:
-docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
+docker run -p 25565:25565 -v ./data:/pumpkin ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5
 ```
 
 :::
@@ -118,7 +118,7 @@ docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
 
 ## 管理員檢查清單
 
-1. [ ] 備份現有伺服器資料和世界檔案，並確保世界與資料包已升級到最新格式（例如透過客戶端的“優化世界”）。
+1. [ ] 備份現有伺服器資料和世界檔案，並確保世界與資料包已升級到最新格式（例如透過客戶端的「優化世界」）。
 2. [ ] 將 `server.properties` 中的設定對映至 `pumpkin.toml`。
 3. [ ] 確定所需插件並尋找 WebAssembly（`.wasm`）替代，或使用 [PatchBukkit](#bukkit-插件相容性-patchbukkit) 進行測試。
 4. [ ] 若使用代理網絡，在 `pumpkin.toml` 中設定代理設定（`Velocity` / `BungeeCord`）。

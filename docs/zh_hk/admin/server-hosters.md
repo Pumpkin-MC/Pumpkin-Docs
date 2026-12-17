@@ -10,7 +10,7 @@
 
 | 特性 | 原版 / Paper / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **EULA 檢查 (`eula.txt`)** | 啟動前需要在 `eula.txt` 中設定 `eula=true` | **不需要**（採用 GPL 授權條款實現，首次執行即可直接啟動） |
+| **EULA 檢查（`eula.txt`）** | 啟動前需要在 `eula.txt` 中設定 `eula=true` | **不需要**（採用 GPL 授權條款實現，首次執行即可直接啟動） |
 | **設定檔案** | `server.properties`、`spigot.yml`、`config/paper-global.yml` | 工作目錄下的單一 `pumpkin.toml`（首次啟動時自動生成） |
 | **伺服器圖示** | `server-icon.png` | `icon.png`（或透過 `pumpkin.toml` 中的 `favicon_path` 指定自訂路徑） |
 | **日誌檔案路徑** | `logs/latest.log` | 根目錄下的 `latest.log`（可透過 `[logging] file` 設定） |
@@ -36,9 +36,9 @@ type = "anvil"
 
 ### 無需 JVM
 Pumpkin 是由 Rust 編譯而成的獨立原生執行檔（Linux/macOS 上為 `pumpkin`，Windows 上為 `pumpkin.exe`）：
-- **極簡基礎映像**：除非用戶明確安裝了可選的 [PatchBukkit](./migrating-from-bukkit#bukkit-插件相容性-patchbukkit) 相容層，否則容器內無需安裝 Java 執行環境（JRE/JDK）。極簡 Linux 映像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:master`）均可開箱即用。
-- **預編譯二進制檔案**：面向 `x86_64` 與 `aarch64`（Linux、Windows、macOS）的官方二進制檔案發布在 [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) 和[下載頁面](https://pumpkinmc.org/download)。
-- **直接啟動**：直接在伺服器工作目錄中執行 `./pumpkin`。**請勿**傳遞 JVM 啟動參數（如 `-Xms`、`Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`），因為二進制程式會拒絕未知的指令列標誌。
+- **極簡基礎映像**：除非用戶明確安裝了可選的 [PatchBukkit](./migrating-from-bukkit#bukkit-插件相容性-patchbukkit) 相容層，否則容器內無需安裝 Java 執行環境（JRE/JDK）。極簡 Linux 映像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5`）均可開箱即用。
+- **預編譯二進制檔案**可從 [Pumpkin `0.3.0+26.4-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.0%2B26.4-26.70) 發布頁面下載。請選擇符合你的作業系統和處理器架構的檔案。
+- **直接啟動**：直接在伺服器工作目錄中執行 `./pumpkin`。**請勿**傳遞 JVM 啟動參數（如 `-Xms`、`-Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`），因為二進制程式會拒絕未知的指令列標誌。
 
 ---
 
@@ -78,8 +78,8 @@ color = true # 如果面板日誌檢視器不支援 ANSI 轉義序列，請設�
 
 Pumpkin 不使用 `server.properties`，而是在 `pumpkin.toml` 中設定所有監聽器和代理模式。
 
-> [!IMPORTANT]
-> **單一端口共享節點：** Pumpkin 預設**同時**啟用 Java 版（`25565`）和基於 NetherNet 的基岩版（`19132`）。在每個容器僅分配單一端口的共享節點上，多個實例會在 `19132` 端口發生衝突，除非你的面板為 `[networking.bedrock.nethernet]` 分配第二個端口，或者設定 `[networking.bedrock] enabled = false`。
+> [!IMPORTANT] 重要
+> **單一端口共享節點**：Pumpkin 預設**同時**啟用 Java 版（`25565`）和基於 NetherNet 的基岩版（`19132`）。在每個容器僅分配單一端口的共享節點上，多個實例會在 `19132` 端口發生衝突，除非你的面板為 `[networking.bedrock.nethernet]` 分配第二個端口，或者設定 `[networking.bedrock] enabled = false`。
 
 ```toml
 [networking.java]
@@ -106,7 +106,7 @@ secret = ""
 ```
 
 ### 狀態監控與遠端管理（無傳統 RCON）
-- **不支援傳統 TCP RCON**：Pumpkin 不支援傳統 TCP RCON。面板必須透過 `stdin` 傳送指令，或使用 `[networking.management]` 下基於 WebSocket 的 [Minecraft 伺服器管理協定 (MSMP)](../config/management)。
+- **不支援傳統 TCP RCON**：Pumpkin 不支援傳統 TCP RCON。面板必須透過 `stdin` 傳送指令，或使用 `[networking.management]` 下基於 WebSocket 的 [Minecraft 伺服器管理協定（MSMP）](../config/management)。
 - **伺服器列表 Ping 與 Query**：標準的 TCP 狀態 Ping 可在 Java 版位址上正常運作，此外可在 `[networking.query]` 下啟用 UDP [GameSpy4 Query](../config/query)。
 
 ### 代理網絡（Velocity、BungeeCord、Vine）
@@ -115,13 +115,13 @@ secret = ""
 ### 出站 HTTPS 端點
 請確保容器防火牆規則允許存取以下出站 HTTPS（`443`）端點：
 - **Mojang / Xbox Live 身份驗證**：用於正版線上模式（online-mode）工作階段與材質皮膚驗證。
-- **Pumpkin 插件市集 (`https://market.pumpkinmc.org`)**：在啟動時用於驗證已簽名的市集 WASM 插件（`[plugins] verify_signatures = true`）以及可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。
+- **Pumpkin 插件市集（`https://market.pumpkinmc.org`）**：在啟動時用於驗證已簽名的市集 Wasm 插件（`[plugins] verify_signatures = true`）以及可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。
 
 ---
 
 ## 5. 資源限制與規格配置
 
-- **記憶體限制**：由於原生 Rust 二進制檔案動態向作業系統分配和釋放記憶體，沒有固定的 JVM 堆記憶體上限（`-Xms` / `-Xmx`），請在容器或作業系統層面強制執行記憶體限制（如 Docker `--memory`、`cgroup` 限制或 systemd `MemoryMax`）。單個插件的 WASM 記憶體也可以透過 `[plugins]` 下的 `max_memory_mb` 進行限制。
+- **記憶體限制**：由於原生 Rust 二進制檔案動態向作業系統分配和釋放記憶體，沒有固定的 JVM 堆記憶體上限（`-Xms` / `-Xmx`），請在容器或作業系統層面強制執行記憶體限制（如 Docker `--memory`、`cgroup` 限制或 systemd `MemoryMax`）。單個插件的 Wasm 記憶體也可以透過 `[plugins]` 下的 `max_memory_mb` 進行限制。
 - **CPU 與多線程**：Pumpkin 使用 Tokio 處理非同步網絡 I/O，使用 Rayon 進行平行區塊生成、光照計算和實體 tick（Entity Ticking）。請使用標準的容器 CPU 限制（`--cpus`、`cpuset-cpus` 或 `RAYON_NUM_THREADS`）來控制共享主機上的多核利用率。
 - **基準資源佔用**：Pumpkin 啟動耗時約 10 ms，閒置記憶體佔用約 60 MiB，在 1.5–2 GiB 記憶體下即可承載數百名並發玩家（各檔位的 CPU 與記憶體剖析請參見[效能基準](../about/benchmarks)）。
 

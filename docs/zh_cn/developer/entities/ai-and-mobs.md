@@ -1,16 +1,16 @@
 # 生物 AI 与目标系统
 
-Pumpkin 为计算机控制的生物实现了模块化、优先级驱动的生物智能（AI）目标系统，位于 [`crates/pumpkin/src/entity/ai/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/ai) 和 [`crates/pumpkin/src/entity/mob/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/mob)。
+Pumpkin 将生物的 AI 行为拆分为独立的目标，并按优先级调度。相关代码位于 [`crates/pumpkin-core/src/entity/ai/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/ai) 和 [`crates/pumpkin-core/src/entity/mob/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/mob)。
 
 ---
 
 ## 目标系统架构
 
-生物行为被分解为称为**目标（Goal）**的独立模块化任务。每种生物都拥有一个 **GoalSelector**，其中维护着一个有序的目标集合，并在每个server tick 对这些目标进行评估。
+每个独立的行为任务称为**目标（Goal）**。每种生物都有一个 **GoalSelector**，负责维护有序的目标集合，并在每个游戏刻评估这些目标。
 
 ### 目标优先级层次结构
 
-每个目标都会被分配一个整数优先级（数字越小，优先级越高）。在每个 tick，高优先级操作会抢占低优先级的后台任务：
+每个目标都有一个整数优先级，数字越小，优先级越高。每个游戏刻，高优先级任务都可以抢占低优先级的后台任务。
 
 | 优先级 | 目标类型 | 评估条件 | 行为 |
 | :--- | :--- | :--- | :--- |
@@ -32,22 +32,14 @@ Pumpkin 为计算机控制的生物实现了模块化、优先级驱动的生物
 
 ```rust
 pub trait Goal: Send + Sync {
-    /// 评估前置条件，确定此目标是否可以激活。
-    fn can_start(&self) -> bool;
-
-    /// 目标从未激活转为激活时调用一次。
-    fn start(&mut self) {}
-
-    /// 评估目标是否应在后续 tick 继续执行。
-    fn should_continue(&self) -> bool {
-        self.can_start()
+    fn can_start(&mut self, _mob: &dyn Mob) -> bool { false }
+    fn should_continue(&mut self, mob: &dyn Mob) -> bool {
+        self.can_start(mob)
     }
-
-    /// 在每个server tick 执行持续行为。
-    fn tick(&mut self) {}
-
-    /// 目标完成、失败或被更高优先级目标抢占时调用。
-    fn stop(&mut self) {}
+    fn start(&mut self, _mob: &dyn Mob) {}
+    fn tick(&mut self, _mob: &dyn Mob) {}
+    fn stop(&mut self, _mob: &dyn Mob) {}
+    // ...
 }
 ```
 
@@ -55,7 +47,7 @@ pub trait Goal: Send + Sync {
 
 ## 标准内置目标
 
-Pumpkin 在 `crates/pumpkin/src/entity/ai/` 中提供了标准的原版 AI 行为：
+Pumpkin 在 `crates/pumpkin-core/src/entity/ai/` 中提供了标准的原版 AI 行为：
 
 | 目标 | 说明 | 适用生物 |
 | :--- | :--- | :--- |
@@ -84,17 +76,17 @@ Pumpkin 在 `crates/pumpkin/src/entity/ai/` 中提供了标准的原版 AI 行�
 
 ## 实体属性系统
 
-生物的能力和数值由 [`crates/pumpkin/src/entity/attributes.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/attributes.rs) 中的**属性**系统控制：
+生物的能力和数值由 [`crates/pumpkin-core/src/entity/attributes.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/attributes.rs) 中的**属性**系统控制：
 
 ```rust
-use pumpkin_data::entity::attribute::EntityAttribute;
+use pumpkin_data::attributes::Attributes;
 
 // 常见的原版属性
-EntityAttribute::GENERIC_MAX_HEALTH;           // 基础生命值（例如僵尸为 20.0）
-EntityAttribute::GENERIC_MOVEMENT_SPEED;       // 基础行走速度（例如 0.23）
-EntityAttribute::GENERIC_ATTACK_DAMAGE;        // 近战攻击伤害（例如 3.0）
-EntityAttribute::GENERIC_FOLLOW_RANGE;         // 以方块为单位的感知探测范围（例如 35.0）
-EntityAttribute::GENERIC_KNOCKBACK_RESISTANCE; // 击退抗性（0.0 到 1.0）
+Attributes::MAX_HEALTH;           // 基础生命值（例如僵尸为 20.0）
+Attributes::MOVEMENT_SPEED;       // 基础行走速度（例如 0.23）
+Attributes::ATTACK_DAMAGE;        // 近战攻击伤害（例如 3.0）
+Attributes::FOLLOW_RANGE;         // 以方块为单位的感知探测范围（例如 35.0）
+Attributes::KNOCKBACK_RESISTANCE; // 击退抗性（0.0 到 1.0）
 ```
 
 ### 修饰符

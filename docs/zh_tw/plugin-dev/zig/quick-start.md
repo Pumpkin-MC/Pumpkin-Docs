@@ -1,14 +1,12 @@
 # 快速入門
 
-可以使用 [Zig](https://ziglang.org/) 和 [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig) 綁定編寫 Pumpkin 插件。插件會編譯為 WebAssembly 元件，由伺服器從其 `plugins` 資料夾載入。
+這個插件會在載入時向主控台寫入一行日誌，每當玩家加入時再寫入一行。使用 [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) 建置後，只需把產生的 `.wasm` 檔案複製到伺服器的 `plugins` 目錄。
 
-綁定從插件 API 生成，因此 API 提供的所有功能都可以在 Zig 中使用。此外，綁定還為幾乎每個插件都會執行的操作提供了輔助函式：監聽[事件](./events)、宣告[指令](./commands)、建構[文字](./text)、顯示[選單](./menus)、在聊天中[提問](./prompts)、發放[物品](./items)、[排程](./scheduling)工作、讀取[設定檔案](./files)、儲存[玩家資料](./player-data)以及進行[網路](./networking)通訊。
-
-請使用支援 `pumpkin:plugin@0.2.0` 的繫結與支援 WASI Preview 3 的伺服器。Zig 套件的 `v0.2.0` 標籤仍使用 v0.1 API。請參閱[遷移指南](./migration)。
+已有插件？更改依賴前，請先閱讀[從 v0.1 遷移](./migration)。舊的 Zig 套件標籤 `v0.2.0` 仍使用 v0.1 插件 API。
 
 ## 前置要求
 
-你需要在 `PATH` 中安裝 [Zig](https://ziglang.org/download/) 0.17.1 和 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)。建構過程使用 `wasm-tools` 將插件 API 附加到你的程式碼，並將其打包為元件。
+請將 [Zig](https://ziglang.org/download/) 0.17.1 和 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) 加入 `PATH`，並使用支援 `pumpkin:plugin@0.2.0` 和 WASI Preview 3 的 Pumpkin 0.3 伺服器。
 
 ## 設定專案
 
@@ -20,7 +18,7 @@ cd my-zig-plugin
 zig init
 ```
 
-插件 API `pumpkin:plugin@0.2.0` 對應 Zig SDK `v0.3.0`。Zig 會自動下載 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3)。
+請使用 Zig SDK [`v0.3.0`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) 提供的 `pumpkin:plugin@0.2.0` 綁定。SDK 會自動下載 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3)。
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
@@ -28,7 +26,7 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 
 [釋出頁面](https://github.com/Pumpkin-MC/pumpkin-api-zig/releases)列出了每個已釋出版本。若要更新，請使用新版本再次執行該指令。
 
-然後建立 `build.zig`：
+用下面的建置腳本替換自動產生的 `build.zig`。
 
 ```zig [build.zig]
 const std = @import("std");
@@ -44,7 +42,7 @@ pub fn build(b: *std.Build) void {
 
 `addPlugin` 會針對 `wasm32-wasi` 編譯 `src/main.zig`，將 API 作為 `pumpkin` 模組提供給它，並將結果轉換為元件。
 
-如果你在開發綁定本身，也可以改為依賴本地檢出的副本。路徑相對於你的專案：
+在本機開發時，可將 SDK 切換到 `v0.3.0`，並將 SDK 目錄放在與插件目錄同級的位置。只替換自動產生的清單檔案中的 `.dependencies` 欄位，保留專案名稱與指紋。
 
 ```zig [build.zig.zon]
 .dependencies = .{
@@ -54,7 +52,7 @@ pub fn build(b: *std.Build) void {
 
 ## 編寫插件
 
-將以下內容放入 `src/main.zig`：
+用下面的插件程式碼替換 `src/main.zig` 的內容。
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -99,6 +97,7 @@ API 提供的一切（包括事件的 `player`）都只存活到回呼返回。[
 ```bash
 zig build
 wasm-tools validate zig-out/my-zig-plugin.wasm
+wasm-tools component wit zig-out/my-zig-plugin.wasm
 cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 ```
 
@@ -108,18 +107,18 @@ cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 [INFO] Hello from Zig!
 ```
 
-> [!WARNING]
-> 每個釋出版本都會指明其建構所針對的插件 API 修訂。伺服器和插件需要相容的修訂；否則伺服器會拒絕插件並提示 `Plugin was built against a different iteration of the API`。更新任一方之前，請檢查[你的釋出版本對應的 WIT 提交](./changelog)。
+> [!WARNING] 警告
+> 請確認輸出中包含 `pumpkin:plugin/metadata@0.2.0`。如果 Pumpkin 提示 `Plugin was built against a different iteration of the API`，請核對 [WIT 提交](./changelog)與伺服器版本是否匹配。
 
 ## 範例
 
-綁定倉庫為 API 的每個部分都提供了一個小型插件。使用 `zig build` 建構倉庫會將它們全部建構到 `zig-out/` 中。
+在 SDK 目錄中執行 `zig build`，即可將以下範例建置到 `zig-out/`。請使用與專案依賴相同版本的範例。
 
 | 範例 | 展示內容 |
 | --- | --- |
-| `examples/async.zig` | [非同步任務](./async) |
-| `examples/wasitest.zig` | WASI 介面與非同步檔案測試 |
-| `examples/realm/` | 商店、付款與玩家資料 |
+| `examples/async.zig` | 互不依賴的呼叫和[任務的後續回呼](./async) |
+| `examples/wasitest.zig` | WASI 轉接器與非同步檔案測試 |
+| `examples/realm/` | 商店、支付和玩家資料持久化 |
 | `examples/hello.zig` | 事件、指令和帶樣式的文字 |
 | `examples/heal.zig` | 使用 `cmd.typed` 讀取指令引數 |
 | `examples/menu.zig` | 帶按鈕和自由欄位的物品欄選單 |
@@ -136,4 +135,4 @@ cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 | `examples/http.zig` | 建立帶超時的 TCP 連線併發送純 HTTP 請求 |
 | `examples/nettest.zig` | 透過 `/nettest` 執行所有網路路徑並報告各項結果 |
 
-[外掛如何運作](./runtime)
+[插件如何運作](./runtime)

@@ -1,21 +1,33 @@
 # 快速入門
 
-[Pumpkin Gradle 插件](https://plugins.gradle.org/plugin/io.github.pumpkin-mc.plugin)可將 Kotlin 插件建構為 WebAssembly 元件。它使用釋出在 Maven Central 上的 [Kotlin API](https://central.sonatype.com/artifact/io.github.pumpkin-mc/pumpkin-api-kt-wasm-wasi)。
+使用 Pumpkin 0.3.0 的 [`pumpkin:plugin@0.2.0`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/tree/6b557513c0804135620e49335b9a092f40a90c58/v0.2) 介面定義，在本機建置 [Kotlin SDK](https://github.com/Pumpkin-MC/pumpkin-api-kt/tree/06771256e0f848fa6ea547922ade39c26ce9b2b7)。
 
-## 前提條件
+## 準備 Kotlin SDK
 
-- JDK 17 或更高版本
-- 帶有 Gradle 9.x wrapper 的 Gradle 專案
+請準備 JDK 17 或更新版本、Rust、Git、支援 `sed` 的 Shell，以及使用 Gradle 9.x Wrapper 的插件專案。先將 WIT 子模組固定到與伺服器相同的版本，再更新繫結產生器的同步呼叫篩選條件。將 API 和 Gradle 插件發佈到本機 Maven 儲存庫時使用 `0.2.0-local`，以便與其他 SDK 版本區分。
 
-API 構件包含生成的綁定。建構插件不需要 `wit-bindgen` 或 Rust；Gradle 插件會下載其餘建構工具。
+```sh
+git clone https://github.com/Pumpkin-MC/pumpkin-api-kt.git
+cd pumpkin-api-kt
+git checkout 06771256e0f848fa6ea547922ade39c26ce9b2b7
+git submodule update --init wit
+git -C wit checkout 6b557513c0804135620e49335b9a092f40a90c58
+grep '^package ' wit/v0.2/plugin.wit
+# package pumpkin:plugin@0.2.0;
+sed 's/@0\.2\.[0-9][0-9]*#/@0.2.0#/g' api/build.gradle.kts > api/build.gradle.kts.tmp
+mv api/build.gradle.kts.tmp api/build.gradle.kts
+./gradlew -PpumpkinApiVersion=0.2.0-local :api:publishToMavenLocal :gradle-plugin:publishToMavenLocal
+cd ..
+```
 
 ## 建立插件專案
 
-建立一個名為 `my-kotlin-plugin` 的 Gradle Kotlin DSL 專案。在 `settings.gradle.kts` 中，設定從 Plugin Portal 解析插件、從 Maven Central 解析依賴項：
+在自己的插件專案中，將 `mavenLocal()` 放在下面兩個倉庫列表的首位。
 
 ```kotlin [settings.gradle.kts]
 pluginManagement {
     repositories {
+        mavenLocal()
         gradlePluginPortal()
         mavenCentral()
     }
@@ -30,41 +42,48 @@ rootProject.name = "my-kotlin-plugin"
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
-    kotlin("multiplatform") version "2.4.0"
-    id("io.github.pumpkin-mc.plugin") version "0.1.0"
+    kotlin("multiplatform") version "2.5.0"
+    id("org.pumpkinmc.plugin") version "0.2.0-local"
 }
 
 repositories {
+    mavenLocal()
     mavenCentral()
 }
 
 kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmWasi {
-        nodejs()
+        wasmtime()
         binaries.executable()
     }
 }
 
 pumpkin {
-    apiVersion.set("0.1.0")
+    apiVersion.set("0.2.0-local")
     pluginClass.set("example.ExamplePlugin")
 }
 ```
 
-`apiVersion` 用於選擇 `io.github.pumpkin-mc:pumpkin-api-kt-wasm-wasi` 的釋出版本。Gradle 插件會將其原始碼新增到 Wasm 目標並生成引導程式碼，無需單獨宣告 API 依賴項。
+`apiVersion` 選擇 Kotlin API 版本。Gradle 插件會將生成的原始碼新增到 Wasm 目標並生成引導程式碼。建構函式和 `metadata()` 中不要呼叫宿主介面。
+
+編譯產生的 WIT 綁定時，Kotlin 編譯器的預設堆積空間可能不足。在插件專案中沿用 SDK 的設定，將 Kotlin 背景程序的堆積上限設為 2 GiB。
+
+```properties [gradle.properties]
+kotlin.daemon.jvmargs=-Xmx2g
+```
 
 ## 編寫插件
 
-建立 `src/wasmWasiMain/kotlin/example/ExamplePlugin.kt`。設定的類必須繼承 `PumpkinPlugin`，並具有無引數建構函式。如果更改其包名或類名，請更新 `build.gradle.kts` 中的 `pumpkin.pluginClass`。
+建立 `src/wasmWasiMain/kotlin/example/ExamplePlugin.kt`。指定的類別必須繼承 `PumpkinPlugin`，並提供無參數建構函式。如果更改了套件名稱或類別名稱，請同步更新 `build.gradle.kts` 中的 `pumpkin.pluginClass`。
 
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Logging
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.api.Logging
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -83,22 +102,25 @@ class ExamplePlugin : PumpkinPlugin() {
 }
 ```
 
-API 實現了 WIT 匯出橋接層。Gradle 插件使用 `pumpkin.pluginClass` 生成引導程式碼，因此插件不需要 `main()` 函式或手動註冊。
+API 已實作 WIT 匯出橋接層。Gradle 插件會根據 `pumpkin.pluginClass` 產生引導程式碼，你不必編寫 `main()` 函式或手動註冊插件。
 
-## 建構並載入
+## 建置並載入
 
 在插件專案中執行：
 
 ```sh
 ./gradlew build
+wasm-tools component wit build/my-kotlin-plugin.wasm
 ```
 
-元件將輸出到 `build/my-kotlin-plugin.wasm`。將其複製到 Pumpkin 伺服器的 `plugins/` 目錄，然後啟動伺服器。
+使用 [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) 確認輸出包含 `export pumpkin:plugin/metadata@0.2.0`。
 
-有關 Kotlin 層的資訊，請參閱 [API 概覽](./api-overview)；有關型別和操作的資訊，請參閱 [WIT 定義](https://github.com/Pumpkin-MC/Pumpkin/tree/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1)。[事件](./events)、[任務](./tasks)和[指令](./first-command)指南中提供了範例。
+將產生的元件 `build/my-kotlin-plugin.wasm` 複製到 Pumpkin 伺服器的 `plugins/` 目錄，然後啟動伺服器。
+
+有關 Kotlin 層的資訊，請參閱 [API 概覽](./api-overview)；有關型別和操作的資訊，請參閱 [WIT 定義](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/tree/6b557513c0804135620e49335b9a092f40a90c58/v0.2)。[事件](./events)、[任務](./tasks)和[指令](./first-command)指南中提供了範例。
 
 ## 故障排除
 
-如果無法解析 Gradle 插件，請檢查 `settings.gradle.kts` 中的 `gradlePluginPortal()`。如果無法解析 API 構件，請檢查 `build.gradle.kts` 中的 `mavenCentral()`，並確認 `pumpkin.apiVersion` 與你選擇的釋出版本一致。
+如果 Gradle 無法解析依賴，請檢查兩項本地釋出是否成功，以及兩個倉庫列表是否都包含 `mavenLocal()`。重新發布後，請執行 `./gradlew build --refresh-dependencies`。
 
-`type-checking export func`、`no export ... found` 或缺少 `pumpkin:plugin/...` 匯入等錯誤，通常意味著插件和伺服器基於不同的 WIT 定義建構。請選擇與伺服器相容的 API 釋出版本，然後重新建構元件。
+`type-checking export func`、`no export ... found` 或缺少 `pumpkin:plugin/...` 匯入等錯誤，通常意味著插件和伺服器基於不同的 WIT 定義建構。請選擇與伺服器相容的 API 釋出版本，然後重新建置元件。

@@ -1,110 +1,68 @@
 # 创建你的第一个命令
 
-使用 C# 在 Pumpkin 中注册自定义命令，可以获得强类型且清晰的代码结构。
+本例以 [C# 快速入门](./quick-start) 为基础。C# 在构建时生成命令配置。运行时，[C 命令处理器](../c/first-command) 通过 WIT 0.2 注册权限，并分别向玩家和控制台发送不同的回复。
 
----
+## 定义命令
 
-## 1. 快速示例
+在 `Config/Program.cs` 的 `static string Define` 之前加入以下语句。
 
-下面是一个完整的 C# 插件文件（`MyPlugin.cs`），它会注册一个带权限检查的 `/hello` 命令，并向玩家发送响应。
-
-```csharp [MyPlugin.cs]
-using PluginWorld;
-using PluginWorld.wit.Exports.pumpkin.plugin.v0_1_0;
-using PluginWorld.wit.Imports.pumpkin.plugin.v0_1_0;
-
-namespace MyPumpkinPlugin;
-
-public class MyPlugin : IPluginWorldExports, IMetadataExports
-{
-    public static void InitPlugin() { }
-
-    public static void OnLoad(IContextImports.Context context)
-    {
-        // 1. 注册权限节点
-        var perm = new IPermissionImports.Permission(
-            "my_csharp_plugin:hello",
-            "Allows executing the /hello command",
-            IPermissionImports.PermissionDefault.Allow,
-            []
-        );
-        IContextImports.RegisterPermission(context, perm);
-
-        // 2. 构建并注册命令树
-        var command = ICommandImports.Command.New(["hello", "hi"], "Greets the player");
-        IContextImports.RegisterCommand(context, command, "my_csharp_plugin:hello");
-    }
-
-    public static void OnUnload(IContextImports.Context context) { }
-
-    public static IEventImports.Event HandleEvent(uint eventId, IServerImports.Server server, IEventImports.Event @event)
-    {
-        return @event;
-    }
-
-    public static int HandleCommand(uint commandId, ICommandImports.CommandSender sender, IServerImports.Server server, ICommandImports.ConsumedArgs args)
-    {
-        ICommandImports.SendMessage(sender, "Hello from C# Plugin!");
-        return 1;
-    }
-
-    public static void HandleTask(uint handlerId, IServerImports.Server server) { }
-
-    public static IMetadataExports.PluginMetadata Metadata()
-    {
-        return new IMetadataExports.PluginMetadata(
-            "my_csharp_plugin",
-            "0.1.0",
-            "My first Pumpkin C# plugin",
-            ["Developer"],
-            []
-        );
-    }
-}
-```
-
----
-
-## 2. 游戏内预览
-
-命令注册后，Minecraft 客户端会自动为其提供自动补全、语法验证和颜色高亮：
-
-<img src="/assets/first_command_preview.png" alt="游戏内命令自动补全预览" width="500"/>
-
----
-
-## 3. 工作原理
-
-::: details 分步解析
-
-### 步骤 1：定义权限节点
-构造一个 `IPermissionImports.Permission` 记录，并通过 `IContextImports.RegisterPermission` 注册：
 ```csharp
-var perm = new IPermissionImports.Permission(
-    "my_csharp_plugin:hello",
-    "Allows executing the /hello command",
-    IPermissionImports.PermissionDefault.Allow,
-    []
-);
-IContextImports.RegisterPermission(context, perm);
+var command = new Command("hello", "hi", "my-csharp-plugin:hello",
+                          "Hello, player!", "Hello, console!");
+File.WriteAllLines("command.h", [
+    Define("COMMAND_NAME", command.Name),
+    Define("COMMAND_ALIAS", command.Alias),
+    Define("COMMAND_PERMISSION", command.Permission),
+    Define("PLAYER_REPLY", command.PlayerReply),
+    Define("CONSOLE_REPLY", command.ConsoleReply)
+]);
 ```
 
-### 步骤 2：构建命令树
-使用主名称和描述实例化命令：
+在同一文件末尾追加以下记录类型。
+
 ```csharp
-var command = ICommandImports.Command.New(["hello", "hi"], "Greets the player");
+record Command(string Name, string Alias, string Permission,
+               string PlayerReply, string ConsoleReply);
 ```
 
-### 步骤 3：注册并处理
-使用 `IContextImports.RegisterCommand` 注册命令，并在 `HandleCommand` 中处理传入的执行请求：
-```csharp
-IContextImports.RegisterCommand(context, command, "my_csharp_plugin:hello");
+## 注册并执行
+
+保留快速入门中的头文件引用和 `get_meta`，添加 `#include "command.h"`。用 [C 命令示例](../c/first-command) 替换 `main.c` 剩余的内容，并修改以下三处。
+
+Pumpkin 要求权限前缀与元数据中的插件名一致。更改插件名时，也要更新 `my-csharp-plugin:hello`。
+
+1. 在 `on_load` 中设置权限节点。
+
+```c
+plugin_string_set(&permission.node, COMMAND_PERMISSION);
 ```
 
-:::
+2. 设置命令名称和别名。
 
----
+```c
+plugin_string_set(&names[0], COMMAND_NAME);
+plugin_string_set(&names[1], COMMAND_ALIAS);
+```
 
-## 后续步骤
+3. 在 `handle_command` 中，用下方代码替换设置问候语的那一行。保留紧随其后的 `send_message` 调用。
 
-- 按照 [C# 快速入门指南](./quick-start) 配置 `.csproj` 并构建 WebAssembly 输出。
+```c
+bool player = pumpkin_plugin_command_method_command_sender_is_player(
+    pumpkin_plugin_command_borrow_command_sender(sender));
+plugin_string_set(&message, player ? PLAYER_REPLY : CONSOLE_REPLY);
+```
+
+## 构建并测试
+
+```bash
+dotnet run --project Config
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my_plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my_plugin.wasm
+wasm-tools component wit my_plugin.wasm
+```
+
+按照快速入门部署 `my_plugin.wasm`。`/hello` 和 `/hi` 均需要 `my-csharp-plugin:hello` 权限。玩家会收到 `Hello, player!`，控制台会收到 `Hello, console!`。
+
+<img src="/assets/first_command_preview.png" alt="游戏内命令补全" width="500"/>

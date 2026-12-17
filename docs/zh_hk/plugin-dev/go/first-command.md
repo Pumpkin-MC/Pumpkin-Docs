@@ -1,103 +1,43 @@
 # 建立你的第一個指令
 
-在 Pumpkin 中使用 Go 註冊指令遵循標準的 Go 慣例，並透過 TinyGo 編譯為 WASM。
+在[基本邏輯](./basic-logic)的基礎上，用 Go 函數為 `/hello` 和別名 `/hi` 選擇問候語。C SDK 負責管理 WIT 0.2 資源和異步註冊指令。
 
----
+## 選擇問候語
 
-## 1. 快速範例
+在 `plugin.go` 中，用下列程式碼替換 `startupMessage` 函數及其 `//export` 指令，保留 `pluginName` 和 `main`。
 
-下面是一個完整的 Go 插件檔案（`main.go`），它會註冊一個帶權限檢查的 `/hello` 指令，並向玩家傳送回應。
-
-```go [main.go]
-package main
-
-import (
-	"github.com/Pumpkin-MC/pumpkin-api-go/api"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_command"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_context"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_permission"
-	_ "github.com/Pumpkin-MC/pumpkin-api-go/pkg/wit_exports"
-)
-
-type MyPlugin struct {
-	api.DefaultPlugin
-}
-
-func (p *MyPlugin) Metadata() api.Metadata {
-	return api.Metadata{
-		Name:        "my_go_plugin",
-		Version:     "0.1.0",
-		Authors:     []string{"Developer"},
-		Description: "My first Pumpkin Go plugin",
+```go
+//export command_greeting
+func commandGreeting(isPlayer uint32) *byte {
+	if isPlayer != 0 {
+		return unsafe.StringData("Hello from Go, player!\x00")
 	}
+	return unsafe.StringData("Hello from Go, console!\x00")
 }
-
-func (p *MyPlugin) OnLoad(ctx *pumpkin_plugin_context.Context) {
-	// 1. 註冊權限節點
-	ctx.RegisterPermission(pumpkin_plugin_permission.Permission{
-		Node:        "my_go_plugin:hello",
-		Description: "Allows executing the /hello command",
-		Default:     pumpkin_plugin_permission.PermissionDefaultAllow(),
-	})
-
-	// 2. 建構並註冊指令樹
-	cmd := pumpkin_plugin_command.New([]string{"hello", "hi"}, "Greets the player")
-	ctx.RegisterCommand(cmd, "my_go_plugin:hello")
-}
-
-func (p *MyPlugin) HandleCommand(cmdID uint32, sender pumpkin_plugin_command.CommandSender) int32 {
-	sender.SendMessage("Hello from Go Plugin!")
-	return 1
-}
-
-func init() {
-	api.RegisterPlugin(&MyPlugin{})
-}
-
-func main() {}
 ```
 
----
+## 註冊指令
 
-## 2. 遊戲內預覽
+在 `main.c` 中，將 `startup_message` 的聲明替換為以下程式碼。
 
-指令註冊後，Minecraft 客戶端會自動為其提供自動自動完成、語法驗證和顏色高亮：
-
-<img src="/assets/first_command_preview.png" alt="遊戲內指令自動自動完成預覽" width="500"/>
-
----
-
-## 3. 工作原理
-
-::: details 分步解析
-
-### 步驟 1：註冊權限
-在 `OnLoad` 中調用 `ctx.RegisterPermission`：
-```go
-ctx.RegisterPermission(pumpkin_plugin_permission.Permission{
-    Node:        "my_go_plugin:hello",
-    Description: "Allows executing the /hello command",
-    Default:     pumpkin_plugin_permission.PermissionDefaultAllow(),
-})
+```c
+extern const char *command_greeting(uint32_t is_player);
 ```
 
-### 步驟 2：構建指令樹
-使用 `pumpkin_plugin_command.New` 實例化指令樹：
-```go
-cmd := pumpkin_plugin_command.New([]string{"hello", "hi"}, "Greets the player")
+保留 `get_meta`，將其下方的所有內容替換為 [C 指令範例](../c/first-command)中從 `enum { HELLO = 1 };` 開始的程式碼。兩個指令名稱共用同一個處理器。請在 `on_load` 中將 `my-c-plugin:hello` 改為 `my-go-plugin:hello`，讓權限命名空間與 `pluginName` 返回的插件名稱一致。
+
+在 `handle_command` 中，用以下程式碼替換 `plugin_string_set(&message, "Hello from C!");` 這一行。
+
+```c
+bool player = pumpkin_plugin_command_method_command_sender_is_player(
+    pumpkin_plugin_command_borrow_command_sender(sender));
+plugin_string_set(&message, command_greeting(player));
 ```
 
-### 步驟 3：註冊並執行
-使用 `ctx.RegisterCommand` 註冊指令，並在 `HandleCommand` 中處理執行：
-```go
-ctx.RegisterCommand(cmd, "my_go_plugin:hello")
-```
+保留後面的 `send_message` 調用和釋放句柄的程式碼。C 程式碼持有傳送者的句柄，只將表示傳送者是否為玩家的標誌傳給 Go。
 
-:::
+## 測試指令
 
----
+重新執行 [基本邏輯](./basic-logic) 中的全部構建指令，產生新的 Go 目標檔案和組件。部署後，在遊戲中執行 `/hello`，再到控制台執行 `hi`，檢查兩種問候語。
 
-## 後續步驟
-
-- 按照 [Go 快速入門指南](./quick-start) 設定 TinyGo 編譯環境。
-- 進一步瞭解[基本邏輯](./basic-logic)。
+<img src="/assets/first_command_preview.png" alt="遊戲內指令補全" width="500"/>

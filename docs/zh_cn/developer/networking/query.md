@@ -1,8 +1,8 @@
 # GameSpy4 Query 协议
 
-Pumpkin 原生支持基于 UDP 的 **GameSpy4 Query** 协议。外部监控系统、Discord 机器人和服务器列表平台使用 Query，以极小的网络开销轮询实时玩家数、MOTD、服务器版本和在线玩家列表。
+Pumpkin 原生支持基于 UDP 的 **GameSpy4 Query** 协议。外部监控系统、Discord 机器人和服务器列表平台可以定期查询在线人数、MOTD、服务器版本和玩家列表，网络开销很小。
 
-Query 的线路编码在 [`crates/pumpkin-protocol/src/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-protocol/src/query.rs) 中实现，异步 UDP 监听器在 [`crates/pumpkin/src/net/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/query.rs) 中实现。
+Query 的线路编码在 [`crates/pumpkin-protocol/src/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-protocol/src/query.rs) 中实现，异步 UDP 监听器在 [`crates/pumpkin-core/src/net/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/query.rs) 中实现。
 
 ---
 
@@ -27,18 +27,21 @@ Query 的线路编码在 [`crates/pumpkin-protocol/src/query.rs`](https://github
 
 ### 挑战令牌失效
 
-在 `crates/pumpkin/src/net/query.rs` 中，挑战令牌存储在线程安全映射（`Arc<RwLock<HashMap<SocketAddr, i32>>>`）中。一个 Tokio 后台计时器每 30 秒清除所有挑战令牌，以防止重放滥用：
+在 `crates/pumpkin-core/src/net/query.rs` 中，挑战令牌存储在线程安全映射（`Arc<RwLock<HashMap<i32, SocketAddr>>>`）中。一个 Tokio 后台计时器每 30 秒清除所有挑战令牌，以防止重放滥用：
 
 ```rust
-// 令牌严格绑定到客户端的 IP 和端口
-let valid_challenge_tokens = Arc::new(RwLock::new(HashMap::new()));
-
-// 后台过期循环
+let valid_challenge_tokens = Arc::new(RwLock::new(HashMap::<i32, std::net::SocketAddr>::new()));
+let valid_challenge_tokens_clone = valid_challenge_tokens.clone();
+let expiry_stop = server.stop_token.clone();
 tokio::spawn(async move {
     let mut interval = time::interval(Duration::from_secs(30));
+
     loop {
-        interval.tick().await;
-        valid_challenge_tokens.write().await.clear();
+        tokio::select! {
+            _ = interval.tick() => {}
+            () = expiry_stop.cancelled() => break,
+        }
+        valid_challenge_tokens_clone.write().await.clear();
     }
 });
 ```

@@ -1,15 +1,15 @@
 # 事件
 
-在 `onLoad(context)` 中呼叫 `events.listen`，並傳入事件型別、優先順序、阻塞標誌和監聽器。
+在 `onLoad` 中透過 `events.observe` 記錄每位加入伺服器的玩家。
 
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Event
-import pumpkin.Logging
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.plugin.Events
+import org.pumpkinmc.api.Logging
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -22,26 +22,22 @@ class ExamplePlugin : PumpkinPlugin() {
     )
 
     override fun onLoad(context: PluginContext): Result<Unit> {
-        events.listen(
-            context,
-            Event.EventType.PLAYER_JOIN_EVENT,
-            Event.EventPriority.NORMAL,
-            true,
-        ) { _, event ->
-            if (event is Event.Event.PlayerJoinEvent) {
-                Logging.log(Logging.Level.INFO, "A player joined")
+        events.observe(context, Events.PlayerJoinEvent) { _, join ->
+            join.player.use { player ->
+                join.joinMessage.use {
+                    Logging.log(Logging.Level.INFO, "${player.getName()} joined")
+                }
             }
-            event
         }
         return Result.success(Unit)
     }
 }
 ```
 
-`Event.EventType` 用於選擇事件。監聽器接收一個 `Event.Event` 變體，並且必須返回該變體，可以附帶修改。此範例原樣返回事件。
+`observe` 只讀取對應型別的事件資料。玩家和訊息都是插件擁有的控制代碼，`use` 會分別關閉它們。SDK 會關閉伺服器控制代碼。
 
-當 `blocking = true` 時，Pumpkin 會等待回呼完成後再繼續處理事件。需要讓返回的事件影響處理過程時，請使用此設定。處理器 ID 由 API 分配。
+如需修改事件，請使用 `events.listen(context, Events.PlayerJoinEvent, blocking = true)` 並直接修改事件資料。回呼成功返回後，SDK 會寫回資料。請關閉丟棄的控制代碼，並保留要交還給 Pumpkin 的控制代碼。
 
-`events.listen` 返回一個 `EventSubscription`。如果 `unregister()` 移除了註冊，則返回 `true`；如果註冊已不存在，則返回 `false`。正在進行的回呼仍可能執行完畢。剩餘訂閱會在插件卸載時移除。
+這兩個方法均返回 `EventListener`。呼叫 `close()` 可停止 Kotlin 回呼，宿主端的註冊會保留到插件卸載。
 
-有關資料欄位，請參閱[事件型別](https://github.com/Pumpkin-MC/Pumpkin/blob/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1/event.wit)；有關 `events.listen` 背後的 WIT 呼叫，請參閱[回呼參考](./callbacks#kotlin-回呼層)。
+有關資料欄位，請參閱[事件型別](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/event.wit)；有關 `events.listen` 背後的 WIT 呼叫，請參閱[回呼參考](./callbacks#kotlin-回呼層)。

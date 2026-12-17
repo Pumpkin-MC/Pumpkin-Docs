@@ -23,7 +23,7 @@
 ### WebAssembly 插件
 Pumpkin 的主要插件格式为 WebAssembly（`.wasm`）：
 - **隔离性**：插件在沙箱化的 WebAssembly 运行时中运行。
-- **语言支持**：开发者可以使用 Rust、Python、Go、C#、C 或 Kotlin 将插件编译为 WASM。
+- **语言支持**：开发者可以使用 Rust、Python、Go、C#、C 或 Kotlin 将插件编译为 Wasm。
 - **移植插件**：关于将自定义 Bukkit 插件移植到 Pumpkin，请参见[开发者迁移指南](../plugin-dev/migrating-from-bukkit/index)。
 
 ### Bukkit 插件兼容性：PatchBukkit
@@ -104,7 +104,7 @@ java -Xms10G -Xmx10G \
 ./pumpkin.exe
 
 # Docker:
-docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
+docker run -p 25565:25565 -v ./data:/pumpkin ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5
 ```
 
 :::

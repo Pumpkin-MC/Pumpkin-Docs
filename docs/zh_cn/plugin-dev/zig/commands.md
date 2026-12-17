@@ -1,11 +1,12 @@
 # 命令
 
-命令通过 `pumpkin.cmd` 声明为树。服务器会将这棵树发送给客户端，客户端用它补全命令，并在玩家输入时检查参数。只有输入解析完成后，处理函数才会运行。
+注册 `/hello` 后，只要输入 `/he`，Minecraft 就会提示你补全这条命令。这是因为 Pumpkin 会将你用 `pumpkin.cmd` 声明的命令树发送给客户端。服务器会先解析完整的命令，再调用处理函数。
 
 ## 第一个命令
 
 `pub const commands` 中列出的命令会在 `onLoad` 运行之前注册：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -34,10 +35,19 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 `names` 中的第一个条目是命令名称，其余为别名，因此 `/hello` 和 `/hi` 都能触发此命令。
 
-每个命令都需要一个权限节点，且该节点必须以插件名称加冒号开头。`cmd` 会向服务器注册该节点；当服务器的权限配置未提及该节点时，`default` 决定谁拥有它。除非另行设置，否则默认值为 `.allow`。`.deny` 默认不授予任何人，`.{ .op = .two }` 则授予二级及以上的管理员。如果你自行注册节点（例如注册带子节点的命令），请设置 `register_permission = false`；此时 `description` 和 `default` 不会注册或更改该节点。
+如果重命名插件，请将 `my-zig-plugin:command.hello` 的前缀改为与 `metadata.name` 一致。命令名称和别名共用同一权限。服务器的权限设置优先于命令中的默认值。
+
+| `.default` | 默认可执行命令的玩家 |
+| --- | --- |
+| `.allow`（默认） | 所有人 |
+| `.deny` | 无人 |
+| `.{ .op = .two }` | 二级及以上的管理员 |
+
+如果自行注册权限，请设置 `.register_permission = false`。此时命令中的 `description` 和 `default` 不会更改该权限。
 
 根权限适用于整棵命令树。子节点没有单独的权限字段；请在它们的处理函数中检查任何额外的访问规则。
 
@@ -47,11 +57,19 @@ comptime {
 
 ## 从控制台执行命令会怎样？
 
-控制台也有名称，但没有经验等级。将上面的 `hello` 换成以下函数。
+控制台也有名称，因此同样能收到问候，但它没有经验等级。将上面的 `hello` 换成以下函数，看看 `sender.asPlayer()` 如何处理这种情况。
 
-<!-- @include: @/en/plugin-dev/zig/commands.md#sender -->
+<!-- #region sender -->
+```zig
+fn hello(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
+    const player = sender.asPlayer() orelse return cmd.fail("Run this command in game");
+    sender.sendMessage(msg.fmt(.gold, "XP level: {d}", .{player.getExperienceLevel()}));
+    return cmd.ok(1);
+}
+```
+<!-- #endregion sender -->
 
-在游戏中输入 `/hi`，将结果与经验条上方的等级对比。再到服务器控制台输入 `hello`。此时 `asPlayer()` 返回 `null`，控制台会显示错误消息。
+在游戏中输入 `/hi`，将结果与经验条上方的等级对比。再到服务器控制台输入 `hello`。此时 `asPlayer()` 返回 `null`，控制台会显示错误消息。请在执行任何依赖玩家的操作前完成这项检查。
 
 ## 参数
 
@@ -164,10 +182,16 @@ fn suggestKits(_: cmd.Sender, _: pumpkin.Server, request: pumpkin.command.Sugges
 
 `cmd.suggestions` 会提供与玩家目前输入内容前缀匹配的值，匹配时区分大小写。
 
-`examples/heal.zig`包含一棵通过 `cmd.typed` 读取参数的命令树。
+`examples/heal.zig` 包含一棵通过 `cmd.typed` 读取参数的命令树。
 
 ## 带参数和不带参数的命令
 
-当命令有实用的无参数形式时，请将 `run` 放在根节点，并将其他形式的 `run` 放在参数节点上。在`examples/heal.zig`中，`/heal` 治疗发送者，而 `/heal <target> [amount]` 选择另一名玩家。根处理函数会检查 `sender.asPlayer()`，因为命令也可能来自控制台。
+当命令有实用的无参数形式时，请将 `run` 放在根节点，并将其他形式的处理函数放在参数节点上。在 `examples/heal.zig` 中，`/heal` 治疗发送者，而 `/heal <target> [amount]` 选择另一名玩家。根处理函数会检查 `sender.asPlayer()`，因为命令也可能来自控制台。
 
-对于自定义参数错误钩子未处理的情况，请使用 `cmd.defaultBadArgument(sender, name, problem)`。该钩子会改变类型化参数的错误；命令自身逻辑中的失败仍直接返回 `cmd.fail` 或 `cmd.failWith`。
+如果自定义参数错误钩子无法处理某个错误，请使用 `cmd.defaultBadArgument(sender, name, problem)`。钩子只影响带类型的参数所产生的错误。命令自身的逻辑执行失败时，仍应直接返回 `cmd.fail` 或 `cmd.failWith`。
+
+## 延迟回复的命令 {#commands-that-reply-later}
+
+请在命令回调中返回 `cmd.Result`。如果请求耗时较长，先检查 `sender.asPlayer()`，告知玩家已收到请求，再将 UUID 传给[定时任务](./async)。回复前请重新查找玩家。此时命令执行成功只表示已接受请求，后续发生的错误需要另行报告。
+
+声明式命令会在 `onLoad` 之前注册。如果在运行时修改命令树，请在修改后调用 `ctx.reloadCommandsForEveryone()`，以便刷新已连接的客户端上的命令列表。

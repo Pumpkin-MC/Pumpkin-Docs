@@ -1,16 +1,16 @@
 # 贡献者文档
 
-欢迎查阅 Pumpkin 的内部贡献者与开发者文档！
+这份文档面向参与 Pumpkin 开发的贡献者。
 
-Pumpkin 是一款完全使用现代 **Rust** 编写的超高性能、可扩展 Minecraft 服务器软件。Pumpkin 从设计之初就注重并发、内存安全和原版保真度，同时支持 **Minecraft: Java Edition** 和 **Minecraft: Bedrock Edition**。
+Pumpkin 是完全用 **Rust** 编写的高性能、可扩展 Minecraft 服务器，同时支持 **Minecraft Java 版**和 **Minecraft 基岩版**。它利用并发处理提高性能，注重内存安全，并力求与原版行为一致。
 
-本节为参与 Pumpkin 服务器核心、内部 crate 及配套工具开发的贡献者提供全面的文档。
+这里介绍服务器核心、内部 crate 和配套工具的工作原理，以及参与开发的方法。
 
 ---
 
 ## 核心理念与设计原则
 
-Pumpkin 建立在以下几项基础工程原则之上：
+Pumpkin 的设计遵循以下原则：
 
 - **零成本抽象与极致性能**：我们利用 Rust 的零成本抽象、高效内存布局和缓存友好的数据结构，尽可能降低 CPU 和内存开销。
 - **严格的并发模型**：
@@ -41,7 +41,7 @@ Pumpkin 建立在以下几项基础工程原则之上：
 | **[物品](/zh_cn/developer/items/)** | 物品架构、数据组件、食物、冷却时间以及[添加物品行为](/zh_cn/developer/items/adding-items)。 |
 | **[实体与生物](/zh_cn/developer/entities/)** | 实体 trait 层次结构、[生成与追踪](/zh_cn/developer/entities/spawning-and-tracking)，以及[生物 AI 与路径寻找](/zh_cn/developer/entities/ai-and-mobs)。 |
 | **[命令](/zh_cn/developer/commands/)** | 纯 Rust 的 Brigadier 命令树、[添加命令](/zh_cn/developer/commands/adding-commands)、[参数与建议](/zh_cn/developer/commands/arguments-and-suggestions)，以及[执行上下文](/zh_cn/developer/commands/execution-and-context)。 |
-| **[插件引擎](/zh_cn/developer/plugins/)** | 内部插件引擎架构、[添加插件加载器](/zh_cn/developer/plugins/loaders)，以及 [WASM 签名与许可](/zh_cn/developer/plugins/wasm-signing)。 |
+| **[插件引擎](/zh_cn/developer/plugins/)** | 内部插件引擎架构、[添加插件加载器](/zh_cn/developer/plugins/loaders)，以及 [Wasm 签名与许可](/zh_cn/developer/plugins/wasm-signing)。 |
 | **[世界引擎与格式](/zh_cn/developer/world)** | 区块加载、保存、Anvil/Linear/Slime/Pump 格式、地形生成和光照。 |
 | **[代码生成](/zh_cn/developer/codegen)** | `tools/pumpkin-codegen` 如何处理原版 Minecraft 数据并生成 `pumpkin-data`。 |
 | **[移植 Minecraft 版本](/zh_cn/developer/porting-versions)** | 升级 Pumpkin 的端到端指南：数据提取、资源与数据包、代码生成、编译器修复、新的方块/物品/实体逻辑，以及 ViaVersion 重映射。 |
@@ -51,7 +51,7 @@ Pumpkin 建立在以下几项基础工程原则之上：
 
 ## 插件开发与核心开发
 
-> [!NOTE]
+> [!NOTE] 说明
 > 如果你希望开发用于扩展 Pumpkin 的第三方插件，而不是为服务器本身做贡献，请查阅专门的 **[插件开发](/zh_cn/plugin-dev/introduction)** 章节。
 >
 > 依托我们的 WebAssembly（Wasmtime）运行时和 WIT 接口，Pumpkin 支持使用 **Rust**、**Python**、**C#**、**C**、**Go** 和 **Kotlin** 编写插件。

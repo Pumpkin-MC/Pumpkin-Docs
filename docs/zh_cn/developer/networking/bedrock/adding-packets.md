@@ -1,6 +1,6 @@
 # 添加基岩版数据包
 
-本指南介绍如何在 Pumpkin 中实现、编码、解码和处理新的 Minecraft：基岩版数据包。
+本指南介绍如何在 Pumpkin 中添加基岩版数据包，包括定义数据结构、编解码和处理数据包。
 
 ---
 
@@ -13,7 +13,7 @@
 
 ## 第 1 步：确定数据包 ID
 
-在基岩版协议中，数据包 ID 是由 Mojang 分配的固定整数常量。请通过官方协议文档或网络数据包跟踪确认数字 ID。
+Mojang 为每种基岩版数据包分配固定的整数 ID。你可以查阅官方协议文档或抓包确认这个 ID。
 
 例如：
 - `Disconnect` 数据包 ID：`5`
@@ -23,7 +23,7 @@
 
 ## 第 2 步：实现客户端接收数据包
 
-客户端接收数据包实现 `pumpkin-protocol::serial` 中的 `PacketWrite` trait。
+客户端接收数据包实现 `pumpkin_protocol::serial` 中的 `PacketWrite` trait。
 
 ### 1. 创建数据包文件
 将文件放在 `crates/pumpkin-protocol/src/bedrock/client/<packet_name>.rs`：
@@ -95,13 +95,12 @@ pub struct SRequestChunkRadius {
 }
 ```
 
-如果数据包需要自定义解析逻辑，请手动实现 `PacketRead`：
+若需手动解码，请从上方 `derive` 中移除 `PacketRead`，再在同一文件中添加以下实现。
 
 ```rust
 use std::io::{Error, Read};
-use crate::serial::PacketRead;
 
-impl PacketRead for SMyCustomPacket {
+impl PacketRead for SRequestChunkRadius {
     fn read<R: Read>(reader: &mut R) -> Result<Self, Error> {
         let chunk_radius = VarInt::read(reader)?;
         let max_chunk_radius = u8::read(reader)?;
@@ -120,12 +119,12 @@ pub use request_chunk_radius::*;
 
 ---
 
-## 第 4 步：在 `pumpkin` 中分发传入数据包
+## 第 4 步：在 `pumpkin-core` 中分发传入数据包
 
-传入数据包在 `crates/pumpkin/src/net/bedrock/mod.rs` 中分发：
+传入数据包在 `crates/pumpkin-core/src/net/bedrock/mod.rs` (`BedrockClient::handle_play_packet`) 中分发：
 
 ```rust
-// 位于 BedrockClient::handle_game_packet 内
+let reader = &mut &packet.payload[..];
 match packet.id {
     SRequestChunkRadius::PACKET_ID => {
         let packet = SRequestChunkRadius::read(reader)?;
@@ -139,28 +138,57 @@ match packet.id {
 
 ## 第 5 步：实现处理函数
 
-在 `crates/pumpkin/src/net/bedrock/play/<packet_name>.rs` 中实现处理逻辑：
+在 `crates/pumpkin-core/src/net/bedrock/play/request_chunk_radius.rs` 中实现处理逻辑：
 
 ```rust
+#[allow(clippy::wildcard_imports)]
 use super::*;
-use pumpkin_protocol::bedrock::server::request_chunk_radius::SRequestChunkRadius;
 
 impl BedrockClient {
     pub fn handle_request_chunk_radius(&self, player: &Arc<Player>, packet: &SRequestChunkRadius) {
-        let requested_radius = packet.chunk_radius.0;
+        let chunk_radius = packet.chunk_radius;
+        if chunk_radius.0 < 1 {
+            self.try_kick(
+                DisconnectReason::Kicked,
+                "Cannot have zero or negative view distance!".to_string(),
+            );
+            return;
+        }
+        let Some(server) = player.world().server.upgrade() else {
+            return;
+        };
 
-        // 将视距限制在服务器配置范围内
-        let clamped = requested_radius.clamp(2, 16);
+        let view_distance = chunk_radius.clamp(
+            2,
+            NonZero::<i32>::from(server.advanced_config.networking.bedrock.view_distance).get(),
+        );
 
-        // 通知客户端视野半径已被接受
         self.try_enqueue_client_packet(&CChunkRadiusUpdated {
-            chunk_radius: VarInt(clamped),
+            chunk_radius: VarInt(view_distance),
         });
+
+        let old_view_distance = {
+            let current_config = player.config.load();
+            let old_vd = current_config.view_distance;
+            let mut new_config = (**current_config).clone();
+
+            new_config.view_distance =
+                NonZero::new(view_distance as u8).unwrap_or(NonZero::<u8>::MIN);
+            player.config.store(std::sync::Arc::new(new_config));
+
+            old_vd
+        };
+
+        debug!(
+            "Player {} updated their render distance: {} -> {}.",
+            player.gameprofile.name, old_view_distance, view_distance
+        );
+        chunker::update_position(player);
     }
 }
 ```
 
-记得在 `crates/pumpkin/src/net/bedrock/play/mod.rs` 中注册新模块：
+记得在 `crates/pumpkin-core/src/net/bedrock/play/mod.rs` 中注册新模块：
 
 ```rust
 pub mod request_chunk_radius;
@@ -179,4 +207,4 @@ self.try_enqueue_client_packet(&CChunkRadiusUpdated {
 });
 ```
 
-批处理数据包会自动压缩，使用 `0xfe` 分帧，并通过 RakNet/NetherNet 套接字传输。
+批处理数据包会自动压缩，使用 `0xfe` 分帧，并通过 NetherNet 套接字传输。

@@ -27,7 +27,7 @@ ops_bypass = true
 - **`format`**：聊天訊息格式字串（預設：`"<{DISPLAYNAME}> {MESSAGE}"`）。
   - `{DISPLAYNAME}`：玩家顯示名稱。
   - `{MESSAGE}`：聊天訊息文字。
-  > [!NOTE]
+  > [!NOTE] 說明
   > 當啟用了安全聊天檢舉（`allow_chat_reports = true`）時，自訂聊天格式將不會生效。
 
 ### 反洗版資訊保護

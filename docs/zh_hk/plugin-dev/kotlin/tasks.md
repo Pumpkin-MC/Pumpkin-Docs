@@ -5,10 +5,10 @@
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Logging
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.api.Logging
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -29,28 +29,32 @@ class ExamplePlugin : PumpkinPlugin() {
 }
 ```
 
-lambda 接收 `Server.Server`。儲存返回的 `ScheduledTask`，即可取消待執行的操作：
+Lambda 表達式接收 `Server.Server`。要分別測試下列兩個範例，請以相應的程式碼取代 `onLoad` 中的 `tasks.afterTicks(20uL) { ... }`。第一個範例儲存傳回的 `ScheduledTask`，於第 45 刻取消原定於第 100 刻執行的提醒。
 
 ```kotlin
 val reminder = tasks.afterTicks(100uL) { server ->
     Logging.log(Logging.Level.INFO, "Reminder")
 }
 
-// 如果不再需要提醒，請在另一個回呼中呼叫。
-reminder.cancel()
+tasks.afterTicks(45uL) {
+    reminder.cancel()
+    Logging.log(Logging.Level.INFO, "Reminder cancelled")
+}
 ```
 
 一次性任務開始執行或已經取消後，`cancel()` 不會產生效果。API 會移除已完成的處理器，並在插件卸載時取消待執行的任務。透過 `tasks` 註冊的任務不需要重寫 `handleTask`。
 
-`everyTicks` 接收初始延遲和重複間隔：
+`repeatEveryTicks` 的第一個參數是大於零的重複間隔，第二個參數是可選的初始延遲，預設與重複間隔相同。本例首次執行時沒有延遲，另一個任務會於第 45 刻取消心跳任務。
 
 ```kotlin
-val heartbeat = tasks.everyTicks(0uL, 20uL) { server ->
-    Logging.log(Logging.Level.INFO, "A second has passed")
+val heartbeat = tasks.repeatEveryTicks(periodTicks = 20uL, delayTicks = 0uL) { server ->
+    Logging.log(Logging.Level.INFO, "Heartbeat")
 }
 
-// 不再需要重複執行階段，請在另一個回呼中呼叫。
-heartbeat.cancel()
+tasks.afterTicks(45uL) {
+    heartbeat.cancel()
+    Logging.log(Logging.Level.INFO, "Heartbeat cancelled")
+}
 ```
 
-取消句柄也會釋放其 Kotlin 回調。重複任務會在插件卸載時取消。有關直接 WIT 調用的資訊，請參閱 [`scheduler` WIT 定義](https://github.com/Pumpkin-MC/Pumpkin/blob/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1/scheduler.wit)；[回調參考](./callbacks#kotlin-回調層)列出了 `tasks` 使用的操作。
+取消句柄也會釋放其 Kotlin 回調。重複任務會在插件卸載時取消。有關直接 WIT 調用的資訊，請參閱 [`scheduler` WIT 定義](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/scheduler.wit)；[回調參考](./callbacks#kotlin-回調層)列出了 `tasks` 使用的操作。

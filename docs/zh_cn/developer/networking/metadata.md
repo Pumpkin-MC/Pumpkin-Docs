@@ -2,7 +2,7 @@
 
 Minecraft 通过**实体元数据**同步实体的持久视觉状态、动画标志、姿势和属性（在 Java 版中历史上称为 *DataWatchers*，在基岩版中称为 *Actor Data*）。
 
-当实体潜行、着火或受到伤害时，服务器不会每次都传输完整的状态数据包，而是向附近的观察者广播紧凑的元数据更新。
+当实体潜行、着火或受伤时，服务器只向附近的观察者广播变化的元数据，省去了每次发送完整状态的开销。
 
 ---
 
@@ -46,18 +46,24 @@ Minecraft 通过**实体元数据**同步实体的持久视觉状态、动画标
 
 Pumpkin 在 `pumpkin-protocol` 中编码实体元数据：
 
+以下片段用于可传递 `WritingError` 的函数。同步广播会把数据包发送给世界中的 Java 客户端。
+
 ```rust
-use pumpkin_protocol::VarInt;
-use pumpkin_protocol::java::client::play::CSetEntityMetadata;
+use pumpkin_data::{packet::CURRENT_MC_VERSION, tracked_data::entity::DATA_CUSTOM_NAME_VISIBLE};
+use pumpkin_protocol::{
+    VarInt,
+    java::client::play::{CSetEntityMetadata, Metadata},
+    ser::WritingError,
+};
 
-// 为 ID 为 42 的实体构造元数据更新
-let packet = CSetEntityMetadata::new(
-    VarInt(entity.entity_id),
-    serialized_metadata_bytes,
-);
+fn show_name(entity_id: i32) -> Result<CSetEntityMetadata, WritingError> {
+    let mut data = Vec::new();
+    Metadata::new(DATA_CUSTOM_NAME_VISIBLE, true).write(&mut data, &CURRENT_MC_VERSION)?;
+    data.push(0xff);
+    Ok(CSetEntityMetadata::new(VarInt(entity_id), data.into_boxed_slice()))
+}
 
-// 广播给区块观察者
-world.broadcast_packet_all(&packet).await;
+world.broadcast_packet_all(&show_name(entity.entity_id)?);
 ```
 
 ---
@@ -76,31 +82,24 @@ world.broadcast_packet_all(&packet).await;
 - `entity_data_flag::SPRINTING`（`3`）：玩家正在疾跑。
 - `entity_data_flag::USING_ITEM`（`4`）：玩家正在拉弓、进食或使用盾牌。
 - `entity_data_flag::INVISIBLE`（`5`）：实体处于隐身状态。
-- `entity_data_flag::GLOWING`（`26`）：实体具有发光效果的轮廓。
+- `entity_data_flag::INTERESTED`（`26`）表示生物处于感兴趣状态。
 
 ### 在 Pumpkin 中构造和更新 Actor Data
 
-位于 `crates/pumpkin/src/entity/living.rs`：
+此处 `client` 为 `BedrockClient`，`air` 为 `i16`，`name` 为 `String`，运行时 ID 和刻数均为 `u64`。示例从空列表开始。更新已有实体时应保留其余标记。
 
 ```rust
-use pumpkin_protocol::bedrock::client::set_actor_data::{
-    CSetActorData, MetadataValue, PropertySyncData, SyncedActorDataList,
-    entity_data_flag, entity_data_key,
+use pumpkin_protocol::{
+    bedrock::client::set_actor_data::{
+        CSetActorData, MetadataValue, PropertySyncData, SyncedActorDataList,
+        entity_data_flag, entity_data_key,
+    },
+    codec::var_ulong::VarULong,
 };
 
 let mut actor_data = SyncedActorDataList::new();
-
-// 设置实体标志（例如正在使用物品）
-let mut flags: i64 = 0;
-if is_using_item {
-    flags |= 1i64 << entity_data_flag::USING_ITEM;
-}
-actor_data.set(entity_data_key::FLAGS, MetadataValue::Int64(flags));
-
-// 设置空气值
-actor_data.set(entity_data_key::AIR_SUPPLY, MetadataValue::Short(air as i16));
-
-// 设置自定义名称标签
+actor_data.set_actor_flag(entity_data_flag::USING_ITEM, is_using_item);
+actor_data.set(entity_data_key::AIR_SUPPLY, MetadataValue::Short(air));
 actor_data.set(entity_data_key::NAME, MetadataValue::String(name));
 
 let packet = CSetActorData {
@@ -109,7 +108,6 @@ let packet = CSetActorData {
     synced_properties: PropertySyncData::default(),
     tick: VarULong(current_tick),
 };
-
 client.try_enqueue_client_packet(&packet);
 ```
 
@@ -117,7 +115,4 @@ client.try_enqueue_client_packet(&packet);
 
 ## 多版本兼容性
 
-由于 Mojang 经常在 Minecraft 的不同版本之间调整元数据索引，`pumpkin-protocol` 会利用 `pumpkin-data` 中的转换表：
-
-- 对于 Java 版，`pumpkin_data::meta_data_type::MetaDataType` 会根据客户端的 `JavaMinecraftVersion` 动态重新映射索引。
-- 对于基岩版，`SyncedActorDataList` 会根据当前基岩版协议版本验证键，以防止客户端崩溃。
+`Metadata::write` 根据传入的版本解析 Java 追踪索引和元数据类型，并跳过不支持的条目。基岩版的 `SyncedActorDataList::set` 直接插入键值对，请根据目标协议选择对应的常量和类型。

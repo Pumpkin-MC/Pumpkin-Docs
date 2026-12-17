@@ -16,6 +16,7 @@ pub fn onLoad(ctx: pumpkin.Context) !void {
 
 此插件添加了一个 `/shop` 命令，可打开只有一个按钮的菜单：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -67,6 +68,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 `screen` 是要显示的物品栏类型，默认为 `.generic_9x3`，即三行箱子。`.generic_9x1` 至 `.generic_9x6` 提供一至六行，`.generic_3x3` 是发射器，`.hopper` 是漏斗。`title` 由[文本片段](./text)组成。
 
@@ -74,7 +76,7 @@ comptime {
 
 图标是 [`item.Spec`](./items)，因此可以是 `item.build` 能构建的任何内容：带 `count` 的物品 ID、由文本片段组成的 `name` 和 `lore`、附魔等等。与原版自定义名称不同，除非设置 `italic`，否则名称和描述不会使用斜体。
 
-> [!NOTE]
+> [!NOTE] 说明
 > 较旧的 Pumpkin 构建只会为 `.generic_9x1` 分配五个槽位。包含[插件 GUI 修复](https://github.com/Pumpkin-MC/Pumpkin/pull/4157)的构建会提供全部九个槽位，并正确映射玩家物品栏。测试这些菜单时，请使用兼容的服务器构建。
 
 ## 处理点击
@@ -138,7 +140,7 @@ fn readDeposit(_: pumpkin.Server, player: pumpkin.Player) void {
 
 在含自由槽位的菜单中，从玩家物品栏按住 Shift 点击以及双击收集都会被阻止，因此这些操作无法将物品放入锁定槽位或收集菜单按钮。允许从自由槽位按住 Shift 点击取出物品。
 
-> [!WARNING]
+> [!WARNING] 警告
 > 自由槽位不会自动保存或返还其内容。存储插件必须在 `on_close` 中读取并持久化这些内容。垃圾桶示例会有意丢弃它们。存储贵重物品前，请在你的服务器上检查转移和关闭行为。
 
 ## 关闭
@@ -159,15 +161,15 @@ fn saveSettings(_: pumpkin.Server, player: pumpkin.Player) void {
 
 `menu.isOpen(player)` 表示玩家是否打开了插件的菜单。
 
-`examples/menu.zig`包含 `/colors` 和带自由槽位的 `/trash` 菜单。
+`examples/menu.zig` 包含 `/colors` 和带自由槽位的 `/trash` 菜单。
 
-在 `on_close` 中，即使 `menu.isOpen(player)` 已经是 `false`，仍可通过 `menu.items(player)` 读取刚关闭的菜单。先保存物品再打开下一个菜单，否则读到的是新菜单。
+在 `on_close` 中，即使 `menu.isOpen(player)` 表示菜单已关闭，`menu.items(player)` 仍能返回正在关闭的菜单的物品栏。请先读取槽位内容，再打开其他菜单。一旦建立新会话，`items` 就会优先读取新菜单。
 
 ## 带页面的仓库
 
-`examples/vault.zig`结合了菜单、配置和玩家数据。`/vault` 打开第一页，`/vault <page>` 打开指定编号的页面，从 1 开始。每页有 45 个存储槽位，底行锁定用于导航。
+`examples/vault.zig` 结合了菜单、配置和玩家数据。`/vault` 打开第一页，`/vault <page>` 打开指定编号的页面，从 1 开始。每页有 45 个存储槽位，底行锁定用于导航。
 
-**All pages** 会打开选择器，显示每页已占用的槽位数量和总容量。可以直接选择页面，也可以使用 Previous、Next 和 Back。末影箱按钮会在保存当前仓库页面后打开玩家的末影箱。
+**All pages**（所有页面）会打开选择器，显示每页已占用的槽位数量和总容量。可以直接选择页面，也可以使用 Previous（上一页）、Next（下一页）和 Back（返回）。末影箱按钮会在保存当前仓库页面后打开玩家的末影箱。
 
 插件会创建 `plugins/data/example-vault/config.toml`：
 
@@ -178,3 +180,7 @@ pages = 5
 将 `pages` 设置为 1 至 45，并重启插件以应用。五页提供 225 个槽位；45 页提供 2,025 个槽位。降低该设置后，较高页面上已占用的槽位仍可访问，直到清空。现有仓库文件仍可继续使用。
 
 示例会在构建下一个视图前以及关闭时保存当前页面。其 JSON 物品编码属于该示例，而不是 `menu` 或 `item.copy` 的一部分。[玩家数据](./player-data)介绍了存储的保存间隔和文件行为。
+
+## 请求完成后更新菜单
+
+开始[后台任务](./async)之前，请保存玩家的 UUID 和当前菜单的标识符。任务完成时，请重新查找玩家，并确认打开的仍是同一个菜单。在收到回复前，玩家可能已经关闭界面或打开了另一家商店。处理购买操作前，请再次检查价格、余额和物品栏空间。

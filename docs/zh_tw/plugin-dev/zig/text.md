@@ -4,6 +4,7 @@
 
 ## 純文字和格式化文字
 
+<!-- #region example -->
 ```zig
 const msg = pumpkin.msg;
 
@@ -11,6 +12,7 @@ player.sendSystemMessage(msg.plain("Hello!"), false);
 player.sendSystemMessage(msg.fmt(.gold, "You have {d} coins.", .{coins}), false);
 player.sendSystemMessage(msg.fmt(null, "Welcome back, {s}.", .{player.getName()}), false);
 ```
+<!-- #endregion example -->
 
 `msg.plain` 建立不帶樣式的文字。`msg.fmt` 接受顏色、`std.fmt` 格式字串及其引數。將顏色傳為 `null` 可保留預設顏色。
 
@@ -53,7 +55,7 @@ const joined = pumpkin.TextComponent.translate("multiplayer.player.joined", &.{n
 joined.colorNamed(.yellow);
 ```
 
-`examples/hello.zig`建構了一條帶樣式的加入訊息。
+`examples/hello.zig` 建構了一條帶樣式的加入訊息。
 
 ## 物品、選單和提示中的樣式
 
@@ -76,4 +78,11 @@ const label = item.build(.{
 
 `TextComponent.toJson()` 返回在目前回呼期間有效的 JSON 文字，`TextComponent.fromJson(json)` 返回 `.ok` 元件或 `.err` 訊息。若要在另一個回呼中保留序列化文字，請先將其複製到[自有記憶體](./memory)中。
 
-純文字系統訊息使用 `pumpkin.msg.broadcast(server, text)`。聊天訊息使用 `server.broadcastMessage(message, sender)`，它會消耗兩個文字元件。
+## 在 WIT 0.2 中廣播訊息
+
+```zig
+pumpkin.msg.broadcast(server, "Maintenance in five minutes.");
+server.broadcastMessage(pumpkin.msg.plain("Welcome!"), pumpkin.msg.plain("Guide"));
+```
+
+第一行向每位線上玩家傳送純文字系統訊息。第二行將訊息和傳送者傳給聊天介面。該介面會接管兩個文字元件的所有權，即使使用 `broadcastMessageAsync` 也一樣。如果需要再次傳送同一條訊息，請建立新的元件。

@@ -1,11 +1,12 @@
 # 指令
 
-指令透過 `pumpkin.cmd` 宣告為樹。伺服器會將這棵樹傳送給用戶端，用戶端用它自動完成指令，並在玩家輸入時檢查引數。只有輸入解析完成後，處理函式才會執行。
+註冊 `/hello` 後，只要輸入 `/he`，Minecraft 就會提示你補全這條指令。這是因為 Pumpkin 會將你用 `pumpkin.cmd` 宣告的指令樹傳送給用戶端。伺服器會先解析完整的指令，再呼叫處理函式。
 
 ## 第一個指令
 
 `pub const commands` 中列出的指令會在 `onLoad` 執行之前註冊：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -34,10 +35,19 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 `names` 中的第一個條目是指令名稱，其餘為別名，因此 `/hello` 和 `/hi` 都能觸發此指令。
 
-每個指令都需要一個權限節點，且該節點必須以插件名稱加冒號開頭。`cmd` 會向伺服器註冊該節點；當伺服器的權限設定未提及該節點時，`default` 決定誰擁有它。除非另行設定，否則預設值為 `.allow`。`.deny` 預設不授予任何人，`.{ .op = .two }` 則授予二級及以上的管理員。如果你自行註冊節點（例如註冊帶子節點的指令），請設定 `register_permission = false`；此時 `description` 和 `default` 不會註冊或更改該節點。
+如果重新命名插件，請將 `my-zig-plugin:command.hello` 的字首改為與 `metadata.name` 一致。指令名稱和別名共用同一權限。伺服器的權限設定優先於指令中的預設值。
+
+| `.default` | 預設可執行指令的玩家 |
+| --- | --- |
+| `.allow`（預設） | 所有人 |
+| `.deny` | 無人 |
+| `.{ .op = .two }` | 二級及以上的管理員 |
+
+如果自行註冊權限，請設定 `.register_permission = false`。此時指令中的 `description` 和 `default` 不會更改該權限。
 
 根權限適用於整棵指令樹。子節點沒有單獨的權限欄位；請在它們的處理函式中檢查任何額外的存取規則。
 
@@ -47,11 +57,19 @@ comptime {
 
 ## 從主控台執行指令會怎樣？
 
-主控台也有名稱，但沒有經驗等級。將上面的 `hello` 換成以下函式。
+主控台也有名稱，因此同樣能收到問候，但它沒有經驗等級。將上面的 `hello` 換成以下函式，看看 `sender.asPlayer()` 如何處理這種情況。
 
-<!-- @include: @/en/plugin-dev/zig/commands.md#sender -->
+<!-- #region sender -->
+```zig
+fn hello(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
+    const player = sender.asPlayer() orelse return cmd.fail("Run this command in game");
+    sender.sendMessage(msg.fmt(.gold, "XP level: {d}", .{player.getExperienceLevel()}));
+    return cmd.ok(1);
+}
+```
+<!-- #endregion sender -->
 
-在遊戲中輸入 `/hi`，將結果與經驗條上方的等級比較。再到伺服器主控台輸入 `hello`。此時 `asPlayer()` 傳回 `null`，主控台會顯示錯誤訊息。
+在遊戲中輸入 `/hi`，將結果與經驗條上方的等級比較。再到伺服器主控台輸入 `hello`。此時 `asPlayer()` 傳回 `null`，主控台會顯示錯誤訊息。請在執行任何依賴玩家的操作前完成這項檢查。
 
 ## 引數
 
@@ -107,7 +125,7 @@ fn heal(sender: cmd.Sender, _: pumpkin.Server, args: struct { target: pumpkin.Pl
 
 未提供對應引數時，可選欄位為 `null`；具有預設值的欄位（例如 `amount: f32 = 4`）則採用預設值。因此，在上面的指令樹中，一個處理函式可以同時處理 `/heal <target>` 和 `/heal <target> <amount>`。
 
-欄位按型別與引數匹配。整數字段讀取整數或長整數引數，浮點欄位可以讀取整數或浮點引數。即使浮點引數的值是整數（例如 `2.0`），整數字段也會拒絕它；請改用 `.integer` 或 `.long` 節點。無法裝入欄位的值會導致指令失敗。`pumpkin.Player` 欄位要求引數恰好匹配一名玩家。由於 `.players` 也接受選擇器，在有多名玩家線上時，`/heal @a` 會失敗並提示 `'target' has to be exactly one player`。若要接受任意數量的玩家，請使用 `[]const pumpkin.Player`。其他所有型別也同樣按型別匹配：`bool`、用於文字的 `[]const u8`、`pumpkin.common.BlockPos`、`pumpkin.common.GameMode` 等等。如果沒有任何引數能生成某欄位的型別，就會造成編譯錯誤。
+欄位按型別與引數匹配。整數欄位讀取整數或長整數引數，浮點欄位可以讀取整數或浮點引數。即使浮點引數的值是整數（例如 `2.0`），整數欄位也會拒絕它；請改用 `.integer` 或 `.long` 節點。無法裝入欄位的值會導致指令失敗。`pumpkin.Player` 欄位要求引數恰好匹配一名玩家。由於 `.players` 也接受選擇器，在有多名玩家線上時，`/heal @a` 會失敗並提示 `'target' has to be exactly one player`。若要接受任意數量的玩家，請使用 `[]const pumpkin.Player`。其他所有型別也同樣按型別匹配：`bool`、用於文字的 `[]const u8`、`pumpkin.common.BlockPos`、`pumpkin.common.GameMode` 等等。如果沒有任何引數能生成某欄位的型別，就會造成編譯錯誤。
 
 如果非可選欄位沒有對應引數，指令會失敗並提示 `missing argument 'name'`。在正確的指令樹中不會發生這種情況，因此看到該錯誤通常意味著欄位與引數的名稱不同。
 
@@ -164,10 +182,16 @@ fn suggestKits(_: cmd.Sender, _: pumpkin.Server, request: pumpkin.command.Sugges
 
 `cmd.suggestions` 會提供與玩家目前輸入內容字首匹配的值，匹配時區分大小寫。
 
-`examples/heal.zig`包含一棵透過 `cmd.typed` 讀取引數的指令樹。
+`examples/heal.zig` 包含一棵透過 `cmd.typed` 讀取引數的指令樹。
 
 ## 帶引數和不帶引數的指令
 
-當指令有實用的無引數形式時，請將 `run` 放在根節點，並將其他形式的 `run` 放在引數節點上。在`examples/heal.zig`中，`/heal` 治療傳送者，而 `/heal <target> [amount]` 選擇另一名玩家。根處理函式會檢查 `sender.asPlayer()`，因為指令也可能來自主控台。
+當指令有實用的無引數形式時，請將 `run` 放在根節點，並將其他形式的處理函式放在引數節點上。在 `examples/heal.zig` 中，`/heal` 治療傳送者，而 `/heal <target> [amount]` 選擇另一名玩家。根處理函式會檢查 `sender.asPlayer()`，因為指令也可能來自主控台。
 
-對於自訂引數錯誤鉤子未處理的情況，請使用 `cmd.defaultBadArgument(sender, name, problem)`。該鉤子會改變型別化引數的錯誤；指令自身邏輯中的失敗仍直接返回 `cmd.fail` 或 `cmd.failWith`。
+如果自訂引數錯誤鉤子無法處理某個錯誤，請使用 `cmd.defaultBadArgument(sender, name, problem)`。鉤子只影響帶型別的引數所產生的錯誤。指令自身的邏輯執行失敗時，仍應直接傳回 `cmd.fail` 或 `cmd.failWith`。
+
+## 延遲回覆的指令 {#commands-that-reply-later}
+
+請在指令回呼中傳回 `cmd.Result`。如果請求耗時較長，先檢查 `sender.asPlayer()`，告知玩家已收到請求，再將 UUID 傳給[定時任務](./async)。回覆前請重新尋找玩家。此時指令執行成功只表示已接受請求，後續發生的錯誤需要另行報告。
+
+宣告式指令會在 `onLoad` 之前註冊。如果在執行時修改指令樹，請在修改後呼叫 `ctx.reloadCommandsForEveryone()`，以便重新整理已連線的用戶端上的指令清單。

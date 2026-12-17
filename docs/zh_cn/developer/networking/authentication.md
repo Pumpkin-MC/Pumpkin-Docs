@@ -1,12 +1,12 @@
 # 身份验证
 
-## 为什么需要身份验证
+## 为什么需要身份验证？
 
-离线账户是指不联系授权或身份验证服务器、直接根据玩家用户名生成的账户，其昵称可以任意选择。在没有额外插件的情况下，这意味着玩家可以冒充其他玩家，包括拥有管理员权限的玩家。
+使用离线账户时，服务器直接根据玩家提供的用户名生成账户，无需联系授权或身份验证服务器。玩家可以任意填写用户名。如果没有额外的插件提供保护，任何人都能冒充其他玩家，甚至冒充管理员。
 
 ## 离线服务器
 
-默认情况下，配置中会启用 `online_mode`（`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`）。这会启用身份验证并禁用离线账户。如果希望允许离线账户，可以在 `pumpkin.toml` 中禁用 `online_mode`。
+默认情况下，配置中会启用 `online_mode`（`[networking.java]` / `[networking.bedrock]`）。这会启用身份验证并禁用离线账户。如果希望允许离线账户，可以在 `pumpkin.toml` 中禁用 `online_mode`。
 
 ## Yggdrasil 身份验证的工作原理
 
@@ -22,36 +22,44 @@ Pumpkin 支持自定义身份验证服务器和回退服务器，可在 `pumpkin
 
 ### Pumpkin 身份验证的工作原理
 
-1. **GET 请求：** Pumpkin 向指定的身份验证 URL 发送 GET 请求。
-2. **状态码 200：** 如果身份验证成功，服务器会返回状态码 200。
-3. **解析 JSON 游戏档案：** Pumpkin 解析响应中返回的 JSON 游戏档案。
+1. **GET 请求**：Pumpkin 向指定的身份验证 URL 发送 GET 请求。
+2. **状态码 200**：如果身份验证成功，服务器会返回状态码 200。
+3. **解析 JSON 游戏档案**：Pumpkin 解析响应中返回的 JSON 游戏档案。
 
 ### 游戏档案
 
+以下类型分别定义在 `pumpkin_core::net`、`pumpkin_protocol` 和 `pumpkin_util` 中。反序列化函数 `from_vec` 将属性列表包装为 `ArcSwap`。使用 `profile.properties.load()` 读取当前快照。
+
 ```rust
-struct GameProfile {
-    id: UUID,
-    name: String,
-    properties: Vec<Property>,
-    profile_actions: Option<Vec<ProfileAction>>, // 可选，仅在应用了操作时存在
+#[derive(Deserialize, Debug)]
+pub struct GameProfile {
+    pub id: Uuid,
+    pub name: String,
+    #[serde(deserialize_with = "from_vec")]
+    pub properties: ArcSwap<Vec<Property>>,
+    #[serde(rename = "profileActions")]
+    pub profile_actions: Option<Vec<ProfileAction>>,
 }
 ```
 
 #### 属性
 
 ```rust
-struct Property {
-    name: String,
-    value: String, // Base64 编码
-    signature: Option<String>, // 可选，Base64 编码
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Property {
+    pub name: Box<str>,
+    pub value: Box<str>,
+    pub signature: Option<Box<str>>,
 }
 ```
 
 #### 档案操作
 
 ```rust
-enum ProfileAction {
-    FORCED_NAME_CHANGE,
-    USING_BANNED_SKIN,
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProfileAction {
+    ForcedNameChange,
+    UsingBannedSkin,
 }
 ```

@@ -28,6 +28,7 @@ pub const metadata: pumpkin.Metadata = .{
 
 `pumpkin.config` 将插件设置保存在其数据文件夹的文件中。设置由一个结构体表示，其字段默认值就是默认配置：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -92,6 +93,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 插件首次加载时，`load` 会使用默认值写入 `plugins/data/my-zig-plugin/config.toml`：
 
@@ -105,21 +107,21 @@ text = "Welcome"
 stay = 60
 ```
 
-将 `config.toml` 中 `[title]` 下的值改成 `stay = 20`。执行 `/welcome reload` 后重新加入。20 TPS 下标题会停留一秒，淡入淡出另计。再试试 `stay = "20"`。引号使数字变成字符串，重载时会报告类型错误并保留之前的设置。测试后去掉引号。
+将 `[title]` 下的 `stay = 60` 改为 `stay = 20`。执行 `/welcome reload` 后重新加入游戏。在 20 TPS 下，标题会停留一秒，淡入淡出时间另计。再试试 `stay = "20"`。引号使数字变成字符串，重新加载时会报告类型错误并保留之前的设置。继续之前请去掉引号。
 
-本例设置了 `.add_missing = false`。首次启动仍会创建文件。重新加载时，缺少的设置只在内存中使用默认值，避免 SDK v0.3.0 自动写回失败后字符串失效。
+之后，`load` 会将文件内容读入 `config.value`。TOML 写入器将嵌套结构体写成表，将枚举值写成名称，将 `message` 等文本写成字符串，将数字列表写成数组。使用上面的 `/welcome reload` 即可应用文件更改，无需重启。
 
-之后，`load` 会将文件读取到 `config.value`。嵌套结构体会成为表，枚举按名称写入，切片会成为数组。上面的 `/welcome reload` 无需重启即可应用文件更改。
+本例设置了 `.add_missing = false`。首次启动仍会创建文件。此后，缺少的设置只在内存中使用默认值。这样可以避免 SDK v0.3.0 重新加载时的一个问题。如果写入缺少的默认值失败，`config.value` 中的字符串可能失效。
 
 文件与结构体不必完全一致：
 
-- 默认启用 `add_missing` 时，文件缺少的设置使用默认值，且 `load` 会将其添加到文件中。插件新版本增加的设置就是通过这种方式进入现有配置的。可选字段可以省略，不会被添加。
-- 结构体没有的设置会记录在日志中。它们会保留在文件里，直到保存或缺失设置重写将类型化配置序列化；序列化会省略未知字段。
-- 语法错误会连同位置一起记录；类型错误的设置会记录为转换错误。两者都会返回错误并保留先前的 `config.value`。
+- 默认启用 `add_missing = true` 时，文件缺少的设置使用默认值，且 `load` 会将其添加到文件中。插件新版本增加的设置就是通过这种方式进入现有配置的。可选字段可以省略，不会被添加。
+- 如果文件中有结构体未定义的设置，SDK 会将这些设置写入日志，暂时保留文件中的原值。下次保存配置或为补齐缺失的设置而重写文件时，SDK 只会写入结构体中定义的字段。
+- 遇到语法错误时，日志会标出出错的位置。设置的类型不匹配时，日志会报告转换错误。两种情况都会返回错误，并保留原来的 `config.value`。
 
-`config.save()` 将 `config.value` 写回文件，`config.deinit()` 释放已加载的值。`path` 以 `.json` 结尾的文件会按 JSON 而非 TOML 读写。
+`config.save()` 将 `config.value` 写回文件，`config.deinit()` 释放已加载的值。除非显式设置 `format`，否则以 `.json` 结尾的文件使用 JSON，其他文件都使用 TOML。
 
-重新加载后请再次读取 `config.value`。对于服务器运行期间会变化的数据（例如玩家的金币），请改用[玩家数据](./player-data)。
+每次玩家加入时都请重新读取 `config.value.message`，因为重新加载可能导致之前保存的切片失效。玩家上次登录时间等经常变化的值请存入[玩家数据](./player-data)。
 
 ## 选择文件行为
 
@@ -153,7 +155,7 @@ std.log.info("Read {d} bytes", .{notes.len});
 
 离开当前作用域时，`defer` 会释放 `notes`。如果只在本次回调中使用数据，可以用 `pumpkin.abi.arena()` 并去掉 `free`。如果要保留数据，请用堆分配，由持有者在使用完毕后释放。参见[句柄与内存](./memory)。
 
-`examples/config.zig`使用配置中的消息和标题欢迎玩家，并通过 `/welcome reload` 重新加载配置。
+`examples/config.zig` 使用配置中的消息和标题欢迎玩家，并通过 `/welcome reload` 重新加载配置。
 
 ## 包含数组的配置
 
@@ -170,4 +172,30 @@ const Config = struct {
 
 写入器将每个目的地序列化为 TOML 内联表。`load()` 不会验证最小页数或允许的坐标范围等应用程序规则；读取 `config.value` 后请自行检查，就像[仓库示例](./menus#带页面的仓库)检查容量那样。
 
-在定时任务中使用 [`tasks.then`](./async) 调用 `pumpkin.files.readAsync(path, limit)` 或 `writeAsync(path, bytes)`。写入会截断文件，请等待完成后再读取。
+## 异步文件读写 {#async-files}
+
+使用 `pumpkin.files` 可以在限定大小的文件读写期间将控制权交还 Pumpkin。这些函数在插件数据目录中操作。本例需要 `fs.write.data` 和 `fs.read.data` 两项权限。使用 `_ = pumpkin.tasks.after(.fromTicks(1), save, {});` 调度 `save`。
+
+```zig
+fn save(_: pumpkin.Server) void {
+    pumpkin.tasks.then(pumpkin.files.writeAsync("status.txt", "ready"), saved, {});
+}
+
+fn saved(result: pumpkin.files.Error!void, _: void) void {
+    result catch |err| {
+        std.log.err("Write failed with {t}", .{err});
+        return;
+    };
+    pumpkin.tasks.then(pumpkin.files.readAsync("status.txt", 1024), loaded, {});
+}
+
+fn loaded(result: pumpkin.files.Error![]const u8, _: void) void {
+    const bytes = result catch |err| {
+        std.log.err("Read failed with {t}", .{err});
+        return;
+    };
+    std.log.info("Read {d} bytes", .{bytes.len});
+}
+```
+
+将 `writeAsync` 交给任务时，它会复制输入数据，并创建或截断目标文件。请等写入成功后再开始读取。路径不是有效的 UTF-8 时会返回 `error.InvalidPath`，文件超过大小限制时会返回 `error.TooLarge`。读取的字节保存在[任务的临时内存池](./async)中。使用标准文件 I/O 时，请先将缓冲区中的数据写出或关闭写入器，再通过路径检查文件大小。

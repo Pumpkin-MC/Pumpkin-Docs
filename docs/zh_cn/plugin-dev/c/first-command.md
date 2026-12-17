@@ -1,90 +1,112 @@
 # 创建你的第一个命令
 
-在 Pumpkin 中使用 C 语言编写命令具有低开销、运行速度快的特点，并且采用的是 C 语言的 WIT 绑定（bindings）。
+先按照 [C 快速入门](./quick-start) 配置 Pumpkin 0.3 和 WIT 0.2 所需的环境。保留 `main.c` 中的头文件引用和 `get_meta`，用以下代码替换从 `on_load` 到文件末尾的内容。
 
----
-
-## 1. 快速示例
-
-下面是一个完整的 C 插件文件（`main.c`），它会注册一个带权限检查的 `/hello` 命令，并向玩家发送响应。
+## 注册 /hello 和 /hi
 
 ```c [main.c]
-#include <stdio.h>
-#include "pumpkin_api.h"
+enum { HELLO = 1 };
+static plugin_own_context_t load_context;
+static plugin_waitable_set_t pending;
 
-void plugin_on_load(pumpkin_context_t ctx) {
-    // 1. 注册权限节点
-    pumpkin_permission_t perm = {
-        .node = "my_c_plugin:hello",
-        .description = "Allows executing the /hello command",
-        .default_access = PERMISSION_DEFAULT_ALLOW
-    };
-    pumpkin_register_permission(ctx, &perm);
-
-    // 2. 构建并注册命令树
-    const char* names[] = {"hello", "hi"};
-    pumpkin_command_t cmd = pumpkin_command_new(names, 2, "Greets the player");
-    
-    pumpkin_register_command(ctx, cmd, "my_c_plugin:hello");
+static plugin_callback_code_t finish_load(plugin_string_t *error) {
+    pumpkin_plugin_context_context_drop_own(load_context);
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    if (error) {
+        result.is_err = true;
+        result.val.err = *error;
+    }
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
 }
 
-int32_t plugin_handle_command(uint32_t command_id, pumpkin_sender_t sender, pumpkin_server_t server) {
-    pumpkin_sender_send_message(sender, "Hello from C Plugin!");
-    return 1;
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    load_context = ctx;
+    pumpkin_plugin_context_borrow_context_t borrowed =
+        pumpkin_plugin_context_borrow_context(ctx);
+    pumpkin_plugin_context_permission_t permission = {0};
+    plugin_string_set(&permission.node, "my-c-plugin:hello");
+    plugin_string_set(&permission.description, "Allows /hello");
+    permission.default_.tag = PUMPKIN_PLUGIN_PERMISSION_PERMISSION_DEFAULT_ALLOW;
+
+    plugin_string_t error;
+    if (!pumpkin_plugin_context_method_context_register_permission(
+            borrowed, &permission, &error)) {
+        return finish_load(&error);
+    }
+
+    plugin_string_t names[2], description;
+    plugin_string_set(&names[0], "hello");
+    plugin_string_set(&names[1], "hi");
+    plugin_string_set(&description, "Greets the sender");
+    plugin_list_string_t aliases = {.ptr = names, .len = 2};
+    pumpkin_plugin_command_own_command_t cmd =
+        pumpkin_plugin_command_constructor_command(&aliases, &description);
+    pumpkin_plugin_command_method_command_execute_with_handler_id(
+        pumpkin_plugin_command_borrow_command(cmd), HELLO);
+
+    plugin_subtask_status_t status =
+        pumpkin_plugin_context_method_context_register_command(
+            borrowed, cmd, permission.node);
+    if (PLUGIN_SUBTASK_STATE(status) == PLUGIN_SUBTASK_RETURNED)
+        return finish_load(NULL);
+
+    pending = plugin_waitable_set_new();
+    plugin_waitable_join(PLUGIN_SUBTASK_HANDLE(status), pending);
+    return PLUGIN_CALLBACK_CODE_WAIT(pending);
 }
 
-pumpkin_metadata_t plugin_get_metadata() {
-    pumpkin_metadata_t meta = {
-        .name = "my_c_plugin",
-        .version = "0.1.0",
-        .description = "My first Pumpkin C plugin"
-    };
-    return meta;
+static plugin_callback_code_t on_load_callback(plugin_event_t *event) {
+    if (event->event != PLUGIN_EVENT_SUBTASK || event->code == PLUGIN_SUBTASK_STARTED)
+        return PLUGIN_CALLBACK_CODE_WAIT(pending);
+
+    plugin_subtask_drop(event->waitable);
+    plugin_waitable_set_drop(pending);
+    if (event->code == PLUGIN_SUBTASK_RETURNED)
+        return finish_load(NULL);
+
+    plugin_string_t error;
+    plugin_string_dup(&error, "Command registration cancelled");
+    return finish_load(&error);
 }
+
+static plugin_callback_code_t handle_command(
+    uint32_t id, plugin_own_command_sender_t sender,
+    plugin_own_server_instance_t server, plugin_own_consumed_args_t args
+) {
+    plugin_result_s32_command_error_t result = {0};
+    if (id == HELLO) {
+        plugin_string_t message;
+        plugin_string_set(&message, "Hello from C!");
+        pumpkin_plugin_command_method_command_sender_send_message(
+            pumpkin_plugin_command_borrow_command_sender(sender),
+            pumpkin_plugin_text_static_text_component_text(&message));
+        result.val.ok = 1;
+    }
+    pumpkin_plugin_command_command_sender_drop_own(sender);
+    pumpkin_plugin_server_server_drop_own(server);
+    pumpkin_plugin_command_consumed_args_drop_own(args);
+    exports_plugin_handle_command_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
+}
+
+REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
+    .get_metadata = get_meta,
+    .on_load = on_load,
+    .on_load_callback = on_load_callback,
+    .handle_command = handle_command,
+}))
 ```
 
----
+## 注册流程
 
-## 2. 游戏内预览
+Pumpkin 要求权限前缀与元数据中的插件名一致。更改插件名时，也要更新 `my-c-plugin:hello`。
 
-命令注册后，Minecraft 客户端会自动为其提供自动补全、语法验证和颜色高亮：
+1. `register-permission` 会返回注册结果。如果注册失败，插件会停止加载并返回服务器提供的错误消息。
+2. `execute-with-handler-id` 将两个名称绑定到同一个处理器。注册命令时，命令的所有权会转移给 Pumpkin。
+3. `register-command` 可能立即完成，也可能挂起。挂起时，SDK 会调用 `on_load_callback`。注册完成前请保留上下文。本例加载时只需等待一次注册。
+4. `handle-command` 发送文本组件，释放它持有的三个句柄，并返回成功次数 1。
 
-<img src="/assets/first_command_preview.png" alt="游戏内命令自动补全预览" width="500"/>
+按照快速入门构建并加载插件，然后运行 `/hello` 或 `/hi`。两者都应输出 `Hello from C!`。
 
----
-
-## 3. 工作原理
-
-::: details 分步解析
-
-### 步骤 1：定义权限结构体
-填充一个 `pumpkin_permission_t` 结构体，并调用 `pumpkin_register_permission`：
-```c
-pumpkin_permission_t perm = {
-    .node = "my_c_plugin:hello",
-    .description = "Allows executing the /hello command",
-    .default_access = PERMISSION_DEFAULT_ALLOW
-};
-pumpkin_register_permission(ctx, &perm);
-```
-
-### 步骤 2：构建命令树
-通过传入名称数组和描述来创建命令树：
-```c
-const char* names[] = {"hello", "hi"};
-pumpkin_command_t cmd = pumpkin_command_new(names, 2, "Greets the player");
-```
-
-### 步骤 3：注册命令并处理执行
-将命令句柄传给 `pumpkin_register_command`，并在 `plugin_handle_command` 中处理响应：
-```c
-pumpkin_register_command(ctx, cmd, "my_c_plugin:hello");
-```
-
-:::
-
----
-
-## 后续步骤
-
-- 查看 [C 快速入门指南](./quick-start)，设置编译器工具链。
+<img src="/assets/first_command_preview.png" alt="游戏内命令补全" width="500"/>

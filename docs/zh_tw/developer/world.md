@@ -1,12 +1,12 @@
 # 世界引擎與格式
 
-世界引擎主要由 [`pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) crate 管理。它負責世界儲存格式、區塊讀寫、地形生成、光照計算和方塊 tick 更新。
+[`pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-world) crate 負責管理世界儲存格式、讀寫區塊、生成地形、計算光照和更新方塊狀態。
 
 ---
 
 ## 支援的世界格式
 
-Pumpkin 旨在支援多種區域和世界格式，讓伺服器管理員能夠在原版相容性與現代高效能壓縮之間靈活選擇。
+Pumpkin 的設計目標是支援多種區域和世界格式，方便伺服器管理員根據需要選擇原版相容性或更高的壓縮效率。
 
 ### 1. Anvil 檔案格式（`.mca`）
 
@@ -45,7 +45,7 @@ Pumpkin 的原生區塊儲存格式，專為快速序列化而設計，沒有 An
 
 ### 非同步區塊管線
 
-為了保持穩定的 20 TPS tick 速率：
+為了讓伺服器保持每秒 20 個遊戲刻（20 TPS），Pumpkin 採用以下做法：
 
 - 在記憶體快取中檢查玩家請求的區塊。
 - 未快取的區塊會從磁碟載入，或透過 **Rayon** 後臺任務生成，不會使主 tick 迴圈停頓。
@@ -101,5 +101,5 @@ Pumpkin 實現了 Minecraft 的多倍頻 3D Perlin 和 Simplex 噪聲演算法�
 
 ### 2. 方塊與區塊 tick 更新
 
-- **scheduled tick**：請求延遲執行的方塊（水流、下落的沙子、紅石中繼器）。
-- **random tick**：每 tick 從每個子區塊中隨機選取方塊，用於模擬植物生長、冰融化和作物成熟。
+- **計劃刻**：延遲執行方塊更新，例如水流、沙子下落和紅石中繼器的狀態變化。
+- **隨機刻**：每個遊戲刻從各個子區塊中隨機選取方塊進行更新，模擬植物生長、冰融化和作物成熟。

@@ -1,18 +1,18 @@
 # 執行與上下文
 
-在 Pumpkin 中，指令執行將指令的**物理來源**與其**執行環境中下文**分離。此設計支援複雜的指令路由、維度切換、條件執行以及符合原版行為的 `/execute` 鏈式調用。
+Pumpkin 將指令的**實際傳送者**與**執行上下文**分開處理，支持指令路由、維度切換、條件執行和與原版一致的 `/execute` 鏈式調用。
 
 ---
 
 ## `CommandSender` 與 `CommandSource`
 
-理解 `CommandSender` 與 `CommandSource` 的區別，是開發 Pumpkin 指令的基礎：
+開發指令時，先區分 `CommandSender` 和 `CommandSource` 的職責：
 
 | 屬性 | `CommandSender` | `CommandSource` |
 | :--- | :--- | :--- |
 | **概念** | 物理來源和網絡目標 | 可變的執行階段執行環境 |
 | **可變性** | 在指令執行期間不可變 | 在 `/execute` 分支之間被克隆和修改 |
-| **關鍵欄位** | 終端通訊端、連線句柄、RCON 緩衝區 | 世界、位置座標、朝向、實體、靜默標誌 |
+| **關鍵欄位** | 終端通訊端、連線句柄 | 世界、位置座標、朝向、實體、靜默標誌 |
 | **建立方式** | 在網絡連線或終端輸入時實例化 | 透過 `sender.into_source(&server)` 構造 |
 
 ### 1. `CommandSender`（物理調用方）
@@ -22,14 +22,13 @@
 ```rust
 pub enum CommandSender {
     Console,
-    Rcon(Arc<std::sync::Mutex<Vec<String>>>),
     Player(Arc<Player>),
     CommandBlock(Arc<CommandBlockEntity>, Arc<World>),
     Dummy,
 }
 ```
 
-- **輸出目標**：決定使用 `send_message` 格式化的訊息傳送到哪裡（例如標準輸出、RCON 緩衝區、玩家封包或方塊實體 NBT）。
+- **輸出目標**：決定使用 `send_message` 格式化的訊息傳送到哪裡（例如標準輸出、玩家封包或方塊實體 NBT）。
 - **固定權限**：儲存固定的基礎權限（例如控制台具有 4 級繞過權限；指令方塊具有 2 級權限）。
 
 ### 2. `CommandSource`（執行環境）
@@ -80,16 +79,16 @@ pub struct CommandSource {
 
 ## 結果值與成功計數
 
-原版指令透過整數退出碼和返回值返回結果。
+Pumpkin 分別記錄指令是否成功以及指令返回的數值。
 
 ### 返回值回調
 
-執行器返回 `CommandExecutorResult`（`Result<i32, CommandSyntaxError>`）。返回的整數表示：
+執行器返回 `CommandExecutorResult`（`Result<i32, CommandSyntaxError>`）。分派器會將以下結果之一傳給回調。
 
-- **0**：失敗或未影響任何實體。
-- **> 0**：受影響的實體、已更改方塊或已清除物品的數量。
+- `Ok(n)` 對應 `ReturnValue::Success(n)`。`n` 的含義由指令定義。例如，`/heal` 返回治療的玩家數。`Ok(0)` 和 `Ok(-1)` 均表示執行成功。
+- `Err(error)` 對應 `ReturnValue::Failure`，其數值結果為 `0`。
 
-對於指令方塊，此值會持久化到方塊實體的 `SuccessCount` 中：
+每次執行成功時，指令方塊的 `SuccessCount` 都會加一。可以透過以下 `CommandSender` 方法直接設定該計數。
 
 ```rust
 pub fn set_success_count(&self, count: u32) {
@@ -101,7 +100,7 @@ pub fn set_success_count(&self, count: u32) {
 
 ### `/execute store`
 
-與 `/execute store (result|success) ...` 鏈式調用時，Pumpkin 會透過 `ReturnValueCallback` 攔截返回值，並將其寫入記分板、Boss 欄或實體 NBT 標籤。
+Pumpkin 0.3.0 支援在 Rust 中透過 `ReturnValueCallback` 取得指令結果。此版本尚未實現 `/execute store` 子指令。
 
 ---
 
@@ -123,4 +122,4 @@ context.source.send_feedback(
 | `silent == true` | 輸出被完全抑制。 |
 | `send_command_feedback == false` | 玩家傳送者不會收到成功反饋（仍會顯示錯誤）。 |
 | `command_block_output == false` | 指令方塊的執行輸出不會廣播給線上管理員。 |
-| `broadcast_console_to_ops == true` | 伺服器控制台和 RCON 指令會向所有線上的 2 級及以上 OP 玩家傳送一份反饋副本。 |
+| `broadcast_console_to_ops == true` | 命令調用 `send_feedback` 時，若第二個參數為 `true`，控制台的反饋可以發送給管理員。 |

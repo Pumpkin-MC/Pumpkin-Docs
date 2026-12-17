@@ -1,28 +1,27 @@
 # 移植到更新的 Minecraft 版本
 
-將 Pumpkin 升級以支援更新的 Minecraft 版本——無論是次要補丁（例如從 `1.21.4` 到 `1.21.5`）還是重大更新（例如從 `1.21` 到 `26.1`/`26.2`）——都是一個結構化、多步驟的過程。
+本指南以 Minecraft Java 版 26.4（協定號 778）為例，說明如何移植 Pumpkin 0.3。適配其他版本時，請將範例中的遊戲版本和協定號一起替換為目標版本的值。
 
-> [!IMPORTANT]
-> **必須首先移植 Extractor 模組！**
-> Pumpkin 無法獨立移植。Pumpkin 資源（`blocks.json`、`items.json`、`entities.json`、`packets.json`、`tracked_data.json`、`synced_registries.json` 等）的主要來源是我們專用的 Fabric 模組：[Pumpkin-MC/Extractor](https://github.com/Pumpkin-MC/Extractor)。在執行 `pumpkin-codegen` 或更新伺服器 crate 之前，你**必須先在目標 Minecraft 版本上移植並執行 Extractor**。
+> [!IMPORTANT] 重要
+> 先將 [Pumpkin Extractor](https://github.com/Pumpkin-MC/Extractor) 移植到目標版本的伺服器上並執行。程式碼生成器需要讀取與該版本匹配的方塊、物品、實體和網絡封包資訊。
 
 ### 移植生命週期一覽
 
 | 階段 | 職責 | 主要 Crate/工具 |
 | :--- | :--- | :--- |
-| **1. 移植 Extractor** | 提取原版方塊狀態、實體、物品、封包和註冊表 | `Pumpkin-MC/Extractor`（Fabric 模組） |
-| **2. 更新資料包** | 讀取新的資料包、標籤、配方和基岩版對映 | `assets/datapacks/<ver>`、`assets/bedrock` |
-| **3. 版本宣告** | 註冊協定版本和 ViaVersion/ViaBackwards 重對映節點 | `pumpkin-util`、`tools/pumpkin-codegen` |
+| **1. 移植 Extractor** | 提取原版方塊狀態、實體、物品、封包和註冊表 | `Pumpkin-MC/Extractor` |
+| **2. 更新資料包** | 讀取新的資料包、標籤、配方和基岩版對映 | `assets/datapack/`、`assets/bedrock` |
+| **3. 版本宣告** | 設定原生協議和資料版本 | `pumpkin-util`、`tools/pumpkin-codegen` |
 | **4. 程式碼生成** | 重新生成零成本 Rust 資料表和註冊表 | `pumpkin-codegen` -> `pumpkin-data` |
 | **5. 編譯器修復** | 更新封包佈局、編解碼器和資料元件 | `pumpkin-protocol`、`pumpkin-inventory` |
-| **6. 遊戲邏輯** | 實現新的方塊行為、物品機制和生物 AI | `crates/pumpkin/src/block`、`item`、`entity` |
+| **6. 遊戲邏輯** | 實現新的方塊行為、物品機制和生物 AI | `crates/pumpkin-core/src/block`、`item`、`entity` |
 | **7. 多版本質素保障** | 驗證向後相容性、測試套件和客戶端加入 | `cargo test`、`pumpkin-gametest` |
 
 ---
 
-## 第 1 階段：首先移植 Extractor 模組（`Pumpkin-MC/Extractor`）
+## 第 1 階段：移植 Extractor
 
-[Extractor](https://github.com/Pumpkin-MC/Extractor) 是一個基於 Kotlin 的 Fabric 模組，它會啟動真實的 Minecraft 客戶端或伺服器實例，檢查即時遊戲註冊表，並將資料提取為 Pumpkin 所需的確切 JSON 格式。
+[Extractor](./extractor) 使用 Mixin 啟動原版伺服器，並執行 Kotlin 提取器讀取註冊表。該版本使用 JDK 25。
 
 ### 1. 克隆或更新 Extractor 倉庫
 ```bash
@@ -31,50 +30,45 @@ cd Extractor
 ```
 
 ### 2. 更新 `gradle.properties`
-升級依賴版本，使其與目標 Minecraft 版本、Yarn 對映和 Fabric 生態相匹配：
+設定目標版本並檢查 Mixin 依賴是否支援該版本。
 
 ```properties
-minecraft_version=26.2
-yarn_mappings=26.2+build.1:v2
-loader_version=0.16.10
-fabric_version=0.115.0+26.2
+minecraft_version=26.4
+mixin_version=0.17.5+mixin.0.8.7
 ```
 
 ### 3. 解決 Extractor 編譯錯誤
-Minecraft 和 Fabric 的內部 API 經常隨版本變化。檢查並修復 `src/main/kotlin/de/snowii/extractor/extractors/` 中所有失效的提取器：
+檢查 `src/main/kotlin/de/snowii/extractor/extractors/` 下各提取器使用的原版 API 是否有變動。
 - **`Blocks.kt`**：提取方塊狀態、硬度、爆炸抗性、亮度和碰撞箱偏移。
 - **`Items.kt`**：提取物品 ID、最大堆棧數量和預設元件。
 - **`Entities.kt`**：提取實體 ID、尺寸（寬度、高度）和眼部高度。
 - **`Packets.kt`**：提取握手、狀態、登入、設定和遊戲狀態下的封包 ID。
-- **`SyncedRegistries.kt`**：提取同步到客戶端的動態註冊表。
-- **`TrackedData.kt`**：提取實體追蹤資料索引和序列化器。
-- **`MultiNoise.kt` 與 `Biome.kt`**：提取世界生成生物群系樹和噪聲參數。
+- `non_registry/GameVersion.kt` 記錄協議號和資料包格式。
+- **`non_registry/TrackedData.kt`**：提取實體追蹤資料索引和序列化器。
+- `MultiNoise.kt` 提取生物群系搜尋樹。
 
 ### 4. 執行 Extractor
-執行伺服器執行器（如需轉儲翻譯/界面，則執行客戶端執行器）：
+在 Extractor 倉庫中執行 Gradle 任務。
 
 ```bash
-./gradlew runServer
+./gradlew extract
 ```
 
 提取完成後，所有轉儲的 JSON 檔案都將位於 `run/pumpkin_extractor_output/`。
 
 ### 5. 替換 Pumpkin 中的舊資原始檔
-從 `run/pumpkin_extractor_output/` 複製新生成的 JSON 檔案，用它們**替換 Pumpkin 中的舊資原始檔**：
-- 替換 `Pumpkin/assets/` 中的核心遊戲資源（`blocks.json`、`items.json`、`entities.json`、`packets.json`、`properties.json`、`synced_registries.json`、`tracked_data.json`、`en_us.json` 等）。
-- 替換 `Pumpkin/crates/pumpkin-world/assets/` 中的世界生成測試檔案。
+檢查日誌，確認各個提取器均成功執行。將 `run/pumpkin_extractor_output/` 中對應的輸出複製到 `Pumpkin/assets/`，包括 `game_version.json`、`blocks.json`、`items.json`、`entities.json`、`packets.json` 和 `tracked_data.json`。將 `en_us.json` 儲存為 `en_us_java.json`，用 `tests/` 子目錄中的對應檔案更新 `assets/tests/` 下的世界生成測試資料。
 
 ---
 
 ## 第 2 階段：更新資源與資料包
 
-原始提取器資源就位後，更新 Pumpkin 中按版本劃分的資料包和補充檔案：
+### 1. 更新原版資料包
 
-### 1. 新增按版本劃分的資料包
-從新的 Minecraft 伺服器 JAR 中提取內建原版資料包，並將其放在 `assets/datapacks/<version>/` 下：
+修改 `crates/pumpkin-data/build.rs` 中的 `MC_VERSION`。構建指令碼會複用已有的 `assets/datapack/data/minecraft/`。切換版本時，請先移走舊版資料包，然後執行 `cargo check -p pumpkin-data` 下載並提取目標伺服器 JAR。也可以設定 `PUMPKIN_MINECRAFT_SERVER_JAR` 使用本地檔案。
 
 ```
-assets/datapacks/<version>/
+assets/datapack/
 └── data/
     ├── minecraft/
     │   ├── advancement/
@@ -91,80 +85,48 @@ assets/datapacks/<version>/
         └── tags/（通用/常見標籤）
 ```
 
-### 2. 更新按版本劃分的資源
-更新或生成相應版本的元資料檔案：
-- `assets/registry/<version>_synced_registries.json`：在 `Configuration` 網絡狀態期間流式傳輸到客戶端的動態註冊表。
-- `assets/tags/<version>_tags.json`：標籤集合。
-- `assets/tracked_data/<version>_tracked_data.json`：實體元資料索引。
+### 2. 檢查輸入資料
+
+核對 `assets/game_version.json` 中的資料版本和協議號。註冊表和標籤生成器讀取原版資料包以及從 `assets/conventional_tags/data/c/` 複製的額外標籤。實體元資料索引來自 `assets/tracked_data.json`。
 
 ### 3. 更新基岩版對映
 如果同時移植基岩版支援，請使用 [GeyserMC](https://github.com/GeyserMC/Geyser) 和基岩版專用伺服器（BDS）的最新對映更新 `assets/bedrock/` 中的檔案。
 
 ### 4. 反編譯原始碼以進行逆向工程（可選但推薦）
-對於複雜的更改——例如世界生成噪聲路由器公式和自訂方塊碰撞形狀——請將匹配的原版 JAR 反編譯到 `minecraft-sources-<version>/`（使用 Vineflower 或 Fabric Loom 以及官方 Mojang 對映）以供參考。
+如果世界生成或碰撞形狀發生複雜變化，可使用 Vineflower 等反編譯工具檢查對應版本的原版 JAR。
 
 ---
 
-## 第 3 階段：註冊版本常量與 ViaVersion 對映
+## 第 3 階段：設定原生 Java 版本
 
-Pumpkin 透過 **ViaBackwards**/**ViaRewind** 對映表驅動的自動協定重對映來支援多版本客戶端。
+### 1. 更新 `pumpkin-util`
 
-### 1. 在 `pumpkin-util` 中宣告版本
-開啟 `crates/pumpkin-util/src/version.rs`，將新版本新增到 [`JavaMinecraftVersion`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-util/src/version.rs)：
+在 `crates/pumpkin-util/src/version.rs` 中的 `JavaMinecraftVersion` 新增目標版本。同步更新 `protocol_version`、`from_protocol` 和 `Display` 實現，然後在該檔案中使用以下單元測試驗證。
 
 ```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum JavaMinecraftVersion {
-    // ... 現有版本 ...
-    V_1_21_4,
-    V_1_21_11,
-    V_26_2, // 新的目標版本
-}
-
-impl JavaMinecraftVersion {
-    pub const fn protocol_version(&self) -> i32 {
-        match self {
-            // ...
-            Self::V_26_2 => 770, // 協定版本號
-        }
-    }
-
-    pub const fn version_name(&self) -> &'static str {
-        match self {
-            // ...
-            Self::V_26_2 => "26.2",
-        }
-    }
+#[test]
+fn java_26_4_protocol() {
+    let version = JavaMinecraftVersion::V_26_4;
+    assert_eq!(version.protocol_version(), 778);
+    assert_eq!(JavaMinecraftVersion::from_protocol(778), version);
+    assert_eq!(version.to_string(), "26.4");
 }
 ```
 
 ### 2. 在 `pumpkin-codegen` 中宣告版本
-開啟 `tools/pumpkin-codegen/src/version.rs`，將相同的列舉變體新增到程式碼生成 AST 中。
-
-### 3. 新增 ViaVersion/ViaBackwards 對映
-要讓舊版本客戶端能夠連線到更新後的伺服器（例如 `1.21.4` 客戶端連線到 `26.2` 伺服器）：
-1. 從 [ViaBackwards 倉庫](https://github.com/ViaVersion/ViaBackwards)獲取 NBT 對映檔案：
-   `mappings-<new_version>to<previous_version>.nbt`
-2. 將其儲存到：
-   `assets/viabackwards/data/mappings-<new_version>to<previous_version>.nbt`
-3. 在 `tools/pumpkin-codegen/src/remap/mod.rs` 中，將新節點連結到 `remap_nodes!` 巨集：
+在 `tools/pumpkin-codegen/src/version.rs` 中新增相同的列舉成員，更新 `to_field_ident` 和 `ToTokens`，並在 `tools/pumpkin-codegen/src/packet.rs` 中設定原生版本。
 
 ```rust
-let node_26_2 = $crate::remap::MappingNode {
-    version: $crate::version::JavaMinecraftVersion::V_26_2,
-    value: "../../assets/viabackwards/data/mappings-26.2to26.1.nbt",
-    child: Some(&node_26_1),
-};
-$remapper.process(&node_26_2)
+const LATEST_VERSION: JavaMinecraftVersion = JavaMinecraftVersion::V_26_4;
 ```
 
-4. 檢查 `tools/pumpkin-codegen/src/remap/`，確保特定的重對映構建器（`block_state.rs`、`item_id.rs`、`entity_id.rs`、`sound_id.rs`、`argument_type.rs`）能夠正確處理 ViaVersion 引入的任何新重對映結構。
+同步更新 `packet.rs`、`registry.rs`、`tag.rs` 和 `tracked_data.rs` 中的版本條目。封包生成器讀取 `assets/packets.json`，並將 `CURRENT_MC_VERSION` 和 `LOWEST_SUPPORTED_MC_VERSION` 都設為原生版本。
 
 ---
 
 ## 第 4 階段：執行程式碼生成（`pumpkin-codegen`）
 
-所有提取器資源、資料包和對映節點就位後，從工作區根目錄執行程式碼生成工具：
+更新資源與版本聲明後，在 Pumpkin 工作區根目錄執行生成器。
 
 ```bash
 cargo run -p pumpkin-codegen
@@ -178,7 +140,7 @@ cargo run -p pumpkin-codegen
 - **`packet.rs`**：跨協定狀態的服務端接收和客戶端接收封包 ID 常量。
 - **`recipes.rs`**：從新資料包解析出的所有合成、燒煉和切石配方。
 - **`tag.rs`**：標籤查詢（`#minecraft:mineable/axe`、`#c:iron_ingots`）。
-- **`remap/*.rs`**：狀態重對映查詢表（`block_state_remap.rs`、`item_id_remap.rs`、`entity_id_remap.rs`、`sound_id_remap.rs`）。
+- `game_version.rs` 包含遊戲、世界、協議和資源包等版本資訊。
 
 ---
 
@@ -194,19 +156,19 @@ cargo check --workspace
 
 #### 1. 封包 ID 與佈局變更（`pumpkin-protocol`）
 Mojang 經常新增、移動或修改封包 ID 和載荷：
-- 更新 `pumpkin-protocol/src/java/client/` 和 `pumpkin-protocol/src/java/server/`。
-- 檢查 `LoginSuccess`、`PlayLogin`、`Respawn` 和 `PlayerSpawnData` 等封包是否新增了欄位（例如新的遊戲模式標誌、維度屬性或傳送 ID）。
-- 對於基岩版，檢查 `pumpkin-protocol/src/bedrock/` 中的 `StartGame`、`NetworkItem` 和容器事務封包。
+- 更新 `crates/pumpkin-protocol/src/java/client/` 和 `crates/pumpkin-protocol/src/java/server/`。
+- 檢查 `CLoginSuccess`、`CLogin`、`CRespawn` 和 `PlayerSpawnData` 等封包是否新增了欄位（例如新的遊戲模式標誌、維度屬性或傳送 ID）。
+- 對於基岩版，檢查 `crates/pumpkin-protocol/src/bedrock/` 中的 `CStartGame`、`NetworkItemStack` 和容器事務封包。
 
 #### 2. 資料元件變更
 如果物品從舊的 NBT 結構切換到新的資料元件（或者元件被重新命名/重構）：
-- 更新 `crates/pumpkin-data/src/data_component.rs`。
+- 更新 `tools/pumpkin-codegen/src/data_component.rs` 和 `crates/pumpkin-data/src/data_component_impl/` 下的實現。
 - 更新 `pumpkin-inventory` 中的序列化和反序列化。
 
 #### 3. 註冊表同步
 在 `Configuration` 階段，伺服器會向 Java 版客戶端傳送動態註冊表內容。如果原版 Minecraft 添加了新的註冊表（例如鍛造模板材料、旗幟圖案、樂器聲音）：
 - 驗證 `crates/pumpkin-data/src/generated/registry.rs`。
-- 確保 `pumpkin/src/net/java/config.rs` 將所有必需的註冊表編解碼器流式傳輸到客戶端。
+- 確保 `crates/pumpkin-core/src/net/java/login/known_packs.rs` 將所有必需的註冊表編解碼器流式傳輸到客戶端。
 
 ---
 
@@ -215,42 +177,42 @@ Mojang 經常新增、移動或修改封包 ID 和載荷：
 伺服器能夠編譯後，必須實現所有新增的遊戲內容。
 
 ### 1. 新方塊
-1. 在 `pumpkin-data::Block` 中找到新的方塊識別符號。
-2. 在 `crates/pumpkin/src/block/blocks/<block_name>.rs` 下建立實現 [`BlockBehaviour`](/zh_hk/developer/blocks/adding-blocks) 的行為模組：
+1. 在 `pumpkin_data::Block` 中找到新的方塊識別符號。
+2. 在 `crates/pumpkin-core/src/block/blocks/<block_name>.rs` 下建立實現 [`BlockBehaviour`](/zh_hk/developer/blocks/adding-blocks) 的行為模組：
    ```rust
-   pub struct NewBlockBehaviour;
+   use crate::block::{BlockBehaviour, NormalUseArgs, registry::BlockActionResult};
+   use pumpkin_macros::pumpkin_block;
 
-   impl BlockBehaviour for NewBlockBehaviour {
-       fn on_use(&self, block: &Block, player: &Arc<Player>, location: BlockPos, world: &Arc<World>) {
-           // 互動邏輯
+   #[pumpkin_block("minecraft:tinted_glass")]
+   pub struct TintedGlassBlock;
+
+   impl BlockBehaviour for TintedGlassBlock {
+       fn normal_use(&self, _args: NormalUseArgs<'_>) -> BlockActionResult {
+           BlockActionResult::Pass
        }
    }
    ```
-3. 在 `crates/pumpkin/src/block/mod.rs` 的方塊註冊表中註冊該行為。
+3. 本例演示已有方塊的預設互動。新增新方塊時，請替換識別符號和型別，在 `block/blocks/mod.rs` 中宣告模組，然後在 `crates/pumpkin-core/src/block/registry.rs` 中註冊。
 
 ### 2. 新物品
-1. 在 `pumpkin-data::Item` 中找到新的物品識別符號。
-2. 如果物品具有獨特的右鍵點選或使用行為（例如武器、彈射物、樂器），請在 `crates/pumpkin/src/item/items/<item_name>.rs` 中建立實現 [`ItemBehaviour`](/zh_hk/developer/items/adding-items) 的物品行為。
-3. 如果物品會放置實體（例如刷怪蛋、船、礦車），請在 `pumpkin/src/item/items/spawn_egg.rs` 中設定實體生成邏輯。
-4. 在 `crates/pumpkin/src/item/mod.rs` 中註冊該行為。
+1. 在 `pumpkin_data::item::Item` 中找到新的物品識別符號。
+2. 如果物品具有獨特的右鍵點選或使用行為（例如武器、彈射物、樂器），請在 `crates/pumpkin-core/src/item/items/<item_name>.rs` 中建立實現 [`ItemBehaviour`](/zh_hk/developer/items/adding-items) 的物品行為。
+3. 對於刷怪蛋，請檢查生成的對映以及 `crates/pumpkin-core/src/item/items/spawn_egg.rs`。
+4. 在 `crates/pumpkin-core/src/item/items/mod.rs` 中註冊該行為。
 
 ### 3. 新實體
-1. 檢查 `pumpkin-data::entity_type::EntityType` 中是否有新的實體 ID。
-2. 在 `crates/pumpkin/src/entity/mob/` 或 `living/` 中建立擴充 [`LivingEntity`](/zh_hk/developer/entities/) 的實體結構。
-3. 實現 `TrackedData` 欄位，使其符合原版客戶端的預期（例如姿勢、動畫、發光狀態）。
+1. 檢查 `pumpkin_data::entity::EntityType` 中是否有新的實體 ID。
+2. 在 `crates/pumpkin-core/src/entity/mob/` 中實現生物，複用 [`LivingEntity`](/zh_hk/developer/entities/) 的行為。
+3. 對照生成的追蹤資料，檢查 `crates/pumpkin-core/src/entity/synched_entity_data.rs`。
 4. 使用[生物 AI 與目標系統](/zh_hk/developer/entities/ai-and-mobs)分配 AI 目標和導航任務。
-5. 在 `crates/pumpkin/src/entity/spawning.rs` 中新增生成封包構造。
+5. 在 `crates/pumpkin-core/src/entity/type.rs` 的 `from_type` 中新增新實體。
 
 ---
 
-## 第 7 階段：多版本與 ViaVersion 驗證
+## 第 7 階段：驗證客戶端相容性
 
-確保舊版客戶端仍可無縫連線：
-
-1. **驗證生成的重對映表**：
-   檢查 `crates/pumpkin-data/src/generated/block_state_remap.rs` 和 `item_id_remap.rs`。確保新增方塊狀態能夠在舊版客戶端上妥善回退到相容的等效狀態（例如將新的木材變種對映為橡木或雲杉木）。
-2. **封包轉換**：
-   驗證 `pumpkin-protocol` 中的封包寫入器在為連線序列化資料時會應用 `remap` 函數，前提是該連線協商得到的 `protocol_version` 低於伺服器的原生版本。
+1. 對照原生協議檢查生成的 `packet.rs` 和 `game_version.rs`。原版 Java 26.4 客戶端應能使用協議號 778 連線。
+2. 對於其他 Java 版本，請檢查 `crates/pumpkin-core/src/net/java/versions.rs`。協議轉換插件需要註冊額外版本並轉換封包。先驗證登入時的註冊表和標籤同步，再檢查遊戲中的方塊狀態、物品和實體。
 
 ---
 
@@ -281,7 +243,7 @@ Mojang 經常新增、移動或修改封包 ID 和載荷：
   - 使用並裝備新物品；測試攻擊速度、耐久度和動畫。
   - 生成新實體並與其戰鬥；測試動畫、受傷音效和掉落物。
 - [ ] **舊版客戶端遊戲內測試**：
-  - 使用受支援的舊版客戶端（例如 1.21.x）連線。
+  - 如果使用協議轉換插件，請用插件支援的舊版客戶端連線。
   - 驗證方塊、物品和實體的轉換不會導致客戶端崩潰或不同步。
 - [ ] **基岩版客戶端遊戲內測試**：
   - 驗證基岩版客戶端能夠完成身份驗證、加入遊戲、載入世界區塊並檢視自訂物品。

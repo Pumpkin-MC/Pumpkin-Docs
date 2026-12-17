@@ -1,12 +1,12 @@
 # Java 版网络概述
 
-Java 版网络栈负责处理通过 TCP 连接的标准 Minecraft PC 客户端。线路级结构和序列化逻辑位于 `pumpkin-protocol::java`，而连接管理和游戏数据包处理函数位于 `pumpkin::net::java`。
+Java 版客户端通过 TCP 连接服务器。`pumpkin_protocol::java` 定义网络数据结构和序列化逻辑，`pumpkin_core::net::java` 负责管理连接和处理游戏数据包。
 
 ---
 
 ## 五种协议状态
 
-Minecraft Java 协议作为一个显式有限状态机运行。每个连接都从 `Handshake` 状态开始，并根据客户端请求和服务器响应进行状态转换：
+Minecraft Java 版协议使用有限状态机管理连接。每个连接都从 `Handshake` 状态开始，再根据客户端请求和服务器响应切换状态。
 
 | 状态 | 转换触发条件 | 用途与下一状态 |
 | :--- | :--- | :--- |
@@ -25,13 +25,13 @@ Minecraft Java 协议作为一个显式有限状态机运行。每个连接都�
 
 ---
 
-## 连接表示：`JavaClient` 与 `Player`
+## 连接表示：`PendingConnection` 与 `Player`
 
 为尽量减少内存使用并避免不必要的分配，Pumpkin 将游玩前的连接与活跃玩家明确分开：
 
-### `JavaClient`
+### `PendingConnection`
 - **范围**：存在于 `Handshake`、`Status`、`Login` 和 `Config` 状态。
-- **位置**：`crates/pumpkin/src/net/java/mod.rs`。
+- **位置**：`crates/pumpkin-core/src/net/java/pending.rs`。
 - **特征**：
   - 包含连接元数据：客户端协议版本、远程地址、加密/压缩状态。
   - 没有世界坐标、物理效果、物品栏或生物实体。
@@ -39,17 +39,17 @@ Minecraft Java 协议作为一个显式有限状态机运行。每个连接都�
 
 ### `Player`
 - **范围**：仅存在于 `Play` 状态。
-- **位置**：`crates/pumpkin/src/entity/player/`。
+- **位置**：`crates/pumpkin-core/src/entity/player.rs`。
 - **特征**：
   - 实现 `EntityBase`，表示 `World` 和 `Level` 中的生物实体。
   - 保存物品栏界面、生命值、饥饿值、速度和区块视野订阅队列。
-  - 包含用于网络传输的 `Arc<JavaClient>` 引用。
+  - 包含用于网络传输的 `Arc<ClientPlatform>` (`ClientPlatform::Java`) 引用。
 
 ---
 
 ## 多版本支持（`JavaMinecraftVersion`）
 
-Pumpkin 支持多个 Minecraft 客户端版本。协议差异通过 `pumpkin_util::version::JavaMinecraftVersion` 统一处理：
+Java 游玩阶段按 `CURRENT_MC_VERSION` 分发数据包。插件可用 `context.register-java-versions` 注册其他版本并转换数据包。编解码器通过 `pumpkin_util::version::JavaMinecraftVersion` 指定读写所使用的协议版本。
 
 - 数据包 ID 可能因 Minecraft 版本而异。`#[java_packet(ID)]` 宏会与 `pumpkin-data` 协作，解析目标版本对应的正确 ID。
 - 读取或写入数据包时，方法会接受 `&JavaMinecraftVersion` 引用，以便有条件地包含或省略在特定 Minecraft 更新中发生变化的字段。
@@ -67,8 +67,8 @@ if *version <= JavaMinecraftVersion::V_1_7_6 {
 
 传入的 Java 数据包会经过一套结构化处理流程：
 
-1. **长度分帧**：`tokio_util::codec` 解码 VarInt 帧长度。
+1. **帧解析** 使用 `TCPNetworkDecoder` 读取 VarInt 帧长度。
 2. **解压与解密**：如果已启用，原始缓冲区会通过 AES/CFB8 解密，并通过 ZLib 解压。
-3. **插件事件拦截**：向插件管理器分发 `PacketReceivedEvent`。插件可以在服务器处理前检查或取消数据包。
-4. **ID 分发**：在 `crates/pumpkin/src/net/java/mod.rs`（或相应的状态模块）中，将数据包 ID 与特定版本的常量进行匹配。
+3. **事件拦截** 在游玩阶段调用已注册的 `PacketReceivedEvent` 处理器。`fire_blocking` 返回包含修改或取消标记的事件。
+4. **ID 分发**：在 `crates/pumpkin-core/src/net/java/mod.rs`（或相应的状态模块）中，将数据包 ID 与特定版本的常量进行匹配。
 5. **处理**：反序列化数据包结构体，并由特定状态的处理函数进行处理。

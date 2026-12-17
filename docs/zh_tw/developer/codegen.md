@@ -1,29 +1,29 @@
 # 程式碼生成（`pumpkin-codegen`）
 
-Minecraft 是一款龐大的遊戲，包含數千種方塊狀態、物品、封包 ID、聲音事件、配方和生物群系引數。這些註冊表在 Minecraft 更新時經常發生變化。
+Minecraft 的註冊表包含數千種方塊狀態、物品、封包 ID、聲音事件、配方和生物群系引數。每次遊戲更新都可能改變這些資料。
 
-為了在無需手動維護數萬個易錯常量的情況下保持 100% 的保真度，Pumpkin 使用了自動程式碼生成工具：[`tools/pumpkin-codegen`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/tools/pumpkin-codegen)。
+Pumpkin 用 [`tools/pumpkin-codegen`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/tools/pumpkin-codegen) 自動生成程式碼，既能與原版資料保持一致，又能避免手動維護數萬個常數時出錯。
 
 ---
 
 ## 用途與工作流
 
-`pumpkin-codegen` 解析官方 Minecraft 伺服器資料生成器報告、資原始檔和版本規範，並將零成本、強型別的 Rust 檔案直接輸出到 [`crates/pumpkin-data`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data)。
+在 Pumpkin 0.3 中，`pumpkin-codegen` 讀取提取器生成的 JSON 和原版資料包，將 Rust 資料表寫入 `crates/pumpkin-data/src/generated/`，並為 `pumpkin:plugin@0.2.0` 生成部分介面。
 
-該管線分為三個不同的階段：
-1. **讀取**：從 `assets/` 和 `assets/datapacks/` 讀取原始 JSON 資源和原版伺服器報告。
-2. **轉換**：規範化狀態、計算位集、處理 ViaVersion 重對映並最佳化查詢表。
-3. **輸出**：將編譯後的 Rust 常量和結構輸出到 [`crates/pumpkin-data/src/generated`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data/src/generated)。
+程式碼生成分為三個階段：
+1. 從 `assets/` 讀取 JSON 資源，從 `assets/datapack/` 讀取原版資料包。
+2. 規範化方塊狀態，計算位集並生成查詢表。
+3. **輸出**：將編譯後的 Rust 常量和結構輸出到 [`crates/pumpkin-data/src/generated`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-data/src/generated)。
 
 ---
 
 ## 生成的資料集
 
-`pumpkin-codegen` 在 `pumpkin-data` 中生成以下元件：
+生成的檔案包含以下資料集。
 
 | 類別 | 說明 | 生成的原始檔 |
 | :--- | :--- | :--- |
-| **封包** | 所支援的 Minecraft 版本中，所有協定狀態的服務端接收和用戶端接收封包 ID。 | `packet.rs` |
+| **封包** | Java 版 26.4 原生協議的伺服器和用戶端接收的封包 ID。 | `packet.rs` |
 | **方塊** | 方塊定義、預設狀態、狀態屬性（朝向、充能、含水等）和方塊碰撞箱。 | `block.rs` |
 | **物品** | 物品定義、堆疊數量、耐久度、資料元件、食物屬性和裝備欄位。 | `item.rs` |
 | **註冊表** | 生物群系、維度、聊天型別、傷害型別、鍛造模板材料和旗幟圖案的動態註冊表。 | `registry.rs` |
@@ -32,8 +32,8 @@ Minecraft 是一款龐大的遊戲，包含數千種方塊狀態、物品、封�
 | **配方與合成** | 有序、無序、熔煉、高爐、煙燻和切石配方。 | `recipes.rs` |
 | **標籤** | 方塊標籤、物品標籤、流體標籤和實體型別標籤（例如 `#minecraft:mineable/pickaxe`）。 | `tag.rs` |
 | **附魔與藥水** | 附魔定義、藥水效果和釀造臺配方。 | `enchantments.rs`、`potion.rs` |
-| **翻譯** | 用於聊天訊息和物品名稱的官方本地化鍵。 | `translations.rs` |
-| **插件 WIT** | 定義插件介面的 WebAssembly 元件模型 WIT 檔案。 | `wit/` |
+| **翻譯** | 用於聊天訊息和物品名稱的官方本地化鍵。 | `translation.rs` |
+| **插件 WIT** | 封包、實體和其他註冊表的生成介面。 | `crates/pumpkin-plugin-wit/v0.2/` |
 
 ---
 
@@ -49,11 +49,18 @@ cd Pumpkin
 cargo run -p pumpkin-codegen
 ```
 
+若只需重新生成封包和註冊表，請傳入不帶副檔名的檔名。`wit` 引數優先於 Rust 檔案篩選條件，因此需要單獨執行 WIT 生成器。
+
+```bash
+cargo run -p pumpkin-codegen -- packet registry
+cargo run -p pumpkin-codegen -- wit
+```
+
 ### 何時應執行程式碼生成？
 
 - **升級到新的 Minecraft 版本**：將 Pumpkin 移植到新的 Minecraft 次要或主要版本時。
-- **新增協定對映**：新增對較舊或較新用戶端協定版本的支援時。
-- **更新 WIT 定義**：向 WebAssembly 插件 API 新增新函式或型別時。
+- **協議更新**。更改 `assets/packets.json` 後需要重新生成封包 ID。
+- 修改 `tools/pumpkin-codegen/src/wit/v0_2/` 下的 WIT 產生邏輯後，請重新執行產生器。它會將 `pumpkin:plugin@0.2.0` 的介面寫入 `crates/pumpkin-plugin-wit/v0.2/`。
 
 ---
 
@@ -61,6 +68,6 @@ cargo run -p pumpkin-codegen
 
 `pumpkin-codegen` 從以下幾個主要來源讀取資料：
 
-1. **Minecraft 資料生成器報告**：透過執行 `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports` 生成。
-2. **Minecraft 用戶端資源**：從用戶端 `.jar` 檔案中提取，用於翻譯鍵、模型形狀和聲音對映。
-3. **Minecraft 協定 Wiki**：與協定規範交叉核對封包 ID。
+1. [提取器](./extractor) 提供 `blocks.json`、`items.json`、`packets.json` 等執行時資料。
+2. 如果缺少原版資料包，`crates/pumpkin-data/build.rs` 會將其提取到 `assets/datapack/`。可設定 `PUMPKIN_MINECRAFT_SERVER_JAR` 指向本地 Minecraft 26.4 伺服器 JAR。
+3. `assets/conventional_tags/data/c/` 提供 `c` 名稱空間中的額外標籤。
