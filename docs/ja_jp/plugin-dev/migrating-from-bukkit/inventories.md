@@ -50,6 +50,12 @@ public class MenuGUI implements Listener {
 
 ### 2. Pumpkin Implementation (Rust)
 
+この例には Pumpkin `0.3.0+26.4-26.70` が必要です。`Cargo.toml` で、Rust セットアップガイドの `pumpkin-plugin-api` の依存関係を次の行に置き換えてください。
+
+```toml [Cargo.toml]
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+```
+
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
     ItemStack, Player, Screen, Server,
@@ -89,7 +95,7 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 }
 ```
 
-`InventoryClickEvent` doesn't include the inventory title, so the handler recognizes the menu by its window type. Register it as a blocking handler in `on_load`, because only blocking handlers can cancel the click:
+`window_type` は画面の種類を表します。`InventoryClickEvent` にはインベントリのタイトルやコンテナ ID がありません。この例は、他のプラグインが開いたメニューを含むすべての `Generic9x1` ウィンドウでクリックをキャンセルし、スロット 4 のクリックでメッセージを送信します。実際のプラグインでは、クリックのキャンセルやメッセージの送信前に、プレイヤーが開いているメニューが自分のプラグインのものか確認してください。クリックをキャンセルできるように、`on_load` でブロッキングハンドラーとして登録します。
 
 ```rust
 context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);

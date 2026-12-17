@@ -50,6 +50,12 @@ public class MenuGUI implements Listener {
 
 ### 2. Pumpkin-implementatie (Rust)
 
+Dit voorbeeld vereist Pumpkin `0.3.0+26.4-26.70`. Vervang in `Cargo.toml` de afhankelijkheid `pumpkin-plugin-api` uit de Rust-installatiehandleiding door de volgende regel.
+
+```toml [Cargo.toml]
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+```
+
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
     ItemStack, Player, Screen, Server,
@@ -89,7 +95,7 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 }
 ```
 
-`InventoryClickEvent` bevat geen inventaristitel, dus de handler herkent het menu aan het venstertype. Registreer hem in `on_load` als blokkerende handler, want alleen blokkerende handlers kunnen de klik annuleren:
+`window_type` geeft het venstertype aan. `InventoryClickEvent` bevat geen inventaristitel of container-ID. Dit voorbeeld annuleert klikken in elk `Generic9x1`-venster, ook in menu's van andere plugins, en stuurt bij een klik op slot 4 een bericht. Controleer in productie of het huidige menu van de speler bij je plugin hoort voordat je een klik annuleert of het bericht verstuurt. Registreer de handler in `on_load` als blokkerend om klikken te kunnen annuleren.
 
 ```rust
 context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);

@@ -50,6 +50,12 @@ public class MenuGUI implements Listener {
 
 ### 2. Pumpkin 实现（Rust）
 
+此示例需要 Pumpkin `0.3.0+26.4-26.70`。请在 `Cargo.toml` 中将 Rust 项目创建指南里的 `pumpkin-plugin-api` 依赖替换为以下内容。
+
+```toml [Cargo.toml]
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+```
+
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
     ItemStack, Player, Screen, Server,
@@ -89,7 +95,7 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 }
 ```
 
-`InventoryClickEvent` 不包含物品栏标题，因此处理器通过窗口类型识别菜单。只有阻塞式处理器才能取消点击，所以请在 `on_load` 中将其注册为阻塞式处理器：
+`window_type` 表示窗口类型。`InventoryClickEvent` 不提供物品栏标题或容器 ID。此示例会取消所有 `Generic9x1` 窗口中的点击，包括其他插件打开的菜单，并在点击槽位 4 时发送消息。实际使用时，请先确认玩家当前打开的菜单属于你的插件，再取消点击或发送消息。请在 `on_load` 中将处理器注册为阻塞式处理器，使其可以取消点击。
 
 ```rust
 context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);

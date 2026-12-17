@@ -50,6 +50,12 @@ public class MenuGUI implements Listener {
 
 ### 2. Pumpkin Uygulaması (Rust)
 
+Bu örnek Pumpkin `0.3.0+26.4-26.70` gerektirir. `Cargo.toml` dosyasında Rust kurulum kılavuzundaki `pumpkin-plugin-api` bağımlılığını aşağıdaki satırla değiştirin.
+
+```toml [Cargo.toml]
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+```
+
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
     ItemStack, Player, Screen, Server,
@@ -89,7 +95,7 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 }
 ```
 
-`InventoryClickEvent` envanter başlığını içermez; bu nedenle işleyici menüyü pencere türünden tanır. Tıklamayı yalnızca engelleyici (blocking) işleyiciler iptal edebildiği için işleyiciyi `on_load` içinde engelleyici olarak kaydedin:
+`window_type` pencere türünü belirtir. `InventoryClickEvent`, envanter başlığını veya kapsayıcı kimliğini içermez. Bu örnek, diğer eklentilerin açtığı menüler dahil tüm `Generic9x1` pencerelerindeki tıklamaları iptal eder ve 4 numaralı yuvaya tıklandığında mesaj gönderir. Gerçek kullanımda tıklamayı iptal etmeden veya mesaj göndermeden önce oyuncunun açık menüsünün eklentinize ait olduğunu doğrulayın. Tıklamaları iptal edebilmesi için işleyiciyi `on_load` içinde engelleyici olarak kaydedin.
 
 ```rust
 context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);
