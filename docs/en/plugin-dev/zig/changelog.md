@@ -4,7 +4,7 @@ Changes to the Zig bindings and helpers, grouped by `pumpkin-api-zig` version. T
 
 ## 0.3.0
 
-Use a Zig SDK revision built for `pumpkin:plugin@0.2.0` and a server with WASI Preview 3. The old Zig package tag `v0.2.0` targets the v0.1 API. [Migrating from v0.1](./migration) explains how to check your build.
+Zig SDK [`v0.3.0`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) targets `pumpkin:plugin@0.2.0` and WASI Preview 3. Follow the [quick start](./quick-start) to install it.
 
 WIT [`6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) · Zig 0.17.1 · WASI 0.3.0
 

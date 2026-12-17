@@ -2,7 +2,7 @@
 
 Pumpkin implements a cryptographic signing and license verification system for WebAssembly plugins. This ensures plugin integrity, authenticates author identity, and protects verified or marketplace plugins against unauthorized tampering.
 
-The signing subsystem is implemented in [`crates/pumpkin/src/plugin/loader/wasm/wasm_host/signature.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/plugin/loader/wasm/wasm_host/signature.rs) based on the **W3C `wasmsign2`** specification using custom WebAssembly sections.
+The signing subsystem is implemented in [`crates/pumpkin-wasm-host/src/signature.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-wasm-host/src/signature.rs) based on the **W3C `wasmsign2`** specification using custom WebAssembly sections.
 
 ---
 
@@ -46,7 +46,8 @@ Follows the W3C `wasmsign2` envelope structure:
   "version": 1,
   "algorithm": "Ed25519",
   "public_key_hex": "4a7b...",
-  "signature_hex": "8e1c..."
+  "signature_hex": "8e1c...",
+  "metadata_signature_hex": "175a..."
 }
 ```
 
@@ -60,27 +61,19 @@ The signing process guarantees integrity by hashing and signing the clean WebAss
 1. **Sanitization (`strip_pumpkin_sections`)**: Uses [`wasmparser`](https://docs.rs/wasmparser/) to strip any preexisting `pumpkin.metadata` or `wasm_signature` custom sections to avoid recursion.
 2. **Payload Construction**:
    ```rust
+   let clean_wasm = strip_pumpkin_sections(wasm_bytes)?;
+   let meta_json = serde_json::to_vec(meta).map_err(|e| e.to_string())?;
    let mut sign_payload = Vec::new();
    sign_payload.extend_from_slice(&clean_wasm);
-   sign_payload.extend_from_slice(&metadata_json);
+   sign_payload.extend_from_slice(&meta_json);
    ```
 3. **Ed25519 Signature**: The payload is signed using [`ed25519-dalek`](https://docs.rs/ed25519-dalek/) with the developer's 32-byte secret key.
 4. **Encoding**: Uses [`wasm-encoder`](https://docs.rs/wasm-encoder/) to append the `pumpkin.metadata` and `wasm_signature` custom sections to the clean binary.
 
 ---
 
-## The Verification Pipeline
+## Verification in Pumpkin 0.3
 
-When Pumpkin boots and loads a WebAssembly plugin, the verification sequence executes before the plugin is instantiated:
+When `verify_signatures` is enabled, the Wasm host checks the signature against the trusted [market public key](https://market.pumpkinmc.org/api/v1/rest/public-key). The key embedded in the envelope must match it. The host verifies the cleaned component bytes followed by the original metadata JSON bytes.
 
-1. **Custom Section Extraction**: The `WasmPluginLoader` scans the binary for `pumpkin.metadata` and `wasm_signature`.
-2. **Key Retrieval**:
-   - If the plugin is marked as marketplace-verified, Pumpkin verifies the public key against the Marketplace Public Key Endpoint (`https://market.pumpkinmc.org/api/v1/rest/public-key`).
-   - If signed by an independent developer, the key is matched against trusted developer keys configured in `pumpkin.toml`.
-3. **Bytecode Verification**:
-   - Pumpkin strips the custom sections from the loaded binary to recover the original `clean_wasm`.
-   - Reconstructs the payload `(clean_wasm + metadata_json)`.
-   - Verifies the signature using `verifying_key.verify(&payload, &signature)`.
-4. **License & Integrity Validation**:
-   - If verification succeeds, Wasmtime instantiates the plugin safely.
-   - If verification fails or the signature is invalid, loading is aborted with an error, protecting the server from running compromised code.
+The loader logs a warning if verification fails. The plugin manager applies `allow_unsigned` and any per-plugin override to determine whether the plugin can load. Signature metadata is separate from the WIT `pumpkin:plugin/metadata@0.2.0` export.

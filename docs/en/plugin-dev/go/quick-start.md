@@ -1,35 +1,25 @@
 # Quick Start
 
-Pumpkin plugins use the [Go](https://go.dev/) programming language and are compiled to WebAssembly.
+The [Go SDK at `20fed75`](https://github.com/Pumpkin-MC/pumpkin-api-go/blob/20fed75879af3f3201951c0516c08334087d6321/pkg/wit_exports/wit_exports.go) still exports WIT 0.1.0. This guide uses TinyGo to compile Go functions and the [C SDK](../c/quick-start) to provide the `pumpkin:plugin@0.2.0` imports and exports for Pumpkin 0.3. They run in a single WebAssembly component.
 
-## Prerequisites
+## Prepare the tools
 
-Before we can start, make sure you have the following installed:
-- [Go](https://go.dev/doc/install) (latest version recommended)
-- [TinyGo](https://tinygo.org/getting-started/install/) (required for WASM compilation)
+- Install [Go](https://go.dev/doc/install) and [TinyGo 0.45.0](https://github.com/tinygo-org/tinygo/releases/tag/v0.45.0).
+- Install [wasi-sdk 35](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) and `wasm-tools`.
+- Follow the [C Quick Start](../c/quick-start) through the SDK build. Keep both the `pumpkin-api` build output and the `pumpkin-api-c` checkout.
 
-## Initializing a new module
+## Project structure
 
-First, create a new directory for your project and initialize a Go module:
-
-```bash
-mkdir hello-pumpkin
-cd hello-pumpkin
-go mod init github.com/yourname/hello-pumpkin
-```
-
-Next, add the Pumpkin Go API as a dependency:
-
-```bash
-go get github.com/Pumpkin-MC/pumpkin-api-go
-```
-
-## Project Structure
-
-Your project should have at least a `main.go` file. The structure should look like this:
+Create the two source files from [Basic Logic](./basic-logic).
 
 ```text
-├── go.mod
-├── go.sum
-└── main.go
+├── plugin.go
+├── main.c
+├── pumpkin-api-c/
+│   └── wit/v0.2/
+└── pumpkin-api/
+    ├── include/
+    └── lib/
 ```
+
+This approach is for small functions that work with static data. Avoid Go package initializers, goroutines and Go runtime services in these examples.

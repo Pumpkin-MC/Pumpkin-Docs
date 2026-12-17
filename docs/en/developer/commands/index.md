@@ -76,7 +76,7 @@ pub fn handle_command<'a>(&'a self, source: &S, mut input: &'a str) {
     // 2. Check disabled commands from configuration
     if self.is_disabled(Self::command_name(input)) {
         let reader = StringReader::new(input);
-        Self::send_error_to_source(source, DISPATCHER_UNKNOWN_COMMAND.create(&reader), input);
+        Self::send_error_to_source(source, Self::unknown_command_error(&reader), input);
         return;
     }
 
@@ -125,11 +125,10 @@ Pumpkin commands can be executed across diverse senders:
 | Sender | Source Representation | Output Destination | Default Permission |
 | :--- | :--- | :--- | :--- |
 | **Player** | `CommandSender::Player(Arc<Player>)` | Client system chat packet | Loaded from permission level / permissions file |
-| **Server Console** | `CommandSender::Console` | Standard stdout (`tracing::info!`) | Level 4 (Full administrative bypass) |
-| **RCON Console** | `CommandSender::Rcon(Arc<Mutex<Vec<String>>>)` | Network response packet payload | Level 4 |
+| **Server Console** | `CommandSender::Console` | Standard stdout | Level 4 (Full administrative bypass) |
 | **Command Block** | `CommandSender::CommandBlock(Arc<CommandBlockEntity>, Arc<World>)` | NBT `LastOutput` field | Level 2 |
 | **Datapack Function** | `CommandSender` inherited from caller | Inherited | Inherited |
-| **WASM Plugin** | Invoked through WIT `execute_command` host call | Captured via `ResultDeferrer` | Configurable |
+| **Wasm plugin** | WIT `server.execute-command(command, sender)` | Sent to the player or console | Inherited from the sender |
 
 ---
 
@@ -139,4 +138,4 @@ Pumpkin allows server administrators to disable individual commands via `config/
 1. It is omitted from the `CCommands` packet for Java clients.
 2. It is omitted from the `CAvailableCommands` packet for Bedrock clients.
 3. Tab completion ignores the command entirely.
-4. Any attempt to invoke the command returns `DISPATCHER_UNKNOWN_COMMAND`.
+4. Any attempt to invoke the command returns `unknown_command_error`.

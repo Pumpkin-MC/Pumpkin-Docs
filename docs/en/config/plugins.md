@@ -23,8 +23,8 @@ verify_signatures = true
 enabled = true
 allow_unsigned = true
 max_memory_mb = 128
-allowed_permissions = ["fs:read:data"]
-blocked_permissions = ["network:outbound"]
+allowed_permissions = ["fs.read.data"]
+blocked_permissions = ["network.outbound"]
 loopback_only = true
 
 [plugins.overrides.my_plugin.environment]

@@ -4,6 +4,8 @@ Registering and handling custom commands in Pumpkin is designed to be developer-
 
 ---
 
+Use the [Pumpkin 0.3 / WIT 0.2 project](../creating-project). `permissions` in `PluginMetadata` lists sandbox capabilities. Register the permission that governs player access separately in `on_load`.
+
 ## 1. Quick Example
 
 Here is a complete, minimal Rust plugin that registers a `/hello` command with permission checks and sends a response back to the player.

@@ -104,7 +104,7 @@ java -Xms10G -Xmx10G \
 ./pumpkin.exe
 
 # Docker:
-docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
+docker run -p 25565:25565 -v ./data:/pumpkin ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5
 ```
 
 :::

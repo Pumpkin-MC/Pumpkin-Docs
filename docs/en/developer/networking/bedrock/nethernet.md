@@ -1,8 +1,8 @@
 # NetherNet WebRTC Transport
 
-**NetherNet** is Mojang's modern, WebRTC-based transport protocol for Minecraft: Bedrock Edition. Designed for high-resilience peer-to-peer and relayed communication, NetherNet enables seamless cross-platform multiplayer (mobile, console, desktop) without requiring server operators or players to configure router port-forwarding.
+**NetherNet** carries Bedrock game traffic over WebRTC. In Pumpkin 0.3 the listener uses a shared address for TCP signaling and UDP status and ICE traffic.
 
-Pumpkin provides a native, zero-dependency NetherNet implementation in [`crates/pumpkin/src/net/bedrock/nethernet.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/bedrock/nethernet.rs).
+Pumpkin provides a native NetherNet implementation in [`crates/pumpkin-core/src/net/bedrock/nethernet.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/bedrock/nethernet.rs).
 
 ---
 
@@ -10,7 +10,7 @@ Pumpkin provides a native, zero-dependency NetherNet implementation in [`crates/
 
 | Layer | Implementation | Responsibility |
 | :--- | :--- | :--- |
-| **HTTP Signaling** | Axum HTTP Router (`ice_router.rs`) | Handles SDP Offer (`POST /offer`), SDP Answer (`GET /answer`), and ICE Candidates (`POST /candidate`) |
+| **HTTP signaling** | Axum (`endpoint.rs`) | `GET /v1/join` and `POST /v1/join/{network_id}` |
 | **NAT Traversal** | ICE Agent | Coordinates STUN/TURN binding discovery and hole punching |
 | **Transport Security** | DTLS Handshake | Generates ephemeral session keys and secures the WebRTC transport using ECDSA P-384 keys |
 | **Data Delivery** | WebRTC DataChannels | Unordered/ordered datagram channels streaming standard Bedrock game batches to the dispatcher |
@@ -26,12 +26,11 @@ Pumpkin's NetherNet subsystem is divided into four distinct modules:
 - Used to cryptographically sign session descriptions (SDP offers and answers), authenticating the server's identity to connecting clients.
 - Encoded using standard PKCS#8 DER formatting.
 
-### 2. HTTP Signaling Router (`ice_router.rs`)
+### 2. HTTP Signaling Router (`endpoint.rs`)
 Signaling is handled over HTTP via an [Axum](https://github.com/tokio-rs/axum) router:
 
-- **`POST /offer`**: The client submits an SDP offer describing its WebRTC codecs, transport profiles, and network interfaces.
-- **`GET /answer`**: Pumpkin generates a corresponding local SDP answer containing its negotiated capabilities.
-- **`POST /candidate`**: Both endpoints exchange trickle ICE candidates to discover the fastest direct network path (host, server-reflexive, or relay).
+- `GET /v1/join` returns the server description. `/join`, `/v1/ping`, `/ping` and `/status` also serve this response.
+- `POST /v1/join/{network_id}` accepts a client SDP offer and returns the SDP answer. `ice_router.rs` routes ICE traffic.
 
 ### 3. Local Network Discovery (`discovery.rs`)
 - Listens and broadcasts availability on the local subnet via UDP multicast.
@@ -50,12 +49,11 @@ NetherNet is configured under `[networking.bedrock.nethernet]` in `pumpkin.toml`
 ```toml
 [networking.bedrock]
 enabled = true
-address = "0.0.0.0:19132"
 
 [networking.bedrock.nethernet]
 enabled = true
-signaling_address = "0.0.0.0:19133"
-ice_servers = [
-    "stun:stun.l.google.com:19302"
-]
+address = "0.0.0.0:19132"
+external_ip = ""
+identity_key = "nethernet-key.der"
+stun_servers = []
 ```

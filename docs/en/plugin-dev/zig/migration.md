@@ -4,17 +4,17 @@ If your plugin only registers commands, try rebuilding it with the new SDK first
 
 Already building successfully? Check [handles you save for later](#saved-handles). That change is easy to miss because the old code still compiles.
 
-## Which v0.2 do I need?
+## Which SDK revision supports WIT 0.2?
 
 Open `src/bindings/plugin.wit` in your copy of `pumpkin-api-zig`. Look for `package pumpkin:plugin@0.2.0;`.
 
-Use Zig SDK `v0.3.0` for plugin API `pumpkin:plugin@0.2.0`. The SDK pulls in [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatically.
+Use Zig SDK [`v0.3.0`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) for the `pumpkin:plugin@0.2.0` API. The SDK fetches [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatically.
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
-The old **Zig package tags `v0.2.0` and `v0.2.1`** shipped with the v0.1 plugin API. If you pinned either tag when you followed the previous quick start, update the dependency in `build.zig.zon`. You can leave your plugin's `metadata.version` alone.
+The older **Zig package tags `v0.2.x`** target the v0.1 plugin API. If you pinned one of them, update the dependency in `build.zig.zon`. You can leave your plugin’s `metadata.version` unchanged.
 
 For a local checkout next to your plugin, replace the `pumpkin_api_zig` entry under `.dependencies` with this line.
 

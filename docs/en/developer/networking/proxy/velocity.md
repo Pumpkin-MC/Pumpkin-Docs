@@ -2,7 +2,7 @@
 
 [Velocity](https://papermc.io/software/velocity) is a high-performance proxy created by PaperMC. It uses modern plugin messaging during the `Login` state to securely transmit player data with **HMAC-SHA256** message authentication codes.
 
-Pumpkin implements Velocity modern forwarding in [`crates/pumpkin/src/net/proxy/velocity.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/velocity.rs).
+Pumpkin implements Velocity modern forwarding in [`crates/pumpkin-core/src/net/proxy/velocity.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/proxy/velocity.rs).
 
 ---
 
@@ -10,7 +10,7 @@ Pumpkin implements Velocity modern forwarding in [`crates/pumpkin/src/net/proxy/
 
 Unlike BungeeCord, which injects unauthenticated data into the handshake string, Velocity operates during the **Login** state over a dedicated plugin channel:
 
-1. **Handshake & Login**: The player authenticates with Velocity. Velocity initiates a standard TCP connection to Pumpkin and transmits `SHandshake` and `SLoginStart`.
+1. **Handshake & Login**: The player authenticates with Velocity. Velocity initiates a standard TCP connection to Pumpkin and transmits `SHandShake` and `SLoginStart`.
 2. **Channel Query**: Recognizing that Velocity modern forwarding is enabled, Pumpkin pauses the login sequence and dispatches a `CLoginPluginRequest` on channel `velocity:player_info`.
 3. **Payload Generation**: Velocity bundles the player's remote address, UUID, username, and skin textures. It calculates a 32-byte HMAC-SHA256 signature across this payload using the shared secret.
 4. **Signature Verification**: Velocity sends `SLoginPluginResponse`. Pumpkin validates the HMAC-SHA256 digest against its configured secret. If valid, Pumpkin overwrites the connection's network address and GameProfile and transitions to `Config` / `Play`.
@@ -44,7 +44,9 @@ The payload in `SLoginPluginResponse` is structured as follows:
 
 ## Cryptographic Validation in Pumpkin
 
-Inside `crates/pumpkin/src/net/proxy/velocity.rs`:
+Inside `crates/pumpkin-core/src/net/proxy/velocity.rs`:
+
+`receive_velocity_plugin_response` consumes the expected message ID, checks that at least 32 bytes arrived and passes the signature and remaining payload to this helper.
 
 ```rust
 use hmac::{Hmac, KeyInit, Mac};
@@ -52,18 +54,17 @@ use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;
 
-// Extract signature and payload
-let (signature, data_to_verify) = data.split_at(32);
-
-// Initialize HMAC with secret from pumpkin.toml
-let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
-    .map_err(|_| VelocityError::FailedVerifyIntegrity)?;
-
-mac.update(data_to_verify);
-
-// Constant-time verification prevents timing attacks
-mac.verify_slice(signature)
-    .map_err(|_| VelocityError::FailedVerifyIntegrity)?;
+pub fn check_integrity(data: (&[u8], &[u8]), secret: &str) -> bool {
+    if secret.is_empty() {
+        return false;
+    }
+    let (signature, data_without_signature) = data;
+    let Ok(mut mac) = HmacSha256::new_from_slice(secret.as_bytes()) else {
+        return false;
+    };
+    mac.update(data_without_signature);
+    mac.verify_slice(signature).is_ok()
+}
 ```
 
 If the signature does not match (e.g., if an attacker attempts to connect directly to the backend without knowing the secret), Pumpkin drops the connection immediately.

@@ -4,10 +4,10 @@ This guide will help you get started with writing Pumpkin server plugins using P
 
 ## Installation
 
-First, you need to install the `pumpkin-api-py` library:
+Use Git and a Python 3.13 or 3.14 virtual environment. [pumpkin-api-py v0.2.0](https://github.com/Pumpkin-MC/pumpkin-api-py/tree/9ac8d863cb6d0a58518764f95645757f732b1cfe) bundles `pumpkin:plugin@0.2.0`. Use a Pumpkin 0.3 build with that WIT version.
 
 ```bash
-pip install pumpkin-api-py
+python -m pip install "git+https://github.com/Pumpkin-MC/pumpkin-api-py.git@9ac8d863cb6d0a58518764f95645757f732b1cfe"
 ```
 
 ## Creating your first plugin
@@ -16,28 +16,33 @@ Create a file named `main.py` and add the following content:
 
 ```python
 from pumpkin_api import (
-    Plugin, PluginMetadata, register_plugin, 
-    server, event, command, text, context
+    Plugin, context, event, logging, metadata, register_plugin, server,
 )
+
+PluginMetadata = metadata.PluginMetadata
+
 
 class MyPlugin(Plugin):
     def metadata(self) -> PluginMetadata:
         return PluginMetadata(
             name="my-plugin",
             version="0.1.0",
-            authors=["you"],
-            description="An example plugin."
+            authors=["You"],
+            description="An example plugin.",
+            dependencies=[],
+            permissions=[],
         )
 
     def on_load(self, ctx: context.Context) -> None:
-        print("Python plugin loaded!")
-        
-        # Register an event handler
-        self.register_event(ctx, event.EventType.PLAYER_JOIN_EVENT, self.on_player_join)
+        logging.log(logging.Level.INFO, "Python plugin loaded!")
+        self.register_event(
+            ctx, event.EventType.PLAYER_JOIN, self.on_player_join, blocking=False
+        )
 
-    def on_player_join(self, srv: server.Server, evt: event.PlayerJoinEventData) -> event.PlayerJoinEventData:
-        print(f"Player {evt.player.get_name()} joined!")
-        return evt
+    def on_player_join(self, srv: server.Server, evt: event.Event) -> None:
+        data = evt.get_player_join()
+        logging.log(logging.Level.INFO, f"Player {data.player.get_name()} joined!")
+
 
 register_plugin(MyPlugin)
 ```

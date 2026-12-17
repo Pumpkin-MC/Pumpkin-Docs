@@ -39,8 +39,8 @@ Place the file in `crates/pumpkin-protocol/src/java/client/<state>/<packet_name>
 use std::io::Write;
 use pumpkin_data::packet::clientbound::play::DISCONNECT;
 use pumpkin_macros::java_packet;
-use pumpkin_protocol::ClientPacket;
-use pumpkin_protocol::ser::{NetworkWriteExt, WritingError};
+use crate::ClientPacket;
+use crate::ser::{NetworkWriteExt, WritingError};
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::version::JavaMinecraftVersion;
 
@@ -89,8 +89,8 @@ Place the file in `crates/pumpkin-protocol/src/java/server/<state>/<packet_name>
 ```rust
 use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
 use pumpkin_macros::java_packet;
-use pumpkin_protocol::ServerPacket;
-use pumpkin_protocol::ser::{NetworkReadExt, ReadingError};
+use crate::ServerPacket;
+use crate::ser::{NetworkReadExt, ReadingError};
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::version::JavaMinecraftVersion;
 
@@ -104,12 +104,12 @@ impl<'a> ServerPacket<'a> for SPlayerPosition {
     fn read(bytebuf: &mut &'a [u8], version: &JavaMinecraftVersion) -> Result<Self, ReadingError> {
         let x = bytebuf.get_f64_be()?;
         let y = bytebuf.get_f64_be()?;
-        
+
         // Handle version-specific fields if necessary
         if *version <= JavaMinecraftVersion::V_1_7_6 {
             let _stance = bytebuf.get_f64_be()?;
         }
-        
+
         let z = bytebuf.get_f64_be()?;
         let collision = bytebuf.get_u8()?;
 
@@ -133,56 +133,65 @@ pub use player_position::*;
 
 ## Step 4: Network Codec Extension Helpers
 
-`NetworkWriteExt` and `NetworkReadExt` provide helper methods for standard Minecraft types:
+`NetworkWriteExt`, `NetworkReadSliceExt` and `NetworkReadExt` provide helper methods for standard Minecraft types:
 
 | Data Type | Reading Method | Writing Method |
 | :--- | :--- | :--- |
-| **`VarInt`** | `bytebuf.get_var_int()?` | `write.write_var_int(val)?` |
-| **`VarLong`** | `bytebuf.get_var_long()?` | `write.write_var_long(val)?` |
-| **`String`** | `bytebuf.get_string()?` | `write.write_string(val)?` |
+| **`VarInt`** | `bytebuf.get_var_int()?` | `write.write_var_int(&val)?` |
+| **`VarLong`** | `bytebuf.get_var_long()?` | `write.write_var_long(&val)?` |
+| **`Box<str>`** | `bytebuf.get_str()?` | `write.write_string(&val)?` |
 | **`UUID`** | `bytebuf.get_uuid()?` | `write.write_uuid(&val)?` |
-| **`TextComponent`** | `bytebuf.get_component()?` | `write.write_component(val, version)?` |
-| **`Position`** | `bytebuf.get_block_pos()?` | `write.write_block_pos(val)?` |
-| **`NBT`** | `bytebuf.get_nbt()?` | `write.write_nbt(&val)?` |
+| **`TextComponent`** | `bytebuf.get_component(version)?` | `write.write_component(&val, version)?` |
+| **`BlockPos`** | `bytebuf.get_block_pos(version)?` | `write.write_block_pos(&val, version)?` |
+| **`NBT`** | `bytebuf.get_nbt(version)?` | `write.write_nbt(val)?` |
 
 ---
 
-## Step 5: Handling Incoming Packets in `pumpkin`
+## Step 5: Handling Incoming Packets in `pumpkin-core`
 
-Incoming serverbound packets must be handled in the appropriate state handler in `crates/pumpkin/src/net/java/`.
+Incoming serverbound packets must be handled in the appropriate state handler in `crates/pumpkin-core/src/net/java/`.
 
-For packets in the **Play state**, open `crates/pumpkin/src/net/java/mod.rs` and update `handle_play_packet`:
+For packets in the **Play state**, open `crates/pumpkin-core/src/net/java/mod.rs` and update `handle_play_packet`:
+
+Add this arm to `match packet_id` after the [packet event](../networking) has run. `version` is `CURRENT_MC_VERSION`, and `payload` is the selected byte slice.
 
 ```rust
-// In crates/pumpkin/src/net/java/mod.rs
-pub fn handle_play_packet(
-    &self,
-    player: &Arc<Player>,
-    server: &Arc<Server>,
-    packet: &RawPacket,
-) -> Result<(), Box<dyn PumpkinError>> {
-    let version = self.version.load();
-    let mut payload = &packet.payload[..];
-
-    match packet.id {
-        // Match against version-specific packet ID
-        id if id == SPlayerPosition::to_id(version) => {
-            let packet = SPlayerPosition::read(&mut payload, &version)?;
-            self.handle_player_position(player, &packet);
-        }
-        _ => {}
-    }
-    Ok(())
+id if id == SPlayerPosition::to_id(version) => {
+    let packet = SPlayerPosition::read(&mut payload, &version)?;
+    self.handle_position(player, server, &packet);
 }
 ```
 
-Then implement the handler function:
+In `crates/pumpkin-core/src/net/java/play/player_position.rs`, pass movement to `Player::apply_client_move` so the server applies its usual checks.
 
 ```rust
+#[allow(clippy::wildcard_imports)]
+use super::*;
+use crate::entity::player::ClientMove;
+
 impl JavaClient {
-    pub fn handle_player_position(&self, player: &Arc<Player>, packet: &SPlayerPosition) {
-        // Validate coordinates, update player position, check collisions
-        player.set_position(packet.position);
+    pub fn handle_position(
+        &self,
+        player: &Arc<Player>,
+        server: &Arc<Server>,
+        packet: &SPlayerPosition,
+    ) {
+        if !player.has_client_loaded() {
+            return;
+        }
+        self.received_movement_this_tick
+            .store(true, Ordering::Relaxed);
+        player.apply_client_move(
+            server,
+            ClientMove {
+                position: Some(packet.position),
+                yaw: None,
+                pitch: None,
+                head_yaw: None,
+                on_ground: packet.collision & FLAG_ON_GROUND != 0,
+                horizontal_collision: packet.collision & FLAG_HORIZONTAL_COLLISION != 0,
+            },
+        );
     }
 }
 ```
@@ -191,15 +200,18 @@ impl JavaClient {
 
 ## Step 6: Sending Outgoing Packets
 
-To send a clientbound packet to a player:
+The first call queues a packet for one Java client. The second sends a block update to all other Java clients in the world. Both are synchronous. `state_id` is an `i32`.
 
 ```rust
-// 1. Send directly to a player's connection
-player.client.send_packet(&CPlayDisconnect::new(&reason));
+use crate::net::ClientPlatform;
+use pumpkin_protocol::{VarInt, java::client::play::{CBlockUpdate, CPlayDisconnect}};
 
-// 2. Broadcast to all players watching a chunk
+if let ClientPlatform::Java(client) = player.client.as_ref() {
+    let _ = client.try_send_packet(&CPlayDisconnect::new(&reason));
+}
+
 world.broadcast_packet_except(
     &[player.gameprofile.id],
-    &CBlockUpdate::new(block_pos, block_id),
-).await;
+    &CBlockUpdate::new(block_pos, VarInt(state_id)),
+);
 ```

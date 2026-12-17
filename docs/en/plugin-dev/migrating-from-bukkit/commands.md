@@ -24,6 +24,11 @@ Compare registering a `/feed` command in Bukkit vs. Pumpkin:
 ### 1. Bukkit Implementation (Java)
 
 ```java [FeedCommand.java]
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
 // 1. Registered in plugin.yml:
 // commands:
 //   feed:
@@ -51,6 +56,8 @@ public class FeedCommand implements CommandExecutor {
 
 ### 2. Pumpkin Implementations
 
+Choose one implementation. All three register `/feed` and its alias `/eat`, check the sender, and wait for `player.set-food-level` before confirming success. For Kotlin, set `pluginClass` to `example.FeedPlugin`.
+
 ::: code-group
 
 ```rust [Rust]
@@ -65,7 +72,17 @@ use pumpkin_plugin_api::{
 struct FeedExecutor;
 
 impl CommandHandler for FeedExecutor {
-    async fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+    async fn handle(
+        &self,
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        let Some(player) = sender.as_player() else {
+            sender.send_message(TextComponent::text("Only players can execute this command!"));
+            return Ok(0);
+        };
+        player.set_food_level(20).await;
         sender.send_message(TextComponent::text("Your hunger has been satisfied!"));
         Ok(1)
     }
@@ -106,68 +123,92 @@ impl Plugin for MyPlugin {
         Ok(())
     }
 }
+
+pumpkin_plugin_api::register_plugin!(MyPlugin);
 ```
 
 ```python [Python]
 from pumpkin_api import (
-    Plugin, PluginMetadata, register_plugin,
-    permission, command, context, server
+    Plugin, command, context, metadata, permission, register_plugin, server, text,
 )
 
-class FeedExecutor:
-    def handle(self, sender: command.CommandSender, srv: server.Server, args: command.ConsumedArgs) -> int:
-        sender.send_message("Your hunger has been satisfied!")
-        return 1
+PluginMetadata = metadata.PluginMetadata
+
 
 class FeedPlugin(Plugin):
     def metadata(self) -> PluginMetadata:
-        return PluginMetadata(name="feed_plugin", version="1.0.0", authors=["Dev"], description="Feed command")
+        return PluginMetadata(
+            name="feed_plugin", version="1.0.0", authors=["Dev"],
+            description="Feed command", dependencies=[], permissions=[],
+        )
 
-    def on_load(self, ctx: context.Context) -> None:
+    async def on_load(self, ctx: context.Context) -> None:
         ctx.register_permission(permission.Permission(
             node="feed_plugin:feed",
             description="Allows executing /feed",
-            default=permission.PermissionDefault.ALLOW,
-            children=[]
+            default=permission.PermissionDefault_Allow(),
+            children=[],
         ))
-
         cmd = command.Command(["feed", "eat"], "Feeds the player")
-        cmd.execute(FeedExecutor())
-        ctx.register_command(cmd, "feed_plugin:feed")
+        await self.register_command(ctx, cmd, self.feed, permission="feed_plugin:feed")
+
+    async def feed(
+        self, sender: command.CommandSender, srv: server.Server, args: command.ConsumedArgs
+    ) -> int:
+        player = sender.as_player()
+        if player is None:
+            sender.send_message(text.TextComponent.text("Only players can execute this command!"))
+            return 0
+        await player.set_food_level(20)
+        sender.send_message(text.TextComponent.text("Your hunger has been satisfied!"))
+        return 1
+
 
 register_plugin(FeedPlugin)
 ```
 
 ```kotlin [Kotlin]
-package plugin
+package example
 
-import pumpkin.plugin.context.Context
-import pumpkin.plugin.command.Command
-import pumpkin.plugin.command.CommandSender
-import pumpkin.plugin.permission.Permission
-import pumpkin.plugin.permission.PermissionDefault
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.api.Permission
+import org.pumpkinmc.api.Text
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
 
-class FeedPlugin {
-    fun onLoad(ctx: Context) {
-        ctx.registerPermission(
-            Permission(
+class FeedPlugin : PumpkinPlugin() {
+    override fun metadata() = PluginMetadata(
+        name = "feed_plugin",
+        version = "1.0.0",
+        authors = listOf("Dev"),
+        description = "Feed command",
+        dependencies = emptyList(),
+        permissions = emptyList(),
+    )
+
+    override fun onLoad(context: PluginContext): Result<Unit> = runCatching {
+        context.registerPermission(
+            Permission.Permission(
                 node = "feed_plugin:feed",
                 description = "Allows executing /feed",
-                default = PermissionDefault.ALLOW,
-                children = emptyList()
+                default = Permission.PermissionDefault.Allow,
+                children = emptyList(),
             )
-        )
+        ).getOrThrow()
 
-        val cmd = Command(
-            names = listOf("feed", "eat"),
-            description = "Feeds the player"
-        )
-        ctx.registerCommand(cmd, "feed_plugin:feed")
-    }
-
-    fun handleCommand(sender: CommandSender): Int {
-        sender.sendMessage("Your hunger has been satisfied!")
-        return 1
+        commands.register(context, listOf("feed", "eat"), "Feeds the player", "feed_plugin:feed") {
+            executes { sender, _, _ ->
+                val player = sender.asPlayer()
+                if (player == null) {
+                    sender.sendMessage(Text.TextComponent.text("Only players can execute this command!"))
+                    Result.success(0)
+                } else {
+                    player.use { it.setFoodLevel(20u) }
+                    sender.sendMessage(Text.TextComponent.text("Your hunger has been satisfied!"))
+                    Result.success(1)
+                }
+            }
+        }
     }
 }
 ```

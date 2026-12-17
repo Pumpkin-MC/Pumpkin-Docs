@@ -8,8 +8,8 @@ You can register an event handler inside the `onLoad` method of your plugin usin
 
 ```typescript
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { Context } from "pumpkin:plugin/context@0.2.0";
-import { PlayerJoinEventData } from "pumpkin:plugin/event@0.2.0";
+import type { Context } from "pumpkin:plugin/context@0.2.0";
+import type { Event } from "pumpkin:plugin/event@0.2.0";
 import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 import * as logging from "pumpkin:plugin/logging@0.2.0";
 
@@ -25,20 +25,16 @@ class EventPlugin extends Plugin {
     };
   }
 
-  onLoad(ctx: Context): void {
-    super.onLoad(ctx);
+  async onLoad(ctx: Context): Promise<void> {
+    await super.onLoad(ctx);
 
-    this.registerEvent(
-      ctx,
-      "player-join-event",
-      (_server, evt: PlayerJoinEventData) => {
-        logging.log("info", `Player ${evt.player.getName()} joined!`);
-
-        // Custom welcome message
-        evt.joinMessage = TextComponent.text(`Welcome ${evt.player.getName()} to the server!`);
-        return evt;
-      },
-    );
+    this.registerEvent(ctx, "player-join", (_server, evt: Event) => {
+      const data = evt.getPlayerJoin();
+      const name = data.player.getName();
+      logging.log("info", `Player ${name} joined!`);
+      data.joinMessage = TextComponent.text(`Welcome ${name} to the server!`);
+      evt.setPlayerJoin(data);
+    }, "normal", true);
   }
 }
 
@@ -49,29 +45,22 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## Event Handlers
 
-An event handler is a callback function that receives the `Server` instance and the typed event data:
+A handler receives the server and a borrowed `Event`. Use the matching getter and setter during the callback. The handler returns `void` or `Promise<void>`. Do not retain the event after the callback ends.
+
+To cancel a chat message, add this handler inside `onLoad`. Send the warning before passing the data back to the host, since the setter takes ownership of its resources.
 
 ```typescript
-(server: Server, eventData: T) => T | void
-```
-
-- When the handler is blocking, returning the event data applies modifications back to the server.
-- To cancel an event that supports cancellation, set `evt.cancelled = true`.
-
-```typescript
-import { PlayerChatEventData } from "pumpkin:plugin/event@0.2.0";
-
-this.registerEvent(
-  ctx,
-  "player-chat-event",
-  (_server, evt: PlayerChatEventData) => {
-    if (evt.message.startsWith("!badword")) {
-      evt.cancelled = true;
-      evt.player.sendMessage(TextComponent.text("That phrase is not allowed!"));
-    }
-    return evt;
-  },
-);
+this.registerEvent(ctx, "player-chat", (_server, evt: Event) => {
+  const data = evt.getPlayerChat();
+  if (data.message.startsWith("!badword")) {
+    data.player.sendSystemMessage(
+      TextComponent.text("That phrase is not allowed!"),
+      false,
+    );
+    data.cancelled = true;
+    evt.setPlayerChat(data);
+  }
+}, "normal", true);
 ```
 
 ## Priorities and Blocking
@@ -83,17 +72,17 @@ this.registerEvent(ctx, eventType, handler, priority, blocking);
 ```
 
 - **`priority`**: `'lowest' | 'low' | 'normal' | 'high' | 'highest'`. Determines execution order relative to other plugin handlers (default: `'normal'`).
-- **`blocking`**: When `true` (default), the server waits for your handler and applies modifications returned from the event. When `false`, the handler executes without blocking the server pipeline, and returned changes are ignored.
+- **`blocking`** defaults to `true`. The server waits for the handler and allows it to update the event. With `false`, the event is read-only and setter calls fail.
 
 ## Common Event Types
 
 Common events available under `EventType` include:
 
-- `'player-join-event'`
-- `'player-leave-event'`
-- `'player-chat-event'`
-- `'player-move-event'`
-- `'player-teleport-event'`
-- `'block-break-event'`
-- `'block-place-event'`
-- `'server-list-ping-event'`
+- `'player-join'`
+- `'player-leave'`
+- `'player-chat'`
+- `'player-move'`
+- `'player-teleport'`
+- `'block-break'`
+- `'block-place'`
+- `'server-list-ping'`

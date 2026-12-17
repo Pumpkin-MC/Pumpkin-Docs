@@ -11,7 +11,7 @@ In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled 
 | Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
 | **Inventory Creation** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
-| **Opening Windows** | `player.openInventory(inv)` | `player.open_gui(gui)` |
+| **Opening Windows** | `player.openInventory(inv)` | `player.open_gui(gui).await` |
 | **Click Interception** | `InventoryClickEvent` handling | `EventHandler<InventoryClickEvent>` |
 | **Item Stacking** | `ItemStack` with `ItemMeta` | `ItemStack` with components / NBT |
 
@@ -50,11 +50,7 @@ public class MenuGUI implements Listener {
 
 ### 2. Pumpkin Implementation (Rust)
 
-This example requires Pumpkin `0.3.0+26.4-26.70`. In `Cargo.toml`, replace the Rust setup guide's `pumpkin-plugin-api` dependency with the following entry.
-
-```toml [Cargo.toml]
-pumpkin-plugin-api = "0.3.0+26.4-26.70"
-```
+Use the [Rust project setup](../rust/creating-project) for Pumpkin 0.3 and WIT 0.2. Save this module as `src/gui.rs`.
 
 ```rust [gui.rs]
 use pumpkin_plugin_api::{
@@ -97,6 +93,8 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 
 `window_type` identifies the screen type. `InventoryClickEvent` provides neither the inventory title nor a container ID. This demonstration cancels clicks in every `Generic9x1` window, including menus opened by other plugins, and sends the message on slot 4 in any matching window. In a production plugin, verify that the player's current menu belongs to your plugin before cancelling clicks or sending the message. Register the handler as blocking in `on_load` to allow it to cancel clicks.
 
+Declare `mod gui;` in `src/lib.rs`. Rename the `on_load` parameter `_context` to `context` and add the following registration. Call `gui::open_custom_menu(&player).await` when you want to show the menu.
+
 ```rust
-context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);
+context.register_event_handler(gui::MenuClickHandler, pumpkin_plugin_api::EventPriority::Normal, true);
 ```

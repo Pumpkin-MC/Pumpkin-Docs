@@ -36,8 +36,8 @@ When Bedrock / NetherNet is enabled, Pumpkin generates `nethernet-key.der` (conf
 
 ### No JVM Required
 Pumpkin is a standalone native executable compiled from Rust (`pumpkin` on Linux/macOS, `pumpkin.exe` on Windows):
-- **Minimal Base Images**: You do not need a Java Runtime Environment (JRE/JDK) inside your container unless a user explicitly installs the optional [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) compatibility layer. Minimal Linux images (such as `debian:bookworm-slim` or `ghcr.io/pumpkin-mc/pumpkin:master`) work out of the box.
-- **Pre-Built Binaries**: Official binaries for `x86_64` and `aarch64` (Linux, Windows, macOS) are published on [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) and the [Download Page](https://pumpkinmc.org/download).
+- **Minimal Base Images**: You do not need a Java Runtime Environment (JRE/JDK) inside your container unless a user explicitly installs the optional [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) compatibility layer. Minimal Linux images (such as `debian:bookworm-slim` or `ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5`) work out of the box.
+- **Pre-built binaries** are available on the [Pumpkin `0.3.0+26.4-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.0%2B26.4-26.70) release page. Choose the asset for your operating system and CPU architecture.
 - **Direct Startup**: Execute `./pumpkin` directly in the server's working directory. Do **not** pass JVM flags (`-Xms`, `-Xmx`, `-XX:+UseG1GC`, `-jar`, or `--nogui`), as the binary will reject unknown flags.
 
 ---

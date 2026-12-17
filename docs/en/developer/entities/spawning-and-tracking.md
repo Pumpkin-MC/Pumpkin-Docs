@@ -2,7 +2,7 @@
 
 To maintain high tick rates with hundreds of active entities, Pumpkin utilizes a chunk-based entity tracking and streaming system.
 
-Entities are held in chunk-level collections inside [`crates/pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) and synchronized across clients via edition-specific network packets.
+Entities are held in chunk-level collections inside [`crates/pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-world) and synchronized across clients via edition-specific network packets.
 
 ---
 
@@ -19,18 +19,17 @@ Spawning an entity involves creating an instance, allocating its network IDs, re
 ### Spawning via the World API
 
 ```rust
-use std::sync::Arc;
 use pumpkin_data::entity::EntityType;
 use pumpkin_util::math::vector3::Vector3;
 use crate::entity::Entity;
-use crate::entity::mob::zombie::ZombieEntity;
+use crate::entity::mob::zombie::zombie::ZombieEntity;
 
 // 1. Create base entity with target world and position
 let position = Vector3::new(100.5, 64.0, -200.5);
 let base_entity = Entity::new(world.clone(), position, &EntityType::ZOMBIE);
 
 // 2. Wrap in specific entity implementation
-let zombie = Arc::new(ZombieEntity::new(base_entity));
+let zombie = ZombieEntity::new(base_entity);
 
 // 3. Register into the world
 world.spawn_entity(zombie);

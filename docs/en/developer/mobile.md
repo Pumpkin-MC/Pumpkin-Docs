@@ -39,7 +39,7 @@ Also setup git: change the editor to vim, edit your credentials, etc.
 After this, you need to clone the Pumpkin repo. (Before this, you can create a project directory with `mkdir proj`; it's useful)
 
 ```bash
-  git clone https://github.com/Pumpkin-MC/Pumpkin.git
+  git clone --branch 0.3.0+26.4-26.70 https://github.com/Pumpkin-MC/Pumpkin.git
 ```
 
 If you want to contribute, you need to fork our repo and change `Pumpkin-MC` to your username on GitHub.

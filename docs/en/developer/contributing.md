@@ -21,7 +21,7 @@ Before working on a large change, we strongly recommend opening an issue or star
 
 ### 1. Prerequisites
 
-- **Rust Toolchain**: Pumpkin requires the latest stable Rust toolchain (Rust 2024 edition, 1.96+). Install or update Rust via [rustup](https://rustup.rs/):
+- **Rust Toolchain**: Pumpkin requires the latest stable Rust toolchain (Rust 2024 edition, 1.97+). Install or update Rust via [rustup](https://rustup.rs/):
   ```bash
   rustup update stable
   rustup default stable
@@ -40,20 +40,15 @@ Before working on a large change, we strongly recommend opening an issue or star
   cargo install typos-cli --locked
   ```
 
-### 2. Cloning the Repository (Submodules Required!)
+### 2. Clone the repository
 
-Pumpkin uses Git submodules for interfaces such as `pumpkin-plugin-wit`. Make sure to clone recursively:
+The examples use Pumpkin `0.3.0+26.4-26.70` (commit [`6f6321a82`](https://github.com/Pumpkin-MC/Pumpkin/commit/6f6321a824462476d958f854b29c11bf005e6993)). Clone this tag and check the WIT package declaration in the repository.
 
 ```bash
-# Clone with submodules
-git clone --recursive https://github.com/Pumpkin-MC/Pumpkin.git
+git clone --branch 0.3.0+26.4-26.70 https://github.com/Pumpkin-MC/Pumpkin.git
 cd Pumpkin
-```
-
-If you have already cloned without `--recursive`, initialize the submodules manually:
-
-```bash
-git submodule update --init --recursive
+grep '^package ' crates/pumpkin-plugin-wit/v0.2/plugin.wit
+# package pumpkin:plugin@0.2.0;
 ```
 
 ### 3. Building and Running
@@ -61,13 +56,13 @@ git submodule update --init --recursive
 You can compile and launch the server in debug mode:
 
 ```bash
-cargo run
+cargo run -p pumpkin
 ```
 
 To build an optimized release binary (with LTO and single codegen units):
 
 ```bash
-cargo build --release
+cargo build -p pumpkin --release
 ```
 
 ---
@@ -83,10 +78,10 @@ Pumpkin is designed to run 24/7 without crashing under unexpected inputs. Theref
 - **No `unwrap()` or `expect()`**: Never call `.unwrap()` or `.expect()` in production code. Use the question mark operator `?`, pattern matching (`match` / `if let`), `.unwrap_or()`, or `.unwrap_or_default()`.
   ```rust
   // ❌ FORBIDDEN: Will fail CI
-  let chunk = level.get_chunk(pos).unwrap();
+  let chunk = level.read_chunk_sync(&pos, Clone::clone).unwrap();
 
   // ✅ CORRECT: Handle Option or propagate error
-  let Some(chunk) = level.get_chunk(pos) else {
+  let Some(chunk) = level.read_chunk_sync(&pos, Clone::clone) else {
       return Ok(());
   };
   ```

@@ -36,6 +36,12 @@ context.register_event_handler(handler, priority, is_blocking);
 ### 1. Bukkit Implementation (Java)
 
 ```java [JoinListener.java]
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+
 public class JoinListener implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onPlayerJoin(PlayerJoinEvent event) {
@@ -64,7 +70,8 @@ struct JoinHandler;
 impl EventHandler<PlayerJoinEvent> for JoinHandler {
     async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
         let _ = event.update(|join| {
-            join.join_message = TextComponent::text("Welcome to the Pumpkin server!");
+            let name = join.player.get_name();
+            join.join_message = TextComponent::text(&format!("Welcome {name} to the server!"));
         });
     }
 }
@@ -86,29 +93,38 @@ impl Plugin for MyPlugin {
     }
 
     async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
-        // Register blocking event handler with Normal priority
         context.register_event_handler(JoinHandler, EventPriority::Normal, true);
         Ok(())
     }
 }
+
+pumpkin_plugin_api::register_plugin!(MyPlugin);
 ```
 
 ```python [Python]
-from pumpkin_api import (
-    Plugin, PluginMetadata, register_plugin,
-    event, server, context
-)
+from pumpkin_api import Plugin, context, event, metadata, register_plugin, server, text
+
+PluginMetadata = metadata.PluginMetadata
+
 
 class MyPlugin(Plugin):
     def metadata(self) -> PluginMetadata:
-        return PluginMetadata(name="join_plugin", version="1.0.0", authors=["Dev"], description="Join event")
+        return PluginMetadata(
+            name="join_plugin", version="1.0.0", authors=["Dev"],
+            description="Join event", dependencies=[], permissions=[],
+        )
 
     def on_load(self, ctx: context.Context) -> None:
-        self.register_event(ctx, event.EventType.PLAYER_JOIN_EVENT, self.on_player_join)
+        self.register_event(
+            ctx, event.EventType.PLAYER_JOIN, self.on_player_join, blocking=True
+        )
 
-    def on_player_join(self, srv: server.Server, evt: event.PlayerJoinEventData) -> event.PlayerJoinEventData:
-        print(f"Player joined!")
-        return evt
+    def on_player_join(self, srv: server.Server, evt: event.Event) -> None:
+        data = evt.get_player_join()
+        name = data.player.get_name()
+        data.join_message = text.TextComponent.text(f"Welcome {name} to the server!")
+        evt.set_player_join(data)
+
 
 register_plugin(MyPlugin)
 ```

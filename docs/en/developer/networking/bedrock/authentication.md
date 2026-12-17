@@ -1,61 +1,47 @@
 # Bedrock Edition Authentication
 
-Minecraft: Bedrock Edition implements a certificate chain authentication protocol based on JSON Web Tokens (JWT) cryptographically anchored to Microsoft / Xbox Live root public keys.
-
-Authentication handling is powered by the [`pumpkin-auth`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-auth) crate and processed during the Bedrock login handshake in `crates/pumpkin/src/net/bedrock/login/`.
-
----
+In Pumpkin 0.3, `BedrockClient::authenticate_connection_request` handles Bedrock login in [`login.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/bedrock/login/login.rs). It separates the OpenID Connect (OIDC) identity token from the client data JWT.
 
 ## The Handshake Flow
 
-When a Bedrock client initiates connection, it sends an `SLogin` packet containing the client's protocol version, an **Identity Chain**, and **Client Data**:
-
-1. **Token Acquisition**: The Bedrock client signs into Xbox Live, obtaining a chained JSON Web Token (JWT) certificate signed by Microsoft's CA.
-2. **Login Transmission**: The client packages this identity chain alongside a separate `ClientData` JWT into `SLogin`.
-3. **Chain Validation**: Pumpkin walks the certificate chain, verifying each token's signature against Mojang's public root keys and extracting the player's Xbox User ID (XUID), Gamertag, and ephemeral session public key.
-4. **Hardware Verification**: Pumpkin verifies the `ClientData` payload using the client's ephemeral public key, extracting geometry, skins, and device OS telemetry.
-5. **Session Authorization**: Once validated, Pumpkin emits `CPlayStatus` (Login Success) and progresses to resource pack negotiation.
-
----
+1. `SLogin` carries `protocol_version`, `jwt` and `raw_token`.
+2. Pumpkin decodes `jwt` as `AuthPayload`. For a full online login, `verify_oidc_token_path` verifies the token with the configured issuer and JSON Web Key Set (JWKS) through `pumpkin_auth::jwt`.
+3. Pumpkin decodes the payload of `raw_token` as `ClientData` and builds the `GameProfile` using the UUID in the identity claims.
+4. For the primary player, Pumpkin compares the login key to the NetherNet public key when present. A successful login proceeds to `CPlayStatus::LoginSuccess` and resource pack negotiation.
 
 ## Token Payloads
 
-### 1. Identity Chain (`Chain`)
-An array of JWT tokens forming an unbroken chain of trust:
-- **Root Token**: Cryptographically signed by Mojang's official public root certificate authority.
-- **Intermediate Tokens**: Issued by Xbox Live services, verifying the player's Xbox Live User ID (**XUID**), gamertag, and generating an ephemeral ECDSA public key for the session.
-- **Claims**: Includes `extraData` with `displayName`, `identity` (UUID), `XUID`, and `titleId`.
-
-### 2. Client Data (`ClientData`)
-A separate JWT signed with the client's ephemeral private key corresponding to the public key in the identity chain:
-- **Hardware & Environment**: `DeviceOS`, `DeviceModel`, `CurrentInputMode`, `DefaultInputMode`, `ClientRandomId`.
-- **Game Version**: `GameVersion` string.
-- **Player Cosmetics**: Full skin texture bitmaps, cape data, geometry names, and persona definitions.
-
----
+`AuthPayload` has two fields, `AuthenticationType` and `Token`. The separate `ClientData` record describes the device, game version and skin. Use the identity token’s claims for player identity.
 
 ## Verification in `pumpkin-auth`
 
-Pumpkin verifies token signatures using **NIST P-384 ECDSA** cryptography:
-
 ```rust
-// In crates/pumpkin/src/net/bedrock/login/mod.rs
-match AuthPayload::verify(&jwt_payload) {
-    Ok(profile) => {
-        // Successfully verified against Mojang public keys
-        info!("Authenticated Bedrock player: {} (XUID: {})", profile.name, profile.xuid);
+let auth_payload: AuthPayload = serde_json::from_slice(jwt)?;
+let player_data = if server.advanced_config.networking.bedrock.online_mode {
+    match auth_payload.authentication_type {
+        AuthenticationType::Full => {
+            verify_oidc_token_path(server, &auth_payload.token, false).await?
+        }
+        AuthenticationType::SelfSigned => {
+            if server
+                .advanced_config
+                .networking
+                .bedrock
+                .authentication
+                .enabled
+            {
+                return Err(LoginError::SelfSignedNotAllowed);
+            }
+
+            verify_oidc_token_path(server, &auth_payload.token, true).await?
+        }
+        AuthenticationType::Guest => {
+            return Err(LoginError::GuestUnimplemented);
+        }
     }
-    Err(LoginError::ChainValidationFailed(err)) => {
-        warn!("Bedrock JWT chain validation failed: {err}");
-        self.try_kick(DisconnectReason::Kicked, "Authentication failed".into());
-    }
-    Err(LoginError::SelfSignedNotAllowed) => {
-        warn!("Rejected unauthenticated self-signed Bedrock client");
-        self.try_kick(DisconnectReason::Kicked, "Server enforces Xbox Live authentication".into());
-    }
-}
+} else {
+    pumpkin_auth::jwt::extract_oidc_token_player_claims(&auth_payload.token)?
+};
 ```
 
-### Online vs. Offline Mode
-- **Online Mode** (`online_mode = true` in `pumpkin.toml`): The chain must successfully validate against Mojang's public keys. Self-signed or unsigned tokens are immediately rejected.
-- **Offline Mode** (`online_mode = false`): Pumpkin accepts self-signed client chains, generating offline UUIDs while extracting cosmetic skins and device metadata.
+Online mode rejects guest logins and only accepts self-signed tokens when `networking.bedrock.authentication.enabled` is false. Offline mode extracts claims without the online verification step. Do not treat those claims as verified account ownership.

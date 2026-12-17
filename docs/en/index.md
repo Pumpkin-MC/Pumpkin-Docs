@@ -1,7 +1,6 @@
 # Quick Start
 
-**Current Status:**
-Pre-release: Currently under development and not yet ready for official release.
+This guide uses Pumpkin `0.3.0+26.4-26.70` (commit [`6f6321a82`](https://github.com/Pumpkin-MC/Pumpkin/commit/6f6321a824462476d958f854b29c11bf005e6993)).
 
 ::: tip Benchmarks: Pumpkin vs. Paper vs. Folia (MC 26.3)
 - **Cold-Start Boot Time:** **`9.6 ms – 12.9 ms`** on Pumpkin vs. **`4,650 ms – 4,905 ms`** on Paper & Folia (**~380x – 480x faster**).
@@ -12,9 +11,9 @@ Pre-release: Currently under development and not yet ready for official release.
 Read the full reproducible **[Benchmarks](/about/benchmarks)**.
 :::
 
-## Download Pre-Release binaries
+## Download Pumpkin
 
-You can download pre-built binaries on the [Pre-release Download Page](https://pumpkinmc.org/download)
+Download the binary for your operating system and CPU architecture from the [Pumpkin `0.3.0+26.4-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.0%2B26.4-26.70) release page.
 
 ## Build from Source (Rust)
 
@@ -23,7 +22,7 @@ To compile Pumpkin, ensure you have [Rust](https://www.rust-lang.org/tools/insta
 1. **Clone the repository** and navigate into the directory:
 
 ```shell
-git clone --recurse-submodules https://github.com/Pumpkin-MC/Pumpkin.git
+git clone --branch 0.3.0+26.4-26.70 --recurse-submodules https://github.com/Pumpkin-MC/Pumpkin.git
 cd Pumpkin
 ```
 
@@ -61,7 +60,7 @@ If you haven't already, you need to [install Docker](https://docs.docker.com/eng
 docker run --rm \
     -p <exposed_port>:25565  \
     -v <server_data_location>:/pumpkin \
-    -it ghcr.io/pumpkin-mc/pumpkin:master
+    -it ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5
 ```
 
 - `<exposed_port>`: The port you want to connect to Pumpkin with, for example `25565`.
@@ -75,17 +74,17 @@ To run Pumpkin on port `25565` and store data in a directory called `./data`, yo
 docker run --rm \
     -p 25565:25565 \
     -v ./data:/pumpkin \
-    -it ghcr.io/pumpkin-mc/pumpkin:master
+    -it ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5
 ```
 
 ## Nix / NixOS
 
-Pumpkin is available in [nixpkgs](https://github.com/NixOS/nixpkgs) (maintained by [@DerGrumpf](https://github.com/DerGrumpf)) as the `pumpkin-mc` package, along with a `services.pumpkin-mc` NixOS module for running it as a systemd service.
+Enable the `nix-command` and `flakes` features. Both examples use the Pumpkin flake at the release commit so the server version stays fixed when you update nixpkgs.
 
 ### Try it without installing
 
 ```shell
-nix run nixpkgs#pumpkin-mc
+nix run github:Pumpkin-MC/Pumpkin/6f6321a824462476d958f854b29c11bf005e6993
 ```
 
 ### NixOS module
@@ -93,26 +92,28 @@ nix run nixpkgs#pumpkin-mc
 Add the following to your `configuration.nix`:
 
 ```nix
-services.pumpkin-mc = {
+services.pumpkin = {
   enable = true;
+  package = (builtins.getFlake "github:Pumpkin-MC/Pumpkin/6f6321a824462476d958f854b29c11bf005e6993")
+    .packages.${pkgs.stdenv.hostPlatform.system}.default;
   openFirewall = true;
 };
 ```
 
-This runs Pumpkin as a hardened systemd service (`DynamicUser`, `ProtectSystem = "strict"`, no extra capabilities) under `/var/lib/pumpkin-mc`. The module exposes typed options for most of `pumpkin.toml`. Java/Bedrock/RCON/query/proxy networking, whitelist, world storage, logging, PvP, and more, plus a `settings` freeform option for anything not yet covered.
+This runs Pumpkin as a hardened systemd service (`DynamicUser`, `ProtectSystem = "strict"`, no extra capabilities) under `/var/lib/pumpkin`. The module exposes typed options for most of `pumpkin.toml`. Java/Bedrock/RCON/query/proxy networking, whitelist, world storage, logging, PvP, and more, plus a `settings` freeform option for anything not yet covered.
 
 > [!NOTE]
-> RCON passwords and Velocity forwarding secrets are read from files at service start (via `rcon.passwordFile` / `proxy.velocity.secretFile`) rather than stored in the Nix store, so they work with secret managers like `sops-nix` or `agenix`.
+> RCON passwords and Velocity forwarding secrets are read from files at service start (via `settings.networking.rcon.passwordFile` / `settings.networking.proxy.velocity.secretFile`) rather than stored in the Nix store, so they work with secret managers like `sops-nix` or `agenix`.
 
-See the [module source](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix) for the full list of options, or run:
+See the [module source](https://github.com/NixOS/nixpkgs/blob/28bcf71a2c924a772718637481dcd4302f5e21a4/nixos/modules/services/games/pumpkin.nix) for the full list of options, or run:
 
 ```shell
-nixos-option services.pumpkin-mc
+nixos-option services.pumpkin
 ```
 
 ## Test Server
 
-Pumpkin has a test server maintained by @kralverde. It runs on the latest commit of Pumpkin's master branch.
+@kralverde maintains a public test server. Its version may differ from `0.3.0+26.4-26.70`. To reproduce the examples, run the pinned release locally.
 
 - **IP:** pumpkin.kralverde.dev
 

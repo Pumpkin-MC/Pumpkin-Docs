@@ -1,15 +1,15 @@
 # Events
 
-Call `events.listen` from `onLoad(context)` with an event type, priority, blocking flag, and listener.
+Use `events.observe` in `onLoad` to log each player joining the server.
 
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Event
-import pumpkin.Logging
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.plugin.Events
+import org.pumpkinmc.api.Logging
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -22,26 +22,22 @@ class ExamplePlugin : PumpkinPlugin() {
     )
 
     override fun onLoad(context: PluginContext): Result<Unit> {
-        events.listen(
-            context,
-            Event.EventType.PLAYER_JOIN_EVENT,
-            Event.EventPriority.NORMAL,
-            true,
-        ) { _, event ->
-            if (event is Event.Event.PlayerJoinEvent) {
-                Logging.log(Logging.Level.INFO, "A player joined")
+        events.observe(context, Events.PlayerJoinEvent) { _, join ->
+            join.player.use { player ->
+                join.joinMessage.use {
+                    Logging.log(Logging.Level.INFO, "${player.getName()} joined")
+                }
             }
-            event
         }
         return Result.success(Unit)
     }
 }
 ```
 
-`Event.EventType` selects the event. The listener receives an `Event.Event` variant and must return it, with any changes. This example returns it unchanged.
+`observe` reads the typed payload without writing it back. The player and message are owned handles, so `use` closes each one. The SDK closes the server handle.
 
-With `blocking = true`, Pumpkin waits for the callback before continuing the event. Use it when the returned event must affect processing. The API assigns the handler ID.
+To change an event, use `events.listen(context, Events.PlayerJoinEvent, blocking = true)` and edit the payload in place. The SDK writes it back on successful return. Close discarded handles, keeping the ones you transfer back to Pumpkin open.
 
-`events.listen` returns an `EventSubscription`. `unregister()` returns `true` if it removed the registration and `false` if the registration was already gone. An in-progress callback may still finish. Remaining subscriptions are removed on unload.
+Both methods return an `EventListener`. Calling `close()` stops its Kotlin callback. The host registration lasts until the plugin unloads.
 
-See the [event types](https://github.com/Pumpkin-MC/Pumpkin/blob/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1/event.wit) for data fields and the [callback reference](./callbacks#kotlin-callback-layer) for the WIT calls behind `events.listen`.
+See the [event types](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/event.wit) for data fields and the [callback reference](./callbacks#kotlin-callback-layer) for the WIT calls behind `events.listen`.

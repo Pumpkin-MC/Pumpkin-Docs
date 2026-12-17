@@ -3,7 +3,7 @@
 If you see `gametest.register not implemented` in the log, the call reached Pumpkin. Check the server revision before changing your callback.
 
 > [!WARNING]
-> In [Pumpkin revision `593f95d71`](https://github.com/Pumpkin-MC/Pumpkin/blob/593f95d718f3b36c0bf60f068bcb870b182bcd22/crates/pumpkin-wasm-host/src/gametest.rs), `register` and `registerAsync` return an implementation error. The example logs that error and leaves the plugin loaded.
+> In [Pumpkin revision `6f6321a82`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-wasm-host/src/gametest.rs), `register` and `registerAsync` return an implementation error. The example logs that error and leaves the plugin loaded.
 
 ## Register a callback
 

@@ -6,7 +6,7 @@ Offline accounts, that is, accounts generated from a player's username without c
 
 ## Offline server
 
-By default, `online_mode` is enabled in the configuration (`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`). This enables authentication, disabling offline accounts. If you want to allow offline accounts, you can disable `online_mode` in `pumpkin.toml`.
+By default, `online_mode` is enabled in the configuration (`[networking.java]` / `[networking.bedrock]`). This enables authentication, disabling offline accounts. If you want to allow offline accounts, you can disable `online_mode` in `pumpkin.toml`.
 
 ## How Yggdrasil Auth works
 
@@ -28,30 +28,38 @@ Pumpkin supports custom authentication servers and fallbacks configured in `pump
 
 ### Game Profile
 
+These type definitions come from `pumpkin_core::net`, `pumpkin_protocol` and `pumpkin_util`. The deserializer `from_vec` wraps the properties in `ArcSwap`. Read the current snapshot with `profile.properties.load()`.
+
 ```rust
-struct GameProfile {
-    id: UUID,
-    name: String,
-    properties: Vec<Property>,
-    profile_actions: Option<Vec<ProfileAction>>, // Optional, only present when actions are applied
+#[derive(Deserialize, Debug)]
+pub struct GameProfile {
+    pub id: Uuid,
+    pub name: String,
+    #[serde(deserialize_with = "from_vec")]
+    pub properties: ArcSwap<Vec<Property>>,
+    #[serde(rename = "profileActions")]
+    pub profile_actions: Option<Vec<ProfileAction>>,
 }
 ```
 
 #### Property
 
 ```rust
-struct Property {
-    name: String,
-    value: String, // Base64 encoded
-    signature: Option<String>, // Optional, Base64 encoded
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Property {
+    pub name: Box<str>,
+    pub value: Box<str>,
+    pub signature: Option<Box<str>>,
 }
 ```
 
 #### Profile Action
 
 ```rust
-enum ProfileAction {
-    FORCED_NAME_CHANGE,
-    USING_BANNED_SKIN,
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProfileAction {
+    ForcedNameChange,
+    UsingBannedSkin,
 }
 ```

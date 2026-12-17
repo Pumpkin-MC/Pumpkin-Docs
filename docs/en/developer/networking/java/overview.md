@@ -1,6 +1,6 @@
 # Java Edition Networking Overview
 
-The Java Edition network stack handles standard Minecraft PC clients connecting over TCP. Wire-level structures and serialization logic reside in `pumpkin-protocol::java`, while connection management and gameplay packet handlers reside in `pumpkin::net::java`.
+The Java Edition network stack handles standard Minecraft PC clients connecting over TCP. Wire-level structures and serialization logic reside in `pumpkin_protocol::java`, while connection management and gameplay packet handlers reside in `pumpkin_core::net::java`.
 
 ---
 
@@ -25,13 +25,13 @@ The Minecraft Java protocol operates as an explicit finite state machine. Every 
 
 ---
 
-## Connection Representation: `JavaClient` vs. `Player`
+## Connection Representation: `PendingConnection` vs. `Player`
 
 To keep memory usage minimal and prevent unnecessary allocations, Pumpkin cleanly separates pre-play connections from active players:
 
-### `JavaClient`
+### `PendingConnection`
 - **Scope**: Exists across `Handshake`, `Status`, `Login`, and `Config` states.
-- **Location**: `crates/pumpkin/src/net/java/mod.rs`.
+- **Location**: `crates/pumpkin-core/src/net/java/pending.rs`.
 - **Characteristics**:
   - Contains connection metadata: client protocol version, remote address, encryption/compression state.
   - Has no world coordinates, no physics, no inventory, and no living entity.
@@ -39,17 +39,17 @@ To keep memory usage minimal and prevent unnecessary allocations, Pumpkin cleanl
 
 ### `Player`
 - **Scope**: Exists solely during the `Play` state.
-- **Location**: `crates/pumpkin/src/entity/player/`.
+- **Location**: `crates/pumpkin-core/src/entity/player.rs`.
 - **Characteristics**:
   - Implements `EntityBase`, representing a living entity inside a `World` and `Level`.
   - Holds inventory screens, health, hunger, velocities, and chunk view subscription queues.
-  - Contains an `Arc<JavaClient>` reference for network transmission.
+  - Contains an `Arc<ClientPlatform>` (`ClientPlatform::Java`) reference for network transmission.
 
 ---
 
 ## Multi-Version Support (`JavaMinecraftVersion`)
 
-Pumpkin supports multiple Minecraft client versions. Protocol differences are handled cleanly via `pumpkin_util::version::JavaMinecraftVersion`:
+Java Play dispatch uses `CURRENT_MC_VERSION`. Plugins may register other versions with `context.register-java-versions` and translate packets. Codecs accept `pumpkin_util::version::JavaMinecraftVersion` when reading or writing a specific protocol version.
 
 - Packet IDs may differ across Minecraft versions. The `#[java_packet(ID)]` macro works with `pumpkin-data` to resolve the correct ID for the target version.
 - When reading or writing packets, methods accept a `&JavaMinecraftVersion` reference to conditionally include or omit fields that changed in specific Minecraft updates.
@@ -67,8 +67,8 @@ if *version <= JavaMinecraftVersion::V_1_7_6 {
 
 Incoming Java packets pass through a structured pipeline:
 
-1. **Length Framing**: `tokio_util::codec` decodes VarInt frame lengths.
+1. **Framing** uses `TCPNetworkDecoder` to read VarInt frame lengths.
 2. **Decompression & Decryption**: If enabled, the raw buffer is decrypted via AES/CFB8 and decompressed via ZLib.
-3. **Plugin Event Interception**: A `PacketReceivedEvent` is dispatched to the plugin manager. Plugins can inspect or cancel the packet before server processing.
-4. **ID Dispatching**: The packet ID is matched against version-specific constants in `crates/pumpkin/src/net/java/mod.rs` (or the respective state module).
+3. **Interception** runs registered `PacketReceivedEvent` handlers in Play. `fire_blocking` returns the event, including any changes or cancellation.
+4. **ID Dispatching**: The packet ID is matched against version-specific constants in `crates/pumpkin-core/src/net/java/mod.rs` (or the respective state module).
 5. **Handling**: The packet struct is deserialized and processed by state-specific handler functions.

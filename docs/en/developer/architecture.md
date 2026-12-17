@@ -12,24 +12,24 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
 
 | Layer | Crates | Responsibilities |
 | :--- | :--- | :--- |
-| **Core Runtime** | `pumpkin` | Game loop, world ticking, player sessions, entity management, and event loops |
+| **Core Runtime** | `pumpkin`, `pumpkin-core` | Game loop, world ticking, player sessions, entity management, and event loops |
 | **Networking & Protocols** | `pumpkin-protocol`, `pumpkin-auth`, `pumpkin-nbt` | Java/Bedrock packet serialization, Yggdrasil & Xbox Live authentication, SNBT |
 | **World & Gameplay** | `pumpkin-world`, `pumpkin-inventory`, `pumpkin-command` | Region I/O (Anvil/Linear), terrain generation, block ticking, containers, Brigadier tree |
-| **Extensibility** | `pumpkin-plugin-runtime`, `pumpkin-host-bindings`, `pumpkin-plugin-api`, `pumpkin-plugin-wit` | WebAssembly plugin execution via Wasmtime, WIT host APIs, native and WASM loaders |
+| **Extensibility** | `pumpkin-plugin-runtime`, `pumpkin-wasm-host`, `pumpkin-plugin-api`, `pumpkin-plugin-wit` | WebAssembly plugin execution via Wasmtime, WIT host APIs, native and WASM loaders |
 | **Foundations** | `pumpkin-data`, `pumpkin-config`, `pumpkin-util` | Code-generated registries, typed configuration files, mathematical vectors, permissions |
 
 ---
 
 ## Detailed Crate Breakdown
 
-### 1. `pumpkin` (Core Server)
-- **Path**: `crates/pumpkin`
+### 1. `pumpkin` / `pumpkin-core` (Core Server)
+- **Path**: `crates/pumpkin`, `crates/pumpkin-core`
 - **Purpose**: The main server binary and centralized orchestration engine.
 - **Responsibilities**:
   - Initializes configuration, logging (`tracing`), and telemetry.
   - Spawns Tokio network listeners for Minecraft: Java Edition, Bedrock Edition, RCON, Query, and LAN broadcast.
   - Manages the server tick loop (`Server::tick`), coordinating world updates, player actions, entity movements, and chunk broadcasting.
-  - Dispatches incoming client packets through `crates/pumpkin/src/net/java/` and `net/bedrock/`.
+  - Dispatches incoming client packets through `crates/pumpkin-core/src/net/java/` and `net/bedrock/`.
   - Integrates the plugin manager, firing event handlers before and after packet processing.
 
 ### 2. `pumpkin-protocol` (Network Protocol)
@@ -105,11 +105,10 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
 
 ### 10. `pumpkin-plugin-*` (Extensibility Infrastructure)
 - **Paths**:
-  - `crates/pumpkin-plugin-api`: The Rust developer SDK for compiling native plugins.
-  - `crates/pumpkin-plugin-runtime`: Wasmtime-powered WebAssembly execution host.
-  - `crates/pumpkin-plugin-wit`: WebAssembly Interface Type (WIT) specifications.
-  - `crates/pumpkin-host-bindings`: Auto-generated host bindings connecting Wasmtime and the server core.
-- **Purpose**: Enables safe, polyglot plugin execution (Rust, Python, C#, C, Go, Kotlin) with sandboxed memory and near-native performance.
+  - `crates/pumpkin-plugin-api` provides the Rust SDK for Wasm and native WIT plugins.
+  - `crates/pumpkin-plugin-runtime` manages execution, lifecycle and reentry.
+  - `crates/pumpkin-plugin-wit/v0.2` contains the [`pumpkin:plugin@0.2.0` interfaces](./plugins/).
+  - `crates/pumpkin-wasm-host` implements the WIT host functions and the Wasm and native WIT loaders.
 
 ### 11. `pumpkin-util` & `pumpkin-macros` (Foundations)
 - **Paths**: `crates/pumpkin-util`, `crates/pumpkin-macros`, `crates/pumpkin-api-macros`

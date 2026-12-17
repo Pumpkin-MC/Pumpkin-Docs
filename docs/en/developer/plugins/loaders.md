@@ -1,6 +1,6 @@
 # Adding a Plugin Loader
 
-Pumpkin's plugin architecture is runtime-agnostic. The server does not assume all plugins run in WebAssembly or native shared libraries; instead, all execution runtimes implement the unified [`PluginLoader`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/plugin/loader/mod.rs) trait.
+Pumpkin's plugin architecture is runtime-agnostic. The server does not assume all plugins run in WebAssembly or native shared libraries; instead, all execution runtimes implement the unified [`PluginLoader`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/plugin/loader/mod.rs) trait.
 
 This guide explains how `PluginLoader` operates and demonstrates how to implement a custom loader for new script runtimes or virtual machines (such as Lua, JavaScript/Boa, or GraalVM).
 
@@ -8,7 +8,7 @@ This guide explains how `PluginLoader` operates and demonstrates how to implemen
 
 ## The `PluginLoader` Trait
 
-All plugin loaders implement the `PluginLoader` trait located in `crates/pumpkin/src/plugin/loader/mod.rs`:
+All plugin loaders implement the `PluginLoader` trait located in `crates/pumpkin-core/src/plugin/loader/mod.rs`:
 
 ```rust
 use std::{any::Any, path::Path, pin::Pin, sync::Arc};
@@ -41,6 +41,12 @@ pub trait PluginLoader: Send + Sync {
 
     /// Indicates whether the runtime supports safe unloading without memory leaks.
     fn can_unload(&self) -> bool;
+
+    fn is_signed(&self, _path: &Path) -> bool { true }
+    fn on_tick(&self, _server: &Arc<crate::server::Server>) {}
+    fn binding_language(&self, _data: &(dyn Any + Send + Sync)) -> Option<String> {
+        None
+    }
 }
 ```
 
@@ -48,19 +54,12 @@ pub trait PluginLoader: Send + Sync {
 
 ## Existing Loaders in Pumpkin
 
-Pumpkin currently provides two official loaders:
+The dedicated server installs two loaders from [`pumpkin-wasm-host`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-wasm-host/src/lib.rs) for the `pumpkin:plugin@0.2.0` world.
 
-1. **`NativePluginLoader` (`loader/native.rs`)**:
-   - Matches dynamic library files (`.so` on Linux, `.dll` on Windows, `.dylib` on macOS).
-   - Dynamically links the library using [`libloading`](https://docs.rs/libloading/).
-   - Locates and invokes the extern entrypoint function (`pumpkin_plugin_init`).
-   - `can_unload()` returns `false` due to OS-level shared library unloading hazards.
-2. **`WasmPluginLoader` (`loader/wasm/mod.rs`)**:
-   - Matches `.wasm` files.
-   - Verifies cryptographic signatures (see [WASM Signing](/developer/plugins/wasm-signing)).
-   - JIT-compiles WebAssembly components using [Wasmtime](https://wasmtime.dev/).
-   - Links host WIT exports (`pumpkin-host-bindings`).
-   - `can_unload()` returns `true` because Wasmtime safely drops guest memory.
+1. `WasmPluginLoader` runs `.wasm` components in Wasmtime. It supports unloading, [signature verification](./wasm-signing) and scheduled tasks.
+2. `NativeWitPluginLoader` recognizes WIT exports in native libraries (`.so`, `.dll`, `.dylib`). It shares the Wasm loader's reentry policy and keeps the library loaded on Windows.
+
+`PluginManager::new` appends the legacy Rust ABI loader (`NativePluginLoader`) as a fallback after all supplied loaders.
 
 ---
 
@@ -69,22 +68,27 @@ Pumpkin currently provides two official loaders:
 Here is how to create a custom loader (e.g., for a scripting runtime):
 
 ### Step 1: Define the Loader Struct
-Create a new file in `crates/pumpkin/src/plugin/loader/my_loader.rs`:
+Create a new file in `crates/pumpkin-core/src/plugin/loader/my_loader.rs`:
 
 ```rust
 use std::{any::Any, path::Path, sync::Arc};
 use crate::plugin::loader::{LoaderError, PluginLoadFuture, PluginLoader, PluginUnloadFuture};
-use crate::plugin::{PluginMetadata, api::Plugin};
+use crate::plugin::{Context, Plugin, PluginFuture, PluginMetadata};
 
 pub struct MyCustomLoader;
+struct ScriptPlugin(String);
 
-impl MyCustomLoader {
-    #[must_use]
-    pub fn new() -> Self {
-        Self
+impl Plugin for ScriptPlugin {
+    fn on_load(&self, _context: Arc<Context>) -> PluginFuture<'_, Result<(), String>> {
+        Box::pin(async move {
+            tracing::info!("{}", self.0);
+            Ok(())
+        })
     }
 }
 ```
+
+This minimal runtime treats the contents of each `.script` file as a message to log at startup. Join the next three snippets into one `impl PluginLoader` block.
 
 ### Step 2: Implement File Recognition (`can_load`)
 Check the file extension or inspect header bytes:
@@ -99,31 +103,34 @@ impl PluginLoader for MyCustomLoader {
 ```
 
 ### Step 3: Implement Asynchronous Loading (`load`)
-The `load` method reads the script, initializes the VM, registers server host callbacks, and returns a tuple containing:
+The loader reads the file and returns three values.
 1. `Arc<dyn Plugin>`: The generic plugin handle.
-2. `PluginMetadata`: Name, author, version, description.
+2. `PluginMetadata` includes the name, version, authors, description, dependencies and permissions.
 3. `Box<dyn Any + Send + Sync>`: Loader-specific context (e.g., VM state) retained for unloading.
 
 ```rust
     fn load<'a>(&'a self, path: &'a Path) -> PluginLoadFuture<'a> {
         Box::pin(async move {
-            let script_content = tokio::fs::read_to_string(path).await
-                .map_err(|e| LoaderError::InitializationFailed(e.to_string()))?;
-
-            // 1. Parse plugin metadata from header or accompanying manifest
+            let source = tokio::fs::read_to_string(path).await
+                .map_err(|err| LoaderError::InitializationFailed(err.to_string()))?;
+            let name = path.file_stem().and_then(|s| s.to_str())
+                .ok_or(LoaderError::MetadataMissing)?;
             let metadata = PluginMetadata {
-                name: "ExampleScript".into(),
+                name: name.to_owned(),
                 version: "1.0.0".into(),
                 authors: vec!["Author".into()],
-                description: Some("Custom script plugin".into()),
+                description: "Logs a message on load".into(),
+                dependencies: vec![],
+                permissions: vec![],
             };
-
-            // 2. Initialize runtime instance
-            let plugin_instance = Arc::new(MyScriptPluginWrapper::new(script_content));
-            let runtime_state: Box<dyn Any + Send + Sync> = Box::new(());
-
-            Ok((plugin_instance, metadata, runtime_state))
+            let plugin: Arc<dyn Plugin> = Arc::new(ScriptPlugin(source));
+            let state: Box<dyn Any + Send + Sync> = Box::new(());
+            Ok((plugin, metadata, state))
         })
+    }
+
+    fn is_signed(&self, _path: &Path) -> bool {
+        false
     }
 ```
 
@@ -145,17 +152,24 @@ If your runtime can cleanly terminate without leaking resources:
 }
 ```
 
-### Step 5: Register the Loader in `PluginManager`
+### Step 5: Register the Loader in `dedicated_server.rs`
 
-Open `crates/pumpkin/src/plugin/mod.rs` and register your loader in `PluginManager::new()`:
+Add `pub mod my_loader;` to `crates/pumpkin-core/src/plugin/loader/mod.rs`. In `crates/pumpkin/src/dedicated_server.rs`, include the new loader in the list passed to `PumpkinServer::new`.
 
 ```rust
-// In crates/pumpkin/src/plugin/mod.rs
-let mut loaders: Vec<Box<dyn PluginLoader>> = Vec::new();
+use pumpkin_core::plugin::loader::my_loader::MyCustomLoader;
 
-loaders.push(Box::new(NativePluginLoader::new()));
-loaders.push(Box::new(WasmPluginLoader::new()));
-loaders.push(Box::new(MyCustomLoader::new())); // Add custom loader
+let wasm_loader = Arc::new(WasmPluginLoader::new(
+    config.advanced.plugins.verify_signatures,
+));
+let native_wit_loader = Arc::new(wasm_loader.native_wit_loader());
+let plugin_loaders: Vec<Arc<dyn PluginLoader>> = vec![
+    wasm_loader,
+    native_wit_loader,
+    Arc::new(MyCustomLoader),
+];
 ```
 
 During server startup, Pumpkin iterates through all registered loaders in sequence when scanning the `plugins/` folder, dispatching each file to the first loader whose `can_load` returns `true`.
+
+To try it, place a line of text in `plugins/hello.script` on a test server that allows unsigned plugins. The loader reports these files as unsigned, so the server can enforce its `allow_unsigned` policy.

@@ -1,8 +1,8 @@
 # Vanilla Data Extractor
 
-The [Pumpkin Extractor](https://github.com/Pumpkin-MC/Extractor) is a dedicated Fabric mod written in Kotlin that introspects a running vanilla Minecraft server or client to dump authoritative game registries and runtime metadata into structured JSON files.
+[Pumpkin Extractor](https://github.com/Pumpkin-MC/Extractor) starts a vanilla Minecraft server with Mixins. Its Kotlin extractors read live registries and write JSON. For Pumpkin 0.3, use Minecraft Java Edition 26.4 and JDK 25.
 
-These JSON dumps are consumed by [`pumpkin-codegen`](/developer/codegen) to generate strongly-typed Rust code in `pumpkin-data` and `pumpkin-world`.
+These JSON dumps are consumed by [`pumpkin-codegen`](/developer/codegen) to generate strongly-typed Rust code in `pumpkin-data`.
 
 ---
 
@@ -19,15 +19,15 @@ Before creating a new extractor, it is crucial to understand Pumpkin's data hier
 | Source | When to Use | Examples |
 | :--- | :--- | :--- |
 | **Vanilla Datapacks** *(Preferred)* | Any data officially serialized as JSON by Mojang in `data/minecraft/`. | Recipes, tags (`blocks`, `items`, `fluids`), biomes, dimension types, damage types, trim materials, worldgen noise parameters. |
-| **Fabric Extractor** *(Only when necessary)* | Game data **hardcoded in Java bytecode** that cannot be exported from raw datapack files. | Block collision shapes, AABB bounding boxes, block hardness, packet ID-to-state mappings, entity tracked data IDs, fuel burn durations, composter chances, and flower pot conversion tables. |
+| **Extractor** | Runtime data missing from the datapack. | Block collision shapes and hardness, packet IDs, tracked entity data and flower pot conversions. |
 
 ---
 
-## Extractor Mod Architecture
+## Extractor Architecture
 
-The Extractor runs on top of the Fabric loader using official Fabric Yarn mappings:
+The `extract` Gradle task runs `de.snowii.extractor.launch.Launch` in the `run/` directory.
 
-- **Mod Entry Point (`src/main/kotlin/de/snowii/extractor/Extractor.kt`)**: Registers with Fabric's `ServerLifecycleEvents.SERVER_STARTED` event. When the headless server finishes booting, it invokes all registered extractors and dumps files to `run/pumpkin_extractor_output/`.
+- `ServerStartedMixin.java` calls `Extractor().run(server)` when the server starts. The loop in `src/main/kotlin/de/snowii/extractor/Extractor.kt` runs each extractor, then stops the server.
 - **Extractor Interface**: Every data extractor implements the `Extractor.Extractor` interface:
   ```kotlin
   interface Extractor {
@@ -51,44 +51,35 @@ Follow this step-by-step workflow when you need to extract new hardcoded vanilla
 ### Step 1: Verify the Data Cannot Be Sourced from Datapacks
 Inspect the official Minecraft client/server JAR or Mojang's data reports:
 - Check `data/minecraft/` for existing registries, tags, or JSON definitions.
-- If the data is present in the datapack, add it directly to `Pumpkin/assets/datapacks/` instead of writing an extractor.
+- If the data is already in the datapack, read it from `Pumpkin/assets/datapack/data/minecraft/` in the generator. The `pumpkin-data` build script creates this directory.
 
 ### Step 2: Create the Extractor Class
 If the data is hardcoded in Java methods, create a new Kotlin class in:
 ```text
-src/main/kotlin/de/snowii/extractor/extractors/<ExtractorName>.kt
+src/main/kotlin/de/snowii/extractor/extractors/ItemIds.kt
 ```
 
-Implement the `Extractor.Extractor` interface:
+This example extracts the numeric registry ID of each item. `Items.kt` already includes these IDs in `items.json`, so reuse that file in production.
 
 ```kotlin
 package de.snowii.extractor.extractors
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.JsonPrimitive
 import de.snowii.extractor.Extractor
-import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.registries.Registries
 import net.minecraft.server.MinecraftServer
-import net.minecraft.world.item.Item
-import net.minecraft.world.item.ItemStack
 
-class Fuels : Extractor.Extractor {
-    override fun fileName(): String {
-        return "fuels.json"
-    }
+class ItemIds : Extractor.Extractor {
+    override fun fileName(): String = "item_ids.json"
 
     override fun extract(server: MinecraftServer): JsonElement {
-        val fuelsJson = JsonObject()
-
-        // Query vanilla runtime methods
-        server.fuelValues().fuelItems().forEach { fuel ->
-            val itemId = BuiltInRegistries.ITEM.getKey(fuel).toString()
-            val burnDuration = server.fuelValues().burnDuration(ItemStack(fuel))
-            fuelsJson.add(itemId, JsonPrimitive(burnDuration))
+        val items = server.registryAccess().lookupOrThrow(Registries.ITEM)
+        val ids = JsonObject()
+        items.listElements().forEach { holder ->
+            ids.addProperty(holder.key().identifier().toString(), items.getId(holder.value()))
         }
-
-        return fuelsJson
+        return ids
     }
 }
 ```
@@ -99,10 +90,11 @@ Open `src/main/kotlin/de/snowii/extractor/Extractor.kt` and add an instance of y
 ```kotlin
 val extractors = arrayOf(
     // ... existing extractors ...
-    Blocks(),
-    Items(),
     Entities(),
-    Fuels(), // [!code ++]
+    Items(),
+    ItemIds(), // [!code ++]
+    DataComponent(),
+    Blocks(),
 )
 ```
 
@@ -110,21 +102,22 @@ val extractors = arrayOf(
 Execute the headless server task in the Extractor repository:
 
 ```bash
-./gradlew runServer
+./gradlew extract
 ```
 
 Once the extraction finishes, locate your new JSON file in:
 ```text
-run/pumpkin_extractor_output/<your_file>.json
+run/pumpkin_extractor_output/item_ids.json
 ```
 
 ### Step 5: Integrate with `pumpkin-codegen`
 1. Move the generated JSON file into Pumpkin:
    ```bash
-   cp run/pumpkin_extractor_output/fuels.json ../Pumpkin/assets/
+   cp run/pumpkin_extractor_output/item_ids.json ../Pumpkin/assets/
+   cd ../Pumpkin
    ```
 2. In the `Pumpkin` repository, open `tools/pumpkin-codegen`:
-   - Create a parser for `<your_file>.json`.
+   - Create a parser for `item_ids.json`.
    - Write a code generation template to produce the corresponding Rust structs or static lookup tables in `crates/pumpkin-data`.
 3. Run code generation:
    ```bash
