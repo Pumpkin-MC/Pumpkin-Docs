@@ -2,7 +2,7 @@
 
 In Pumpkin 0.3, the host verifies the [marketplace](https://market.pumpkinmc.org) signature and exposes the signed metadata through WIT 0.2. The Rust crate `pumpkin-plugin-utils` can cache this metadata for the rest of the plugin.
 
-## Reading marketplace metadata in Wasm
+## Reading Marketplace Metadata in Wasm
 
 In the [Rust project](./creating-project), use the same Git revision for both crates. Disable default features on `pumpkin-plugin-utils`. In this revision the `license`, `updater` and `crashlytics` features pull in a blocking HTTP client whose Tokio dependencies fail to compile for `wasm32-wasip3`.
 
@@ -69,7 +69,7 @@ Later callbacks can use `pumpkin_plugin_utils::get_metadata()`, which returns `N
 | `issued_at` | `String` | ISO-8601 timestamp when the binary/license was issued. |
 | `wasm_signature_hex` | `Option<String>` | Optional signature for authenticated reporting. |
 
-## Checking licenses and updates in a native tool
+## Checking Licenses and Updates in a Native Tool
 
 Use a separate Rust library outside the Wasm project for these blocking calls. Build it for the native target. The functions below take verified `PumpkinMetadata` from a trusted caller. A native program and a Wasm plugin have separate caches.
 
@@ -78,7 +78,7 @@ Use a separate Rust library outside the Wasm project for these blocking calls. B
 pumpkin-plugin-utils = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = "6f6321a824462476d958f854b29c11bf005e6993", default-features = false, features = ["license", "updater"] }
 ```
 
-### Look for a new version
+### Look for a New Version
 
 Pass the current name, version and marketplace URL to `UpdateChecker`. Inspect `update_available` and `latest_version` on the response.
 
@@ -97,7 +97,7 @@ pub fn check_update(meta: &PumpkinMetadata) -> Result<CheckUpdateResponse, Updat
 }
 ```
 
-### Check a license online
+### Check a License Online
 
 Append the functions below to the same file. Pass `None` to use the embedded license key or `Some(key)` to override it. The SDK tries to cache a seven-day lease in `license_lease.json` for a valid license. It can also cache a rejection. The cache and debug logs can contain the license key. Restrict access to the data directory and avoid debug logging for license requests.
 
@@ -117,7 +117,7 @@ pub fn check_license(
 }
 ```
 
-### Inspect the cached lease
+### Inspect the Cached Lease
 
 In this SDK, `evaluate_license` can return `Valid` without a cached lease or `GracePeriod` after an explicit rejection. `Invalid` indicates a missing key for a paid plugin. The enum also defines `Unsigned`, but this method never returns it. Use the cached status only for diagnostics. For paid access, check the online response and handle `Ok(false)` separately from a request error.
 

@@ -2,7 +2,7 @@
 
 `pumpkin.store` keeps data a plugin has for each player, such as coins, homes or statistics. It also works for anything else with a name, like worlds or spawn points. Every entry is a file in the plugin's data folder, JSON by default, so it needs the `fs.read.data` and `fs.write.data` permissions.
 
-## A store
+## A Store
 
 The data is a struct whose fields all have defaults:
 
@@ -54,7 +54,7 @@ Each player gets a file named after their UUID, here `plugins/data/my-zig-plugin
 }
 ```
 
-## How entries are kept
+## How Entries Are Kept
 
 - An entry is read from its file the first time it is used. A player without a file starts with the defaults, and no file is written until something changes.
 - Entries that changed are written every minute and when the plugin unloads. `autosave` sets the interval, for example `.{ .dir = "players", .autosave = .seconds(30) }`.
@@ -66,7 +66,7 @@ Each player gets a file named after their UUID, here `plugins/data/my-zig-plugin
 
 `player` and `get` return an error instead of the entry when its file can't be used. `error.InvalidData` means the file cannot be decoded into the struct with the selected codec, for example after a bad edit by hand. The error is logged with the file's path, and the file is left as it is instead of being reset to the defaults, so fixing the file brings the data back. `error.ReadFailed` usually means a missing `fs` permission.
 
-## File formats and limits
+## File Formats and Limits
 
 The store's `codec` decides the file extension and how entries are written and read. `pumpkin.store.json(Profile, .indent_2)` is the default. Other JSON layouts, such as `.indent_4` and `.minified`, use the same format with different whitespace. `pumpkin.store.toml(Profile)` stores entries in `.toml` files.
 
@@ -81,7 +81,7 @@ var profiles: pumpkin.store.Store(Profile) = .{
 
 `max_size` limits each file read to 16 MiB unless changed. A custom `store.Codec(Profile)` supplies an `extension`, an `encode` function and a `decode` function. The decoder must allocate strings and slices with its supplied allocator, which lives as long as the entry. Changing a codec does not migrate existing files.
 
-## Strings and lists
+## Strings and Lists
 
 A string or slice stored in an entry has to live as long as the entry. `allocator` returns memory with exactly that lifetime:
 
@@ -100,7 +100,7 @@ fn addHome(player: pumpkin.Player, name: []const u8) !void {
 
 That memory is freed when the entry is dropped. Since an entry can be dropped between callbacks, look it up again in every callback instead of keeping the pointer.
 
-## Other keys
+## Other Keys
 
 `profiles.get(key)` returns the entry for any key, such as `overworld`. Keys may contain letters, digits, `-`, `_` and `.`, and can't be empty or start with a `.`, which keeps them inside the store's folder. `player(p)` is `get` with the player's UUID. The default check is also public as `store.isValidKey`. Replace `valid_key` to accept different keys; a custom check must keep the resulting path inside the store's folder.
 
@@ -112,7 +112,7 @@ Entries of players who are offline can be read with their UUID. The server only 
 
 **Why is `exists(key)` true when the file is missing?** Try `get` on a new key, then `save` without changing any fields. The default value is cached and its encoded hash is already the baseline. Saving skips identical bytes. Change a field and save again to create the file. If you need to distinguish a first visit, check before `get` and account for file access errors.
 
-## Explicit saves and cached files
+## Explicit Saves and Cached Files
 
 ```zig
 fn saveProfile(player: pumpkin.Player) !void {
@@ -127,7 +127,7 @@ While an entry is cached, changing its file on disk does not refresh it. Stop th
 
 The [vault example](./menus#a-vault-with-pages) snapshots its current menu into store data before navigation and on close. Its normal autosave still controls when that changed data reaches disk.
 
-## Data during an API upgrade
+## Data During an API Upgrade
 
 Back up the store and test a known player on a copy before enabling autosave. Keep the plugin name, keys, directory and codec stable. Changing the host API does not convert saved files.
 

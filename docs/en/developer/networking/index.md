@@ -1,6 +1,6 @@
 # Networking Overview
 
-Pumpkin is built with a high-performance, asynchronous networking stack capable of servicing both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition** clients simultaneously.
+Pumpkin's asynchronous networking stack serves **Minecraft: Java Edition** and **Minecraft: Bedrock Edition** clients simultaneously.
 
 All protocol definitions, serialization traits, and wire-level codecs are isolated in the [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-protocol) crate, while client connection management, session state machines, and gameplay packet dispatching are managed in [`pumpkin-core/src/net`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net).
 
@@ -8,7 +8,7 @@ All protocol definitions, serialization traits, and wire-level codecs are isolat
 
 ## Supported Editions
 
-Pumpkin separates network implementations by edition due to their fundamentally distinct transport layers, packet encodings, and state models:
+Pumpkin uses separate networking implementations for each edition because the transport layers, packet encodings, and state models differ.
 
 | Feature | Minecraft: Java Edition | Minecraft: Bedrock Edition |
 | :--- | :--- | :--- |

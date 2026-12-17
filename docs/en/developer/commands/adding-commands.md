@@ -1,6 +1,6 @@
 # Adding a Command
 
-This guide explains how to implement and register a new command in the Pumpkin server codebase.
+Learn how to implement and register a command in Pumpkin.
 
 Commands in Pumpkin are implemented in the `crates/pumpkin-core/src/command/commands/` directory and registered into the central [`CommandDispatcher`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-command/src/node/dispatcher.rs) during server initialization.
 
@@ -18,7 +18,7 @@ A typical command file contains:
 
 ## Step-by-Step Implementation: Creating `/heal`
 
-Let's implement a complete `/heal` command that can heal either the executing player or a set of target players:
+Implement `/heal` so it can heal the player who runs the command or a group of target players.
 
 ```
 /heal                 -> Heals the executing sender

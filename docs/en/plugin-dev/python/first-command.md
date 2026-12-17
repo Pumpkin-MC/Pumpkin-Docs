@@ -1,12 +1,12 @@
 # Creating Your First Command
 
-Registering and handling custom commands in Pumpkin with Python is designed to be straightforward and expressive.
+Register a custom command in Python and handle it when a player runs it.
 
 ---
 
 ## 1. Quick Example
 
-Here is a complete, minimal Python plugin (`main.py`) that registers a `/hello` command with permission checks and sends a response back to the player.
+This complete Python plugin (`main.py`) registers `/hello`, checks permissions, and replies to the player.
 
 ```python [main.py]
 from pumpkin_api import (
@@ -55,7 +55,7 @@ register_plugin(MyPlugin)
 
 ## 2. In-Game Preview
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+Once you register the command, the Minecraft client provides autocompletion, syntax validation, and syntax highlighting.
 
 <img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
 
@@ -94,5 +94,5 @@ await self.register_command(ctx, cmd, self.hello, permission="my_python_plugin:h
 
 ## Next Steps
 
-- Check out [Events](./events) to handle player actions and server events in Python.
+- See [Events](./events) to handle player actions and server events in Python.
 - Learn more about [Basic Logic](./basic-logic).

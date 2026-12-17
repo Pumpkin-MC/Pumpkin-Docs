@@ -2,7 +2,7 @@ import { defineConfig } from "vitepress";
 
 export const en = defineConfig({
     lang: "en-US",
-    description: "A High-performance Minecraft server software written in Rust",
+    description: "A high-performance Minecraft server written in Rust",
 
     themeConfig: {
         siteTitle: "Pumpkin Docs",
@@ -46,7 +46,7 @@ export const en = defineConfig({
                 items: [
                     { text: "Overview", link: "/admin/introduction" },
                     { text: "Migrating from Bukkit", link: "/admin/migrating-from-bukkit" },
-                    { text: "Server Hosters Guide", link: "/admin/server-hosters" },
+                    { text: "Guide for Server Hosters", link: "/admin/server-hosters" },
                     {
                         text: "Configuration",
                         collapsed: true,
@@ -68,7 +68,7 @@ export const en = defineConfig({
                             { text: "Logging", link: "/config/logging" },
                             { text: "Query", link: "/config/query" },
                             { text: "Management (MSMP)", link: "/config/management" },
-                            { text: "PVP", link: "/config/pvp" },
+                            { text: "PvP", link: "/config/pvp" },
                             { text: "LAN Broadcast", link: "/config/lan-broadcast" },
                             { text: "Telemetry", link: "/config/telemetry" },
                         ],
@@ -209,7 +209,7 @@ export const en = defineConfig({
                         items: [
                             { text: "Overview", link: "/developer/plugins/" },
                             { text: "Adding a Plugin Loader", link: "/developer/plugins/loaders" },
-                            { text: "WASM Signing & Verification", link: "/developer/plugins/wasm-signing" },
+                            { text: "Wasm Signing & Verification", link: "/developer/plugins/wasm-signing" },
                         ],
                     },
                     { text: "World Engine", link: "/developer/world" },
@@ -254,7 +254,7 @@ export const en = defineConfig({
                         collapsed: true,
                         items: [
                             {
-                                text: "Creating Project",
+                                text: "Creating a Project",
                                 link: "/plugin-dev/rust/creating-project",
                             },
                             {
@@ -413,7 +413,7 @@ export const en = defineConfig({
                                 link: "/plugin-dev/zig/async",
                             },
                             {
-                                text: "How a plugin runs",
+                                text: "How a Plugin Runs",
                                 link: "/plugin-dev/zig/runtime",
                             },
                             {

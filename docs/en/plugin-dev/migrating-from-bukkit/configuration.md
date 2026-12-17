@@ -1,8 +1,8 @@
 # Migrating Configuration & Data Storage
 
-Bukkit plugins heavily rely on `config.yml`, `YamlConfiguration`, and the Bukkit configuration serializing system.
+Bukkit plugins typically use `config.yml`, `YamlConfiguration`, and Bukkit's configuration serialization system.
 
-In Pumpkin, WebAssembly plugins run in a secure sandbox environment where configuration files can be handled natively using standard formats like **TOML**, **JSON**, or **YAML**.
+Pumpkin runs WebAssembly plugins in a sandbox. Your plugin can read and write configuration files in standard formats such as **TOML**, **JSON**, and **YAML**.
 
 ---
 
@@ -11,9 +11,9 @@ In Pumpkin, WebAssembly plugins run in a secure sandbox environment where config
 | Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
 | **Config File Format** | `config.yml` (YAML format) | Flexible: TOML, JSON, or custom files |
-| **Default Config Generation** | `saveDefaultConfig()` | Reading config from plugin directory or embedded WASM asset |
+| **Default Config Generation** | `saveDefaultConfig()` | Reading config from plugin directory or embedded Wasm asset |
 | **Data Parsing** | `getConfig().getString(...)` | Native serde / JSON / TOML deserialization |
-| **File I/O Sandboxing** | Direct filesystem access anywhere | Sandboxed directory access granted to WASM plugin |
+| **File I/O Sandboxing** | Direct filesystem access anywhere | Sandboxed directory access granted to Wasm plugin |
 
 ---
 

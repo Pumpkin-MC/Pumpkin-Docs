@@ -21,14 +21,14 @@ WIT [`182c4c8`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/182c4c80
 
 WIT: [pumpkin-plugin-wit@79cc4f0](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/79cc4f05a7f47e5672169d3bef593855267ec5e2).
 
-### New helpers and examples
+### New Helpers and Examples
 
 - [Chat prompts](./prompts): ask questions, parse numeric answers, retry validation and present clickable or typed choices. Sessions support cancellation, replacement, timeouts, custom text and matching, capture filters and a configurable choice command.
 - [Menus](./menus): mark chest-like `free` slots, place existing `stacks` and read contents through `menu.items`, including during `on_close`.
 - [Vault](./menus#a-vault-with-pages): personal storage with page selection, occupied-slot indicators, `/vault <page>` and capacity configurable from 1 to 45 pages. Occupied higher pages remain reachable when capacity is lowered.
 - The menu example adds `/trash`, and the heal example accepts a bare `/heal` for the sender.
 
-### More control over helpers
+### More Control over Helpers
 
 - [Commands](./commands): replace typed argument errors through `cmd.bad_argument`, return styled failures with `cmd.failWith` and skip automatic permission registration with `register_permission`.
 - [Items](./items): set default italics, choose modifier IDs, read and write explicit data namespaces, and inspect inventory capacity with `item.room`. See its documented offhand limitation before using it for trades.

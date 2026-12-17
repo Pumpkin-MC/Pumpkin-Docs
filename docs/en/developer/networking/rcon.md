@@ -1,14 +1,14 @@
 # RCON (Remote Console)
 
-## What is RCON
+## What Is RCON?
 
-RCON (Remote Console) is a protocol designed by Valve to allow administrators to control and manage game servers remotely. It provides a way to execute commands on a server from a different location, such as a phone or a separate computer.
+Valve's RCON (Remote Console) protocol lets you run commands on a game server from another device, such as a phone or computer.
 
-## Why RCON
+## Why RCON?
 
-- **Convenience:** Manage your server from anywhere with an internet connection.
-- **Flexibility:** Execute commands without needing to be physically present at the server's location.
-- **Efficiency:** Automate tasks and streamline server management.
+- **Convenience**: Manage your server from anywhere with an internet connection.
+- **Flexibility**: Execute commands without needing to be physically present at the server's location.
+- **Efficiency**: Automate tasks and streamline server management.
 
 ## SSH vs RCON
 
@@ -52,13 +52,13 @@ RCON is a very simple protocol with a few packets. Here's how an RCON packet loo
 
 ### How RCON Works
 
-1. **Authentication:**
+1. **Authentication**:
 
    - The RCON client sends an authentication packet with the desired password.
    - The server verifies the password and responds with an authentication response packet.
    - If successful, the response packet includes the same ID as the one sent by the client. If unsuccessful, the ID is -1.
 
-2. **Command Execution:**
+2. **Command Execution**:
 
    - The authenticated client can now send command execution packets, with each packet containing the command to be executed.
    - The server processes the command and sends back an output packet containing the result or any error messages.

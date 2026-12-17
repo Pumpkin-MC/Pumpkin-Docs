@@ -2,7 +2,7 @@
 
 Entities in Minecraft represent all dynamic, living and non-living objects that exist within a world—ranging from dropped item stacks and arrows to zombies, villagers, and players.
 
-In Pumpkin, entity systems are implemented in [`crates/pumpkin-core/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity). The architecture leverages object-oriented trait composition on top of concurrency-safe, cache-friendly data structures.
+The entity system in [`crates/pumpkin-core/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity) combines Rust traits with cache-friendly data structures that support concurrent access.
 
 ---
 

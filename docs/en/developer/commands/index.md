@@ -1,6 +1,6 @@
 # Commands Architecture & Dispatcher
 
-Pumpkin features a high-performance, pure-Rust implementation of the **Brigadier** command tree specification through the dedicated `pumpkin-command` crate. It coordinates command parsing, requirement resolution, type-safe argument deserialization, execution branching, and dual-edition client tree synchronization for both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**.
+The `pumpkin-command` crate implements the **Brigadier** command tree specification in Rust. It parses commands, checks requirements, deserializes arguments into typed values, and selects the branch to execute. It also synchronizes the command tree with **Minecraft: Java Edition** and **Minecraft: Bedrock Edition** clients.
 
 ### Command Processing Pipeline
 

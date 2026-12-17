@@ -8,7 +8,7 @@ These JSON dumps are consumed by [`pumpkin-codegen`](/developer/codegen) to gene
 
 ## Datapacks vs. Extractor: Our Data Philosophy
 
-Before creating a new extractor, it is crucial to understand Pumpkin's data hierarchy:
+Before creating an extractor, check which data source Pumpkin prefers.
 
 > [!IMPORTANT]
 > **We preferably use vanilla datapacks whenever possible.**
@@ -46,7 +46,7 @@ The `extract` Gradle task runs `de.snowii.extractor.launch.Launch` in the `run/`
 
 ## How to Add a New Extractor
 
-Follow this step-by-step workflow when you need to extract new hardcoded vanilla mechanics:
+Follow these steps to extract data from hardcoded vanilla mechanics.
 
 ### Step 1: Verify the Data Cannot Be Sourced from Datapacks
 Inspect the official Minecraft client/server JAR or Mojang's data reports:

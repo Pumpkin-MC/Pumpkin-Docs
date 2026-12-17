@@ -2,11 +2,11 @@
 
 Build a Pumpkin 0.3 plugin that uses D for its name and startup message. The [D SDK at `636eb58`](https://github.com/Pumpkin-MC/pumpkin-api-d/blob/636eb589e92f6c77a48fd42f247d01963f97d81c/src/pumpkin/register.d) still exports WIT 0.1.0. For `pumpkin:plugin@0.2.0`, compile the D functions to a WebAssembly object and link them with the C SDK. Both languages run inside the same component.
 
-## Prepare the project
+## Prepare the Project
 
 Install [LDC 1.43](https://github.com/ldc-developers/ldc/releases/tag/v1.43.0). Follow the [C Quick Start](../c/quick-start) through the SDK build. Once `pumpkin-api/include` and `pumpkin-api/lib` exist, create the following two files next to `pumpkin-api`.
 
-## Write the D functions
+## Write the D Functions
 
 ```d [plugin.d]
 module plugin;
@@ -22,7 +22,7 @@ extern(C) const(char)* startup_message() {
 
 `extern(C)` gives each function a C-compatible signature. String literals have static storage and a trailing zero, so the returned pointers remain valid. Keep this code compatible with `-betterC`, which omits the D runtime and garbage collector.
 
-## Connect the WIT bindings
+## Connect the WIT Bindings
 
 The C entry point calls D when Pumpkin requests metadata and when it loads the plugin. Keep host calls out of `get_meta`.
 
@@ -59,7 +59,7 @@ REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
 }))
 ```
 
-## Build and load
+## Build and Load
 
 ```bash
 ldc2 -mtriple=wasm32-unknown-unknown -betterC -wasm-enable-eh -O -c plugin.d -of=plugin.o

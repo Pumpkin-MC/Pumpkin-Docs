@@ -1,6 +1,6 @@
 # Migrating from Bukkit / Spigot / Paper to Pumpkin
 
-This guide covers architectural and configuration differences when transitioning a server from Bukkit, Spigot, or Paper to Pumpkin.
+Review the differences in architecture and configuration before moving your server from Bukkit, Spigot, or Paper to Pumpkin.
 
 ---
 
@@ -23,11 +23,11 @@ This guide covers architectural and configuration differences when transitioning
 ### WebAssembly Plugins
 Pumpkin's primary plugin format is WebAssembly (`.wasm`):
 - **Isolation**: Plugins run in a sandboxed WebAssembly runtime.
-- **Language Support**: Plugins can be compiled to WASM from Rust, Python, Go, C#, C, or Kotlin.
+- **Language Support**: Plugins can be compiled to Wasm from Rust, Python, Go, C#, C, or Kotlin.
 - **Custom Plugins**: For porting custom Bukkit plugins to Pumpkin, see the [Developer Migration Guide](../plugin-dev/migrating-from-bukkit/index).
 
 ### Bukkit Plugin Compatibility: PatchBukkit
-For servers relying on existing Bukkit/Spigot `.jar` plugins, the **PatchBukkit** project provides a compatibility layer:
+If your server relies on existing Bukkit or Spigot `.jar` plugins, **PatchBukkit** provides a compatibility layer.
 - **Architecture**: PatchBukkit embeds a JVM within Pumpkin and reimplements parts of the Bukkit API, bridging calls to Pumpkin via JNI and FFI.
 - **Plugin Location**: Compatible `.jar` plugins are placed in `patchbukkit/patchbukkit-plugins/`.
 - **Status & Limitations**: PatchBukkit is in active development. While standard Bukkit API calls are supported, plugins that depend on internal NMS (`net.minecraft.server`) classes, CraftBukkit internals, or bytecode manipulation may not function properly.
@@ -55,15 +55,15 @@ Pumpkin uses TOML configuration files instead of `server.properties` and YAML:
 - **Format Compatibility**: Pumpkin reads standard Anvil chunk format (`.mca` files).
 - **Directory Layout**: Ensure dimension directories (`world`, `world_nether`, `world_the_end`) match Pumpkin's expected layout when copying world folders from existing Paper/Spigot installations.
 - **Latest World & Data Pack Format Required**: At least for now, Pumpkin only supports the latest world format and latest data pack format for its target Minecraft release. Older world formats or legacy data pack versions are not automatically converted at runtime.
-  - **Upgrading Worlds in the Client**: If migrating an older world, upgrade it first before loading it in Pumpkin. You can update a world directly in the official Minecraft client: open the client on the matching latest version, navigate to **Singleplayer**, select the world, click **Edit**, and choose **Optimize World**. Alternatively, you can run the world once on a vanilla server matching the latest version.
-  - **Data Packs**: Ensure all data packs located in `world/datapacks` are updated to the pack format expected by the target release.
+  - **Upgrading Worlds in the Client**: Upgrade older worlds before loading them in Pumpkin. Open the official Minecraft client for the latest matching version. Go to **Singleplayer**, select the world, click **Edit**, and choose **Optimize World**. You can also run the world once on a vanilla server for that version.
+  - **Data Packs**: Update all data packs in `world/datapacks` to the pack format for the target release.
 
 ---
 
 ## 5. Startup & JVM Flags
 
 ### No Java Installation Needed
-Pure Pumpkin is a self-contained native executable. You do not need a Java runtime (JRE/JDK) installed on your system or inside your container to run the server.
+Pumpkin runs as a standalone native executable. You can run it on a host or in a container without installing a Java runtime (JRE or JDK).
 
 ### Startup Commands
 Paper and Spigot servers often use JVM startup scripts with heap allocation and garbage collection flags (such as Aikar's Flags):

@@ -1,4 +1,4 @@
-# Writing the basic logic
+# Basic Logic
 
 After the [Quick Start](./quick-start), create `plugin.go`. These functions return pointers to zero-terminated string literals. The C code only reads them. Avoid returning pointers into temporary Go buffers.
 
@@ -20,7 +20,7 @@ func startupMessage() *byte {
 func main() {}
 ```
 
-## Connect the WIT callbacks
+## Connect the WIT Callbacks
 
 Create `main.c`. The C SDK forwards the metadata request and load callback to your code. Keep host calls out of `get_meta`. The asynchronous `on-load` export sends its result before exiting.
 
@@ -57,7 +57,7 @@ REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
 }))
 ```
 
-## Build and load
+## Build and Load
 
 TinyGo provides the `_initialize` entry point. Link the Go object with `-nostartfiles` to avoid a second definition from the C startup code. The [C Quick Start](../c/quick-start) explains why the core module uses the Preview 1 compiler.
 

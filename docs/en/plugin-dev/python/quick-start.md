@@ -1,6 +1,6 @@
 # Quick Start
 
-This guide will help you get started with writing Pumpkin server plugins using Python.
+Build a Python plugin that logs when it loads and when a player joins the server.
 
 ## Installation
 
@@ -10,9 +10,9 @@ Use Git and a Python 3.13 or 3.14 virtual environment. [pumpkin-api-py v0.2.0](h
 python -m pip install "git+https://github.com/Pumpkin-MC/pumpkin-api-py.git@9ac8d863cb6d0a58518764f95645757f732b1cfe"
 ```
 
-## Creating your first plugin
+## Creating Your First Plugin
 
-Create a file named `main.py` and add the following content:
+Create `main.py` with the following code.
 
 ```python
 from pumpkin_api import (
@@ -47,12 +47,12 @@ class MyPlugin(Plugin):
 register_plugin(MyPlugin)
 ```
 
-## Building the plugin
+## Building the Plugin
 
-Build your plugin into a WebAssembly component using the provided build tool:
+Use the SDK's build tool to compile your plugin into a WebAssembly component.
 
 ```bash
 pumpkin-plugin-build main -o my_plugin.wasm
 ```
 
-This will generate a `my_plugin.wasm` file that you can place in the `plugins` folder of your Pumpkin server.
+Copy the generated `my_plugin.wasm` file to the `plugins` folder on your Pumpkin server.

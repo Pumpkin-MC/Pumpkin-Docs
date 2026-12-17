@@ -1,6 +1,6 @@
 # Resource Pack
 
-Pumpkin supports serving resource packs to Java and Bedrock clients. Resource pack options are configured under `[resource_pack.java]` and `[resource_pack.bedrock]` in `pumpkin.toml`.
+Pumpkin can serve resource packs to Java and Bedrock clients. Configure them under `[resource_pack.java]` and `[resource_pack.bedrock]` in `pumpkin.toml`.
 
 ## Java Resource Pack
 

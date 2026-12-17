@@ -1,6 +1,6 @@
-# PVP
+# PvP
 
-PVP behavior and combat mechanics are configured under `[pvp]` in `pumpkin.toml`.
+Configure PvP and combat mechanics under `[pvp]` in `pumpkin.toml`.
 
 ## Configuration
 
@@ -21,6 +21,6 @@ swing = true
 
 - **`enabled`**: Enables player-versus-player combat.
 - **`hurt_animation`**: Shows hurt animations on attack.
-- **`protect_creative`**: Prevents players in Creative mode from receiving PVP damage.
+- **`protect_creative`**: Prevents players in Creative mode from receiving PvP damage.
 - **`knockback`**: Enables knockback effects upon receiving damage.
 - **`swing`**: Enables arm swing animations during attacks.

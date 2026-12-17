@@ -1,6 +1,6 @@
 # Quick Start
 
-This plugin writes a line to the console when it loads and another whenever a player joins. You'll build it with [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) and copy one `.wasm` file into the server's `plugins` folder.
+This plugin logs a message when it loads and another when a player joins. Build it with [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) and copy the resulting `.wasm` file into the server's `plugins` folder.
 
 Already have a plugin? See [Migrating from v0.1](./migration) before changing the dependency. The old Zig package tag `v0.2.0` still targets the v0.1 plugin API.
 
@@ -8,7 +8,7 @@ Already have a plugin? See [Migrating from v0.1](./migration) before changing th
 
 You need [Zig](https://ziglang.org/download/) 0.17.1 and [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) in your `PATH`. Use a Pumpkin 0.3 server that supports `pumpkin:plugin@0.2.0` and WASI Preview 3.
 
-## Setting up a project
+## Setting Up a Project
 
 Create a directory for the plugin:
 
@@ -50,7 +50,7 @@ For local development, put the SDK checkout at `v0.3.0` next to the plugin. Repl
 },
 ```
 
-## Writing the plugin
+## Writing the Plugin
 
 Replace the contents of `src/main.zig` with this plugin.
 
@@ -92,7 +92,7 @@ Setting `std_options.logFn` to `pumpkin.logFn` sends `std.log` output to the ser
 
 Everything the API gives you, the event's `player` included, only lives until the callback returns. [Handles and Memory](./memory) explains how to keep things for longer.
 
-## Building and running
+## Building and Running
 
 ```bash
 zig build

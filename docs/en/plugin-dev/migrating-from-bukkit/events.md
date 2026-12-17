@@ -1,8 +1,8 @@
 # Migrating Events from Bukkit
 
-In Bukkit, events are handled by creating classes that implement `Listener` and annotating methods with `@EventHandler`.
+To handle Bukkit events, implement `Listener` and annotate your handler methods with `@EventHandler`.
 
-In Pumpkin, event handlers are structs or objects registered explicitly via `context.register_event_handler(...)`. Pumpkin also differentiates between **Blocking** and **Non-blocking** events to maximize server concurrency.
+In Pumpkin, register handler structs or objects with `context.register_event_handler(...)`. Choose between **blocking** and **non-blocking** handlers to control how the server schedules them.
 
 ---
 

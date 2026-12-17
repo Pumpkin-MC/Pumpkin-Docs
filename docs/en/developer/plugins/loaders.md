@@ -1,8 +1,8 @@
 # Adding a Plugin Loader
 
-Pumpkin's plugin architecture is runtime-agnostic. The server does not assume all plugins run in WebAssembly or native shared libraries; instead, all execution runtimes implement the unified [`PluginLoader`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/plugin/loader/mod.rs) trait.
+Each plugin runtime implements the same [`PluginLoader`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/plugin/loader/mod.rs) trait, whether it runs WebAssembly components, native shared libraries, or another type of plugin.
 
-This guide explains how `PluginLoader` operates and demonstrates how to implement a custom loader for new script runtimes or virtual machines (such as Lua, JavaScript/Boa, or GraalVM).
+Use `PluginLoader` to add a runtime or virtual machine such as Lua, JavaScript with Boa, or GraalVM.
 
 ---
 

@@ -1,6 +1,6 @@
 # Plugin Engine Architecture
 
-Pumpkin features a modular, multi-runtime plugin engine designed for performance, safety, and cross-language interoperability.
+Pumpkin's modular plugin engine supports multiple runtimes and lets plugins written in different languages interact.
 
 Pumpkin 0.3 uses the `pumpkin:plugin@0.2.0` world for Wasm components and native WIT libraries. The plugin manager also retains a fallback for native Rust ABI plugins.
 
@@ -14,7 +14,7 @@ Pumpkin 0.3 uses the `pumpkin:plugin@0.2.0` world for Wasm components and native
 | :--- | :--- | :--- |
 | **Plugin Manager** | `crates/pumpkin-core/src/plugin` | Lifecycle orchestration (load, enable, disable), event dispatching, and loader registration |
 | **Native Loader** | `crates/pumpkin-wasm-host/src/lib.rs` | Direct dynamic library loading (`.so`, `.dll`, `.dylib`) for zero-overhead Rust extensions |
-| **WASM Loader** | `crates/pumpkin-wasm-host/src` | Wasmtime execution engine for sandboxed components compiled from Rust, Python, C, Kotlin, Zig and TypeScript |
+| **Wasm Loader** | `crates/pumpkin-wasm-host/src` | Wasmtime execution engine for sandboxed components compiled from Rust, Python, C, Kotlin, Zig and TypeScript |
 | **Interface Specifications** | `crates/pumpkin-plugin-wit/v0.2` | WebAssembly Interface Types (WIT) defining typed functions, types, and host imports |
 | **Security & Verification** | `crates/pumpkin-wasm-host/src/signature.rs` | Cryptographic signature verification via W3C wasmsign2 / Ed25519 public keys |
 
@@ -50,7 +50,7 @@ Plugins interact with Pumpkin primarily through events:
 Explore the internal mechanics of Pumpkin's plugin system:
 
 - **[Adding a Plugin Loader](/developer/plugins/loaders)**: Step-by-step guide on implementing the `PluginLoader` trait for new scripting languages and runtimes.
-- **[WASM Signing & Verification](/developer/plugins/wasm-signing)**: Detailed specification of Ed25519 cryptographic signing, W3C `wasmsign2` custom sections, and marketplace license verification.
+- **[Wasm Signing & Verification](/developer/plugins/wasm-signing)**: Detailed specification of Ed25519 cryptographic signing, W3C `wasmsign2` custom sections, and marketplace license verification.
 
 > [!NOTE]
 > Looking to develop third-party plugins rather than working on Pumpkin's internal plugin engine? Check out the **[Plugin Development Guide](/plugin-dev/introduction)**.

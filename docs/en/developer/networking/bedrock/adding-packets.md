@@ -1,6 +1,6 @@
 # Adding a Bedrock Edition Packet
 
-This guide explains how to implement, encode, decode, and handle a new Minecraft: Bedrock Edition packet in Pumpkin.
+Follow these steps to implement, encode, decode, and handle a new Minecraft Bedrock Edition packet in Pumpkin.
 
 ---
 

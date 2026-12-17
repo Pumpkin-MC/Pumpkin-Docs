@@ -1,8 +1,8 @@
 # Migrating Commands from Bukkit
 
-In Bukkit, commands are defined in `plugin.yml` and handled through `CommandExecutor` classes or the Brigadier library. 
+In Bukkit, define commands in `plugin.yml` and handle them with `CommandExecutor` classes or the Brigadier library.
 
-In Pumpkin, commands are built using a **Brigadier-inspired command tree** and registered programmatically via `context.register_command`. No YAML configuration files are used.
+In Pumpkin, build a **Brigadier-inspired command tree** and register it with `context.register_command`. This requires no YAML files.
 
 ---
 

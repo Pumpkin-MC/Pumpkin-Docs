@@ -4,7 +4,7 @@ The server calls the exports in the [`plugin` world](https://github.com/Pumpkin-
 
 `pumpkin.pluginClass` names the no-argument `PumpkinPlugin` subclass to instantiate. The API implements `PluginRootFunctions.Exports` and `Metadata`.
 
-## Lifecycle and metadata
+## Lifecycle and Metadata
 
 | WIT export | Kotlin method | Use |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ The server calls the exports in the [`plugin` world](https://github.com/Pumpkin-
 
 `PluginContext` aliases `org.pumpkinmc.api.Context.Context`; `PluginMetadata` aliases `org.pumpkinmc.api.Metadata.PluginMetadata`. The WIT `result<_, string>` returned by lifecycle functions appears as Kotlin `Result<Unit>`.
 
-## Dispatch callbacks
+## Dispatch Callbacks
 
 These are the export bridge signatures. `Server.Server` is the server resource. The registration APIs assign handler IDs; direct WIT use requires you to assign them.
 
@@ -37,7 +37,7 @@ The API supplies default implementations. Override a bridge method only when han
 
 Use IDs below `0x8000_0000u` for manual callbacks. The helpers reserve higher IDs. `handleEvent` borrows its event only for the call. The plugin must neither close nor retain it.
 
-## Kotlin callback layer
+## Kotlin Callback Layer
 
 Import `org.pumpkinmc.plugin.Events` and add the following code inside `onLoad`. The SDK assigns IDs and releases managed resources on unload.
 

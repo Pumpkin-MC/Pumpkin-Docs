@@ -1,6 +1,6 @@
 # Java Edition Networking Overview
 
-The Java Edition network stack handles standard Minecraft PC clients connecting over TCP. Wire-level structures and serialization logic reside in `pumpkin_protocol::java`, while connection management and gameplay packet handlers reside in `pumpkin_core::net::java`.
+Java Edition clients connect over TCP. `pumpkin_protocol::java` defines the wire format and serialization logic. `pumpkin_core::net::java` manages connections and handles gameplay packets.
 
 ---
 

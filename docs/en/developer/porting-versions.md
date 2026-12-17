@@ -63,7 +63,7 @@ Check the log for individual extractor failures. Copy the matching outputs from 
 
 ## Phase 2: Update Assets & Datapacks
 
-### 1. Refresh the vanilla datapack
+### 1. Refresh the Vanilla Datapack
 
 Update `MC_VERSION` in `crates/pumpkin-data/build.rs`. The build script reuses an existing `assets/datapack/data/minecraft/`. When switching versions, move the previous datapack out of the way first. Run `cargo check -p pumpkin-data` to download and extract the target server JAR, or set `PUMPKIN_MINECRAFT_SERVER_JAR` to use a local copy.
 
@@ -85,7 +85,7 @@ assets/datapack/
         └── tags/ (Conventional / Common Tags)
 ```
 
-### 2. Check the inputs
+### 2. Check the Inputs
 
 Verify the data and protocol numbers in `assets/game_version.json`. The registry and tag generators read the datapack, including extra tags copied from `assets/conventional_tags/data/c/`. Entity metadata indices come from `assets/tracked_data.json`.
 
@@ -97,7 +97,7 @@ For unusual changes to world generation or collision shapes, inspect the matchin
 
 ---
 
-## Phase 3. Set the native Java version
+## Phase 3. Set the Native Java Version
 
 ### 1. Update `pumpkin-util`
 
@@ -209,7 +209,7 @@ Once the server compiles, any newly introduced gameplay content must be implemen
 
 ---
 
-## Phase 7. Verify client compatibility
+## Phase 7. Verify Client Compatibility
 
 1. Check the generated `packet.rs` and `game_version.rs` against the native protocol. A vanilla Java 26.4 client should connect on protocol 778.
 2. For other Java versions, check `crates/pumpkin-core/src/net/java/versions.rs`. A translation plugin must register the additional versions and translate the packets. Verify registry and tag synchronization during login, then check block states, items and entities in play.

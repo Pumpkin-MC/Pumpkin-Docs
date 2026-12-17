@@ -1,19 +1,18 @@
-# Creating a new project
+# Creating a New Project
 
 Pumpkin plugins use the [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) build system.
 
 These examples use Pumpkin 0.3 and WIT 0.2 (`pumpkin:plugin@0.2.0`). Build the server and Rust SDK from the [same Pumpkin 0.3.0 release](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993).
 
-## Installing the toolchain
+## Installing the Toolchain
 
-Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
-by running:
+Install the `wasm32-wasip3` target before compiling your plugin.
 
 ```bash
 rustup target add wasm32-wasip3
 ```
 
-## Initializing a new crate
+## Initializing a New Crate
 
 Create a library crate and enter its directory.
 
@@ -29,7 +28,7 @@ Set the default build target in `.cargo/config.toml`.
 target = "wasm32-wasip3"
 ```
 
-Altogether your new folder structure should look like this:
+Check that your project has the following directory structure.
 
 ```bash
 ├── .cargo/
@@ -39,7 +38,7 @@ Altogether your new folder structure should look like this:
 └── Cargo.toml
 ```
 
-## Configuring the crate
+## Configuring the Crate
 
 Use `cdylib` to build the Wasm component for the target configured above. Pin `pumpkin-plugin-api` to the revision that includes the WIT definitions. The package version below belongs to your plugin.
 
@@ -57,7 +56,7 @@ pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = 
 tracing = "0.1"
 ```
 
-To reduce the release binary size, optionally enable link-time optimization. This increases build time.
+To reduce the size of the release binary, enable link-time optimization. This increases build time.
 
 ```toml [Cargo.toml]
 [profile.release]

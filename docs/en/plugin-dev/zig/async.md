@@ -1,4 +1,4 @@
-# Sync and async calls
+# Sync and Async Calls
 
 Can this player use `/time` or `/weather`? Pumpkin checks a separate permission for each command. You can start both checks together because neither depends on the other. If you only need one answer right away, use `player.hasPermission(node)`.
 
@@ -10,7 +10,7 @@ Can this player use `/time` or `/weather`? Pumpkin checks a separate permission 
 
 Only async WIT imports get both direct and `Async` methods. Check the generated signature. A synchronous getter such as `player.getId()` has no pending form.
 
-## Start independent calls together
+## Start Independent Calls Together
 
 ```zig
 fn canChangeTimeOrWeather(player: pumpkin.Player) !bool {
@@ -29,7 +29,7 @@ Why store both booleans? If you write `(try time.wait()) or (try weather.wait())
 - `cancel()` discards the result and requests cancellation of unfinished work. It cannot reverse an effect already applied.
 - A copy of a pending value shares the same operation. Choose one consumer. Keep borrowed arguments valid until completion. Arguments marked **Consumes** transfer when the call starts.
 
-## Let Pumpkin call you back
+## Let Pumpkin Call You Back
 
 Here the plugin has nothing to do until the server sends back its enchantment list. Schedule a task on load and let `report` pick up where `inspect` left off.
 
@@ -65,7 +65,7 @@ Call `tasks.then(operation, handler, data)` only in a scheduled task or one of i
 
 The task's arena survives suspension, so the version string is valid in `report`. A pointer to a local variable in `inspect` would outlive its stack frame. Pass values or use the task arena. Other callbacks may change plugin state before the result arrives.
 
-## Make an HTTP request without blocking
+## Make an HTTP Request without Blocking
 
 Add `.permissions = &.{"http.outbound"}` to the metadata and schedule `fetch` in place of `inspect` above. Use a trusted endpoint. Pumpkin handles TLS.
 
@@ -90,7 +90,7 @@ fn received(result: pumpkin.http.AsyncResult, _: void) void {
 
 A transport error and an HTTP error status take different branches. `max_body` bounds the response bytes. It sets no deadline. Copy any data you need after the task finishes.
 
-## Ordering and cancellation
+## Ordering and Cancellation
 
 Independent continuations can complete in either order. Start a dependent operation in the first operation's handler, as in [writing and reading a file](./files#async-files). Even validation errors go through the queue. Your handler runs after `tasks.then` returns.
 

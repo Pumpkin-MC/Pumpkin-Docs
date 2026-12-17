@@ -2,7 +2,7 @@
 
 Chat messages, titles, item names and menu titles are all text components. `pumpkin.msg` builds them from struct literals, so even a message with several styles is a single expression.
 
-## Plain and formatted text
+## Plain and Formatted Text
 
 <!-- #region example -->
 ```zig
@@ -18,7 +18,7 @@ player.sendSystemMessage(msg.fmt(null, "Welcome back, {s}.", .{player.getName()}
 
 The second argument of `sendSystemMessage` puts the message above the hotbar instead of in the chat when it is `true`.
 
-## Styled text
+## Styled Text
 
 `msg.build` joins a list of spans into one component. Each span only sets the styles it needs:
 
@@ -45,7 +45,7 @@ These are the fields a span can set:
 
 Where an API takes a single component, `msg.span` turns one span into one.
 
-## Using components directly
+## Using Components Directly
 
 Everything `msg` builds is a `pumpkin.TextComponent`. For what `msg` doesn't cover, such as translations with arguments, the generated `pumpkin.text` interface works on components directly:
 
@@ -57,7 +57,7 @@ joined.colorNamed(.yellow);
 
 `examples/hello.zig` builds a styled join message.
 
-## Styles in items, menus and prompts
+## Styles in Items, Menus and Prompts
 
 An omitted style is `null`, meaning it is left for the parent component to decide. Setting a style to `false` explicitly turns it off. Item and menu icons built through `item.Spec` default to non-italic names and lore; set the spec's `italic` field to change that default, or override it on a particular span:
 

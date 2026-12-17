@@ -6,7 +6,7 @@ The [generated C# bindings at `7c5389a`](https://github.com/Pumpkin-MC/pumpkin-a
 
 This example uses C# **at build time** to define the metadata and startup message. A small C plugin uses those values at runtime through Pumpkin 0.3's `pumpkin:plugin@0.2.0` bindings. Running C# callbacks inside the server requires a compatible .NET SDK and bindings for the asynchronous WIT exports.
 
-## Create the project
+## Create the Project
 
 Install [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) and follow the [C Quick Start](../c/quick-start) through the SDK build. Create a console project alongside the resulting `pumpkin-api` directory.
 
@@ -14,7 +14,7 @@ Install [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) and follow 
 dotnet new console -n Config
 ```
 
-## Define the plugin in C#
+## Define the Plugin in C#
 
 Replace `Config/Program.cs` with the following code. `Define` encodes the strings as UTF-8 byte escapes, so quotes or backslashes in a message cannot change the generated C code.
 
@@ -74,7 +74,7 @@ REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
 }))
 ```
 
-## Build and load
+## Build and Load
 
 Run these commands from the directory containing `main.c`. Each time you change the C# configuration, regenerate `config.h` before recompiling.
 

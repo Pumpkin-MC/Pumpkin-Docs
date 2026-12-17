@@ -2,7 +2,7 @@
 
 Extend [Basic Logic](./basic-logic) with a Go function that chooses a greeting for `/hello` and its alias `/hi`. The C SDK handles the WIT 0.2 resources and asynchronous command registration.
 
-## Choose the greeting
+## Choose the Greeting
 
 In `plugin.go`, replace the `startupMessage` function and its `//export` directive with the following code. Keep `pluginName` and `main`.
 
@@ -16,7 +16,7 @@ func commandGreeting(isPlayer uint32) *byte {
 }
 ```
 
-## Register the command
+## Register the Command
 
 In `main.c`, replace the `startup_message` declaration with this one.
 
@@ -36,7 +36,7 @@ plugin_string_set(&message, command_greeting(player));
 
 Leave the call to `send_message` and the handle cleanup in place. The sender stays in C, and only the player flag crosses into Go.
 
-## Test the command
+## Test the Command
 
 Repeat all the build commands in [Basic Logic](./basic-logic) to rebuild the Go object and component. Run `/hello` in game and `hi` in the console to check both greetings.
 

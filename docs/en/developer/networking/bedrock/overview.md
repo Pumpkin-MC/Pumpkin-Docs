@@ -1,12 +1,12 @@
 # Bedrock Edition Networking Overview
 
-Pumpkin features native support for **Minecraft: Bedrock Edition** clients (iOS, Android, Windows, Xbox, PlayStation, Switch).
+Pumpkin natively supports **Minecraft: Bedrock Edition** clients on iOS, Android, Windows, Xbox, PlayStation, and Switch.
 
 Bedrock protocol structures and wire codecs reside in `pumpkin_protocol::bedrock`, while connection management and gameplay handlers reside in `pumpkin_core::net::bedrock`.
 
 ---
 
-## Bedrock transport
+## Bedrock Transport
 
 Pumpkin 0.3 accepts Bedrock connections using [NetherNet](./nethernet). `NetherNetListener` handles signaling and `NetherNetSession` carries the batch frames over WebRTC DataChannels.
 

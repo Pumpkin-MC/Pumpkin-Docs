@@ -1,6 +1,6 @@
 # Authentication
 
-Pumpkin verifies accounts with Mojang's session servers to ensure players use legitimate accounts. Authentication settings are configured under `[networking.java.authentication]` and `[networking.bedrock.authentication]` in `pumpkin.toml`.
+Pumpkin checks player accounts against Mojang's session servers. Configure authentication under `[networking.java.authentication]` and `[networking.bedrock.authentication]` in `pumpkin.toml`.
 
 ## Java Edition Authentication
 

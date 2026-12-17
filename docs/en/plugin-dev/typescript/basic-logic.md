@@ -1,6 +1,6 @@
 # Basic Logic
 
-This section covers the core architecture, lifecycle methods, and built-in utilities available when developing Pumpkin plugins with TypeScript.
+Learn how to structure a TypeScript plugin, handle lifecycle calls, and use the SDK's built-in utilities.
 
 ## Plugin Structure
 
@@ -42,9 +42,9 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## Lifecycle Methods
 
-- **`metadata()`**: Returns a `PluginMetadata` object with the plugin's name, version, authors, description, dependencies, and permissions. This is a pure descriptor method and must not call host imports.
-- **`onLoad(ctx: Context)`**: Invoked after registration. Use this method to configure commands, events, and initial tasks. Always call `await super.onLoad(ctx)`.
-- **`onUnload(ctx: Context)`**: Invoked when the server stops or the plugin is unloaded. Use this method to clean up resources or persist state.
+- **`metadata()`**: Returns a `PluginMetadata` object with the plugin's name, version, authors, description, dependencies, and permissions. Keep this method pure. It must not call host imports.
+- **`onLoad(ctx: Context)`**: Pumpkin calls this method after registration. Use it to configure commands, events, and initial tasks. Always call `await super.onLoad(ctx)`.
+- **`onUnload(ctx: Context)`**: Pumpkin calls this method when the server stops or unloads the plugin. Use it to release resources or save state.
 - **`handleIpcMessage(sender: PluginId, message: IpcMessage)`**: Optional method to process messages sent from other plugins.
 
 ## Built-in Helper Methods

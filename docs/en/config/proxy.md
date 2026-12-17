@@ -1,6 +1,6 @@
 # Proxy
 
-Pumpkin supports proxy protocols for network server setups. Support for Velocity, BungeeCord, and Vine is configured under `[networking.proxy]` in `pumpkin.toml`.
+Configure forwarding for Velocity, BungeeCord, or Vine under `[networking.proxy]` in `pumpkin.toml`.
 
 ## Configuration
 

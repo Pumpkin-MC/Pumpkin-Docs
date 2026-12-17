@@ -1,10 +1,10 @@
 # Basic Logic
 
-This section covers the basic structure of a Pumpkin plugin in Python.
+A Python plugin defines its metadata and handles the server's load and unload events.
 
 ## Plugin Class
 
-Every Python plugin must inherit from the `Plugin` class. This class provides the base structure and methods needed for the server to interact with your plugin.
+Every Python plugin must inherit from `Plugin`. This class provides the methods the server uses to interact with your plugin.
 
 ```python
 from pumpkin_api import Plugin, context, logging, metadata, register_plugin
@@ -48,7 +48,7 @@ Return the metadata without calling the host or performing I/O. Use empty lists 
 
 ## Loading and Unloading
 
-- `on_load`: This method is called when the server loads your plugin. You should use this to register events, commands, and perform any initialization.
-- `on_unload`: This method is called when the server unloads your plugin. Use this for cleanup if necessary.
+- `on_load`: The server calls this method when it loads your plugin. Use it to register events and commands and initialize the plugin.
+- `on_unload`: The server calls this method when it unloads your plugin. Use it to release resources.
 
 The SDK accepts synchronous and asynchronous lifecycle methods. Use `async def on_load` when you need to `await self.register_command(...)`, as in [Creating Your First Command](./first-command).

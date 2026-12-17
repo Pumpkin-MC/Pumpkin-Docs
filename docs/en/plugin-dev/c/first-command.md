@@ -98,7 +98,7 @@ REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
 }))
 ```
 
-## How registration works
+## How Registration Works
 
 Pumpkin requires the permission prefix to match the plugin name in the metadata. If you rename the plugin, update `my-c-plugin:hello` as well.
 

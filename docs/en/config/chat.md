@@ -1,6 +1,6 @@
 # Chat & Anti-Spam
 
-Pumpkin provides customizable in-game chat formatting and built-in anti-spam protection under `[chat]` in `pumpkin.toml`.
+Configure chat formatting and built-in spam protection under `[chat]` in `pumpkin.toml`.
 
 ## Configuration
 

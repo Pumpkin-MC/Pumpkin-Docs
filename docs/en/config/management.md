@@ -1,6 +1,6 @@
 # Management Server (MSMP)
 
-Pumpkin implements the [Minecraft Server Management Protocol (MSMP)](https://minecraft.wiki/w/Minecraft_Server_Management_Protocol) over WebSockets, replacing legacy RCON for remote administration, status monitoring, and JSON-RPC commands. Settings are configured under `[networking.management]` in `pumpkin.toml`.
+Pumpkin implements [Minecraft Server Management Protocol (MSMP)](https://minecraft.wiki/w/Minecraft_Server_Management_Protocol) over WebSockets. Use it in place of legacy RCON for remote administration, status monitoring, and JSON-RPC commands. Configure it under `[networking.management]` in `pumpkin.toml`.
 
 ## Configuration
 

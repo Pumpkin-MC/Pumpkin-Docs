@@ -1,6 +1,6 @@
 # Events
 
-Events allow your plugin to respond to actions occurring on the server, such as players joining or messages being sent.
+Use events to respond to actions on the server, such as a player joining or sending a message.
 
 ## Registering an Event
 
@@ -26,7 +26,7 @@ def on_player_join(self, srv: server.Server, evt: event.Event) -> None:
 
 ## Event Types
 
-The `event.EventType` enum contains all available events. Some common events include:
+The `event.EventType` enum lists all available events. Common examples include the following.
 
 - `PLAYER_JOIN`
 - `PLAYER_LEAVE`

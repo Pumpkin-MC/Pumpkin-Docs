@@ -9,7 +9,7 @@ The [plugin world](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b55751
 
 The [callback reference](./callbacks) maps exports to Kotlin methods. The [interface map](./interfaces) lists generated namespaces.
 
-## Callback registration
+## Callback Registration
 
 The Gradle plugin uses `pumpkin.pluginClass` to instantiate your `PumpkinPlugin` subclass. The API implements the WIT exports, including lifecycle and metadata calls.
 
@@ -17,7 +17,7 @@ Use `events`, `commands`, `tasks`, `ipc`, `aiGoals`, and `worldGenerators` to re
 
 You can still override `PumpkinPlugin` methods for direct WIT handling. Generated resource calls such as `inventory.getItem(slot)` need no callback registration.
 
-## Generated bindings
+## Generated Bindings
 
 Kotlin helpers manage callbacks; generated bindings carry the server data. For example, `Event.Event` is the borrowed event resource, `Command.ConsumedArgs` holds parsed arguments, `Inventory.Inventory` operates on slots, and `World.ChunkBuffer` is the generation resource.
 

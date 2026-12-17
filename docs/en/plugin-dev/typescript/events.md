@@ -1,10 +1,10 @@
 # Events
 
-Events allow your TypeScript plugin to respond to actions occurring on the server, such as players joining, leaving, or chatting.
+Use events to respond when players join, leave, or chat on the server.
 
 ## Registering an Event
 
-You can register an event handler inside the `onLoad` method of your plugin using `this.registerEvent`.
+In your plugin's `onLoad` method, call `this.registerEvent` to register an event handler.
 
 ```typescript
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";

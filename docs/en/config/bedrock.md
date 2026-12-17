@@ -1,6 +1,6 @@
 # Bedrock & NetherNet
 
-Pumpkin includes native support for Minecraft Bedrock Edition clients, including NetherNet WebRTC/ICE transport and username customization.
+Pumpkin supports Minecraft Bedrock Edition clients, including NetherNet transport over WebRTC/ICE and custom usernames.
 
 ## Configuration
 

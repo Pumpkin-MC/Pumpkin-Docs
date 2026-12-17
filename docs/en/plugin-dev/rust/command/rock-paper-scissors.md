@@ -1,21 +1,12 @@
 # Writing a Command Handler
 
-In Minecraft, commands are the primary way for both regular players and server operators to
-interact with the game on a lower level. They can be used to perform a wide range of tasks,
-from simple chat messages to complex server management commands. In this tutorial, we will
-create a basic Rock-Paper-Scissors command handler that allows players to play the game
-against the server.
+Players and server operators use commands for tasks ranging from sending chat messages to managing a server. In this tutorial, you will build a command that lets players play rock-paper-scissors against the server.
 
-Pumpkin has its own system for handling commands, which is based around each command having a
-'tree', which defines the exact structure of the command and its arguments. Each node in the
-tree represents a command or argument, and the tree is traversed to determine the command to
-execute and its parameters.
+A command tree defines a command's structure and arguments. Each node represents a command or an argument. Pumpkin traverses the tree to identify the command to run and the arguments to pass to it.
 
-We would also like to thank [ploxxxy](https://github.com/ploxxxy) for writing the original
-[Rock-Paper-Scissors plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) from which
-this tutorial is based.
+Thanks to [ploxxxy](https://github.com/ploxxxy) for the original [Rock-Paper-Scissors plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) that inspired this tutorial.
 
-## Adding the basics
+## Adding the Basics
 
 Start with the [project setup](../creating-project). Install `rand` and put the four Rust blocks below in `src/lib.rs` in order.
 
@@ -33,7 +24,7 @@ use pumpkin_plugin_api::{
 };
 ```
 
-## Adding helper enums
+## Adding Helper Enums
 
 `Choice` represents a move. `beats` compares two moves from the player’s perspective, and `get_random_choice` picks a move for the server.
 
@@ -112,7 +103,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-## Building and registering a command tree
+## Building and Registering a Command Tree
 
 The first name is the command `/rps` and the second is its alias `/rockpaperscissors`. Each `.then(...)` adds a literal branch and returns the tree. Register the permission first, then pass its node to `register_command` and await registration.
 
@@ -161,7 +152,7 @@ impl Plugin for HelloPlugin {
 pumpkin_plugin_api::register_plugin!(HelloPlugin);
 ```
 
-And that's it! If you compile the plugin, you can test it by running the following command:
+Compile the plugin and run the following command to test it.
 
 ```bash
 /rps rock

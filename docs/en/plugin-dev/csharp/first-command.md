@@ -2,7 +2,7 @@
 
 This example extends the [C# Quick Start](./quick-start). C# generates the command settings at build time. The [C command handler](../c/first-command) registers the permission and sends a different response to players and the console at runtime through WIT 0.2.
 
-## Define the command
+## Define the Command
 
 Add the following statements before `static string Define` in `Config/Program.cs`.
 
@@ -25,7 +25,7 @@ record Command(string Name, string Alias, string Permission,
                string PlayerReply, string ConsoleReply);
 ```
 
-## Register and execute
+## Register and Execute
 
 Keep the headers and `get_meta` from the Quick Start, add `#include "command.h"`, and replace the rest of `main.c` with the [C command example](../c/first-command). Change these three parts.
 
@@ -52,7 +52,7 @@ bool player = pumpkin_plugin_command_method_command_sender_is_player(
 plugin_string_set(&message, player ? PLAYER_REPLY : CONSOLE_REPLY);
 ```
 
-## Build and test
+## Build and Test
 
 ```bash
 dotnet run --project Config

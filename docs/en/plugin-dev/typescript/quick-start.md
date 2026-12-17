@@ -1,14 +1,14 @@
 # Quick Start
 
-Pumpkin plugins can be written in [TypeScript](https://www.typescriptlang.org/) using the official [`@pumpkinmc/pumpkin-api-ts`](https://github.com/Pumpkin-MC/pumpkin-api-ts/tree/v0.2.0) bindings. A plugin compiles to a WebAssembly component that the server loads from its `plugins/` directory.
+Write Pumpkin plugins in [TypeScript](https://www.typescriptlang.org/) using the official [`@pumpkinmc/pumpkin-api-ts`](https://github.com/Pumpkin-MC/pumpkin-api-ts/tree/v0.2.0) bindings. The server loads each compiled WebAssembly component from its `plugins/` directory.
 
 ## Prerequisites
 
-Before getting started, make sure you have installed:
+Install the following tools before you start.
 - [Node.js](https://nodejs.org/) 24 or later and Git
 - `npm` (bundled with Node.js)
 
-## Setting up a project
+## Setting Up a Project
 
 1. Create a new directory for your plugin and initialize a Node.js project:
 
@@ -51,9 +51,9 @@ npm install ./pumpkin-api-ts/pumpkinmc-pumpkin-api-ts-0.2.0.tgz
 npm pkg set type=module "scripts.build=pumpkin-plugin-build src/index.ts build/my-plugin.wasm"
 ```
 
-The `pumpkin-plugin-build` tool bundles your TypeScript source code using `esbuild` and componentizes the JavaScript bundle into a WebAssembly component.
+`pumpkin-plugin-build` uses `esbuild` to bundle your TypeScript code, then converts the JavaScript bundle into a WebAssembly component.
 
-## Writing the plugin
+## Writing the Plugin
 
 Create `src/index.ts` with your plugin entry point:
 
@@ -102,11 +102,11 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 - **`Plugin` Class**: Extend `Plugin` and implement the `metadata()` method.
 - **`metadata()`**: Returns plugin information (`name`, `version`, `authors`, `description`, `dependencies`, and `permissions`).
-- **`onLoad(ctx)`**: Called when the plugin is loaded by Pumpkin. Always call `await super.onLoad(ctx)` to register pending handlers.
+- **`onLoad(ctx)`**: Pumpkin calls this method when it loads the plugin. Always call `await super.onLoad(ctx)` to register pending handlers.
 - **`registerPlugin(...)`**: Registers your plugin instance with the runtime.
 - `export * from "@pumpkinmc/pumpkin-api-ts"` exposes the callbacks required by the WIT `plugin` world.
 
-## Building and running
+## Building and Running
 
 Compile the plugin into a WebAssembly component:
 
@@ -114,13 +114,13 @@ Compile the plugin into a WebAssembly component:
 npm run build
 ```
 
-This generates `build/my-plugin.wasm`. Copy this file into your Pumpkin server's `plugins/` folder and start the server:
+Copy the generated `build/my-plugin.wasm` file to your Pumpkin server's `plugins/` folder and start the server.
 
 ```bash
 cp build/my-plugin.wasm /path/to/pumpkin/plugins/
 ```
 
-When the server starts, you will see your TypeScript plugin loaded in the console:
+Check the server console for the plugin's startup message.
 
 ```text
 [INFO] Hello from TypeScript plugin!

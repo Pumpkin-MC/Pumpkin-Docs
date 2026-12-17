@@ -38,7 +38,7 @@ The [`plugin` world](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557
 | [`entity-statuses`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/entity-statuses.wit) | `EntityStatuses` | Entity status and animation types. |
 | [`gametest`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/gametest.wit) | `Gametest` | Automated game tests. |
 
-## WIT names as Kotlin definitions
+## WIT Names as Kotlin Definitions
 
 The generated Kotlin names and types follow the WIT definitions:
 
@@ -70,7 +70,7 @@ These operations connect generated WIT calls to the Kotlin registration APIs:
 
 The Kotlin API assigns handler IDs for its registration methods. Direct calls through generated bindings require you to manage those IDs.
 
-## Shared type interfaces
+## Shared Type Interfaces
 
 These interfaces define types used by host imports and plugin exports. They are not separate imports in the `plugin` world:
 

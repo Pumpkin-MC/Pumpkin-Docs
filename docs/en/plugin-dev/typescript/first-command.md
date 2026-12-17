@@ -1,12 +1,12 @@
 # Creating Your First Command
 
-Registering and handling custom commands in Pumpkin using TypeScript provides a strongly-typed and clean structure.
+Use TypeScript to define a custom command and a strongly typed handler.
 
 ---
 
 ## 1. Quick Example
 
-Here is a complete TypeScript plugin file (`src/index.ts`) that registers a `/hello` command with permission checks and sends a response back to the player.
+This complete TypeScript plugin (`src/index.ts`) registers `/hello`, checks permissions, and replies to the player.
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
@@ -65,7 +65,7 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## 2. In-Game Preview
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+Once you register the command, the Minecraft client provides autocompletion, syntax validation, and syntax highlighting.
 
 <img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
 
@@ -113,5 +113,5 @@ await this.registerCommand(
 
 ## Next Steps
 
-- Check out [Events](./events) to handle player actions and server events in TypeScript.
+- See [Events](./events) to handle player actions and server events in TypeScript.
 - Learn more about [Basic Logic](./basic-logic).

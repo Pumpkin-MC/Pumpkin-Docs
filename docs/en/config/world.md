@@ -1,6 +1,6 @@
 # World
 
-Pumpkin allows fine-tuning world storage formats, autosave intervals, lighting modes, and parallel entity ticking margins under `[world]` in `pumpkin.toml`.
+Configure world storage formats, autosave intervals, lighting modes, and parallel entity ticking margins under `[world]` in `pumpkin.toml`.
 
 ## Configuration
 

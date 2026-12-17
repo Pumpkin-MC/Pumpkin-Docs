@@ -2,7 +2,7 @@
 
 A plugin can run code later, or repeatedly on a timer, with `pumpkin.tasks`. The helpers convert seconds and minutes at 20 ticks per second. Tasks run on game ticks, so a changed tick rate or server lag changes their wall-clock timing.
 
-## Delayed and repeating tasks
+## Delayed and Repeating Tasks
 
 <!-- #region example -->
 ```zig
@@ -31,7 +31,7 @@ Tasks that are still scheduled when the plugin unloads are cancelled, so a plugi
 
 `.milliseconds(51)` schedules two ticks. At 20 TPS that’s about 100 ms, and a slow server takes longer. For a repeating task that waits three periods, missed runs are skipped. If you bill by elapsed time, count elapsed ticks instead of callbacks.
 
-## Passing a value to a task
+## Passing a Value to a Task
 
 The last argument is a value the task carries with it. It is copied when the task is scheduled, and the handler gets it as its second parameter:
 
@@ -52,7 +52,7 @@ The value can be any type, such as a struct with several fields. Slices inside i
 
 A task with nothing to carry passes `{}` and takes only the server, as `announce` above does.
 
-## Changing the value and stopping a task
+## Changing the Value and Stopping a Task
 
 A handler can also take a pointer to the value and the `tasks.Task` itself. Changes to the value are kept for the next run, and `task.cancel()` stops the task from inside:
 
@@ -77,7 +77,7 @@ fn tick(srv: pumpkin.Server, countdown: *Countdown, task: tasks.Task) void {
 }
 ```
 
-## Cancelling from outside
+## Cancelling from Outside
 
 `after`, `every` and `repeat` return the `Task`, which can be kept and cancelled later:
 
@@ -96,13 +96,13 @@ fn abortRestart() void {
 
 `task.pending()` tells whether the task is still scheduled. Cancelling a task that has already run or been cancelled does nothing, so a kept `Task` can be cancelled at any time.
 
-## Tasks without a value
+## Tasks without a Value
 
 `pumpkin.runLater(handler, delay_ticks)` and `pumpkin.runEvery(handler, delay_ticks, period_ticks)` schedule a `fn (pumpkin.Server) void` directly on the server's scheduler. They take ticks and return the server's raw task ID for `pumpkin.scheduler.cancelTask`, rather than a `tasks.Task` that owns a copied value. Prefer `pumpkin.tasks` when you need that value, cancellation tracking or automatic helper cleanup.
 
 `examples/tasks.zig` has the countdown from this page and a reminder that runs once.
 
-## Timeouts used by other helpers
+## Timeouts Used by Other Helpers
 
 Prompts accept the same `tasks.Duration`, such as `.timeout = .seconds(30)`. A store uses it for `.autosave = .minutes(1)`. Keep a prompt open indefinitely with `timeout = null`, and keep store entries cached with `idle = null`; those options belong to different lifetimes.
 

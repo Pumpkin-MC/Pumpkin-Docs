@@ -20,7 +20,7 @@ mv api/build.gradle.kts.tmp api/build.gradle.kts
 cd ..
 ```
 
-## Create a plugin project
+## Create a Plugin Project
 
 In your own project, put `mavenLocal()` first in both repository lists.
 
@@ -73,7 +73,7 @@ The generated WIT bindings can exceed the Kotlin compiler’s default heap. In y
 kotlin.daemon.jvmargs=-Xmx2g
 ```
 
-## Write the plugin
+## Write the Plugin
 
 Create `src/wasmWasiMain/kotlin/example/ExamplePlugin.kt`. The configured class must extend `PumpkinPlugin` and have a no-argument constructor. If you change its package or class name, update `pumpkin.pluginClass` in `build.gradle.kts`.
 
@@ -104,7 +104,7 @@ class ExamplePlugin : PumpkinPlugin() {
 
 The API implements the WIT export bridge. The Gradle plugin uses `pumpkin.pluginClass` to generate the bootstrap, so the plugin needs no `main()` function or manual registration.
 
-## Build and load
+## Build and Load
 
 From your plugin project:
 

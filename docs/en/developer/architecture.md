@@ -1,6 +1,6 @@
 # Pumpkin Architecture & Crates
 
-Pumpkin is organized as a modular Cargo workspace composed of specialized crates. Each crate has distinct responsibilities, strictly defined boundaries, and minimal cross-dependencies.
+Pumpkin uses a Cargo workspace of specialized crates. Each crate has a defined responsibility and keeps dependencies on other crates to a minimum.
 
 This architecture enables high parallel compilation speeds, isolated testing, zero-cost data sharing, and clean separation between network protocols, game logic, and world management.
 
@@ -15,7 +15,7 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
 | **Core Runtime** | `pumpkin`, `pumpkin-core` | Game loop, world ticking, player sessions, entity management, and event loops |
 | **Networking & Protocols** | `pumpkin-protocol`, `pumpkin-auth`, `pumpkin-nbt` | Java/Bedrock packet serialization, Yggdrasil & Xbox Live authentication, SNBT |
 | **World & Gameplay** | `pumpkin-world`, `pumpkin-inventory`, `pumpkin-command` | Region I/O (Anvil/Linear), terrain generation, block ticking, containers, Brigadier tree |
-| **Extensibility** | `pumpkin-plugin-runtime`, `pumpkin-wasm-host`, `pumpkin-plugin-api`, `pumpkin-plugin-wit` | WebAssembly plugin execution via Wasmtime, WIT host APIs, native and WASM loaders |
+| **Extensibility** | `pumpkin-plugin-runtime`, `pumpkin-wasm-host`, `pumpkin-plugin-api`, `pumpkin-plugin-wit` | WebAssembly plugin execution via Wasmtime, WIT host APIs, native and Wasm loaders |
 | **Foundations** | `pumpkin-data`, `pumpkin-config`, `pumpkin-util` | Code-generated registries, typed configuration files, mathematical vectors, permissions |
 
 ---

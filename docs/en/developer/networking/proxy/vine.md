@@ -1,6 +1,6 @@
 # Vine Modern Forwarding
 
-**Vine** is a next-generation, high-performance Minecraft proxy written in Rust. Designed for ultra-low latency, multi-threading, and enterprise-grade security, Vine introduces modern cryptographic forwarding based on **Ed25519 asymmetric signatures** and **replay attack protection**.
+**Vine** is a multithreaded Minecraft proxy written in Rust. It targets low latency and secures forwarding with **Ed25519 asymmetric signatures** and **replay attack protection**.
 
 Pumpkin provides native support for Vine forwarding in [`crates/pumpkin-core/src/net/proxy/vine.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/proxy/vine.rs).
 

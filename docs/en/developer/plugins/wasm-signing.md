@@ -1,4 +1,4 @@
-# WASM Plugin Signing & Verification
+# Wasm Plugin Signing & Verification
 
 Pumpkin implements a cryptographic signing and license verification system for WebAssembly plugins. This ensures plugin integrity, authenticates author identity, and protects verified or marketplace plugins against unauthorized tampering.
 
@@ -14,7 +14,7 @@ The signing subsystem is implemented in [`crates/pumpkin-wasm-host/src/signature
 
 ---
 
-## Custom Sections in the WASM Binary
+## Custom Sections in the Wasm Binary
 
 Pumpkin embeds signing and verification metadata directly into two standard WebAssembly custom sections:
 - **`pumpkin.metadata`**: Stores developer, publication, and license claims in JSON format.

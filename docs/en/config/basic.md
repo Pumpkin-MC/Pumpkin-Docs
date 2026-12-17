@@ -1,6 +1,6 @@
 # Configuration
 
-Pumpkin uses a single `pumpkin.toml` file to configure all aspects of the server. Below is the complete structure of the configuration file with all available sections and default values.
+Pumpkin stores server settings in `pumpkin.toml`. The example below shows all sections and their default values.
 
 ## Complete Default `pumpkin.toml`
 

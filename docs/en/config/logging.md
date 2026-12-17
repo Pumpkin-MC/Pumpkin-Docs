@@ -1,6 +1,6 @@
 # Logging
 
-Pumpkin provides customizable logging options in `pumpkin.toml`.
+Configure logging in `pumpkin.toml`.
 
 ## Configuration
 

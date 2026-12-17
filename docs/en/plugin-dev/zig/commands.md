@@ -2,7 +2,7 @@
 
 Once you register `/hello`, Minecraft can suggest it as soon as you type `/he`. That’s because Pumpkin sends the command tree you declare with `pumpkin.cmd` to the client. The server parses the finished command before calling your handler.
 
-## A first command
+## A First Command
 
 Commands listed in `pub const commands` are registered before `onLoad` runs:
 
@@ -55,7 +55,7 @@ A handler finishes with `cmd.ok(n)`, where `n` is the command's result, or with 
 
 Commands can also be registered later, from `onLoad` or anywhere else that has the plugin's context, with `try cmd.register(ctx, spec)`.
 
-## What if the console runs the command?
+## What If the Console Runs the Command?
 
 The console has a name, so the greeting works there too. It has no XP level. Replace `hello` above with this version to see how `sender.asPlayer()` handles that difference.
 
@@ -111,7 +111,7 @@ Bounds are checked by the client as the player types and by the server when it p
 
 Not every type in `pumpkin.command.ArgumentType` can be used. `cmd.isSupported` tells which ones can, and using any other one in `pub const commands` is a compile error. With runtime registration, `cmd.register` instead returns `error.UnsupportedArgument`; a rejected permission registration returns `error.PermissionRejected`. To read the rest of the line, use `.{ .string = .greedy }`.
 
-## Reading arguments with `cmd.typed`
+## Reading Arguments with `cmd.typed`
 
 `cmd.typed` wraps a handler whose third parameter is a struct, and fills each field from the argument of the same name:
 
@@ -129,7 +129,7 @@ Fields are matched to arguments by type. Integer fields read integer or long arg
 
 If a field that isn't optional has no argument, the command fails with `missing argument 'name'`. In a correct tree this can't happen, so seeing it usually means a field is named differently from its argument.
 
-## Reading arguments by hand
+## Reading Arguments by Hand
 
 A handler can also take `cmd.Args` and read the arguments itself:
 
@@ -152,7 +152,7 @@ fn give(_: cmd.Sender, _: pumpkin.Server, args: cmd.Args) cmd.Result {
 
 `cmd.get(args, name, kind)` returns the argument if it was parsed as that kind, and `null` otherwise. `cmd.int` and `cmd.float` read any number argument as an `i64` or an `f64`.
 
-## Argument errors
+## Argument Errors
 
 `cmd.typed` calls `cmd.bad_argument` when a required field is missing or an argument cannot fill it. Replace this hook to translate or restyle the error. It receives the sender, the argument name and a `cmd.Problem`: `.missing`, `.out_of_range`, `.not_whole` or `.not_one_player`.
 
@@ -184,13 +184,13 @@ fn suggestKits(_: cmd.Sender, _: pumpkin.Server, request: pumpkin.command.Sugges
 
 `examples/heal.zig` has a command tree with arguments read through `cmd.typed`.
 
-## Commands with and without arguments
+## Commands with and without Arguments
 
 Put `run` on the root when a command has a useful no-argument form, and on its argument nodes for the other forms. In `examples/heal.zig`, `/heal` heals the sender, while `/heal <target> [amount]` selects another player. The root handler checks `sender.asPlayer()` because commands can also come from the console.
 
 Use `cmd.defaultBadArgument(sender, name, problem)` for cases your custom argument-error hook does not handle. The hook changes typed argument errors; failures in the command's own logic still return `cmd.fail` or `cmd.failWith` directly.
 
-## Commands that reply later
+## Commands That Reply Later
 
 Return a `cmd.Result` during the command callback. For a slow request, check `sender.asPlayer()`, acknowledge the request and pass the UUID to a [scheduled task](./async). Look the player up again before replying. A successful command result then means the request was accepted. Report any later failure separately.
 
