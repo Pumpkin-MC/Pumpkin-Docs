@@ -2,7 +2,7 @@
 
 `pumpkin.item` builds item stacks from struct literals, recognizes the plugin's own items later, and gives items to players or takes them away.
 
-## Building an item
+## Building an Item
 
 <!-- #region example -->
 ```zig
@@ -46,7 +46,7 @@ Only `id` is required. These are the fields of `item.Spec`:
 
 Menu icons are `item.Spec`s too, so a [menu](./menus) button can show anything `build` makes. A modifier without an `id` uses `<plugin>:<attribute>`; modifiers with the same id replace each other.
 
-## Recognizing your items
+## Recognizing Your Items
 
 Values in `data` are stored on the item under the plugin's name, so they can't clash with other plugins. They can be strings, integers, floats or booleans, and stay on the item wherever it goes. They are how a plugin tells its own items apart from vanilla ones with the same id:
 
@@ -63,7 +63,7 @@ fn onInteract(_: pumpkin.Server, ev: *pumpkin.EventData(.player_interact)) void 
 
 `item.setIn(stack, namespace, key, value)` and `item.getIn(stack, namespace, key)` use an explicit namespace instead of the plugin's name. Use them for data shared with another plugin.
 
-## Changing an item
+## Changing an Item
 
 `item.edit` takes the same kind of literal as `build`, but only changes the fields you give it and keeps everything else:
 
@@ -85,7 +85,7 @@ An item taken from an inventory is a copy, so after changing it, put it back. `i
 
 To read an item, `item.enchantLevel` and `item.customEnchantLevel` return the level of an enchantment, or 0 without it. `item.damage` returns how much durability is used up. `item.maxDamage` returns the durability set with `max_damage`, and `null` for items that keep their default durability.
 
-## Giving and taking
+## Giving and Taking
 
 ```zig
 const left = item.give(player, item.build(.{ .id = "minecraft:bread", .count = 100 }));
@@ -104,7 +104,7 @@ The `match` selects items either by id, as `.{ .id = "minecraft:bread" }`, or by
 
 **Test a nearly full inventory.** Give ten matching items with room for three. `give` returns `7` and consumes the stack. Retrying the original ten duplicates the first three. Store the seven still owed or refund that part of the purchase. In contrast, `take` checks the full amount before removing anything.
 
-## Using the item API directly
+## Using the Item API Directly
 
 `build` returns a `pumpkin.item.ItemStack`, the item handle of the plugin API. Its methods, such as `getRegistryKey`, `getCount`, `getEnchantments` and `getLore`, work on stacks from anywhere, including events and inventories.
 
@@ -112,7 +112,7 @@ The `match` selects items either by id, as `.{ .id = "minecraft:bread" }`, or by
 
 `examples/items.zig` puts all of this together: a sword it recognizes and upgrades, bread spread over several slots, and a trade.
 
-## Styling and sharing item data
+## Styling and Sharing Item Data
 
 Set `italic` on the spec for a name and lore default, and use span styles for individual overrides. Give modifiers distinct IDs when two bonuses affect the same attribute:
 

@@ -2,7 +2,7 @@
 
 Pumpkin includes native support for the **GameSpy4 Query** protocol over UDP. External monitoring systems, Discord bots, and server listing platforms use Query to poll real-time player counts, MOTD, server versions, and active player lists with minimal network overhead.
 
-Query wire encoding is implemented in [`crates/pumpkin-protocol/src/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-protocol/src/query.rs), and the asynchronous UDP listener is implemented in [`crates/pumpkin/src/net/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/query.rs).
+Query wire encoding is implemented in [`crates/pumpkin-protocol/src/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-protocol/src/query.rs), and the asynchronous UDP listener is implemented in [`crates/pumpkin-core/src/net/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/query.rs).
 
 ---
 
@@ -26,18 +26,21 @@ To prevent UDP spoofing and reflection DDoS attacks, Query requires a two-step h
    - **Full Status** (4-byte padding): Returns detailed server metadata key-value pairs (`hostname`, `gametype`, `game_id`, `version`, `plugins`, `map`, `numplayers`, `maxplayers`, `hostport`, `hostip`) followed by an array of online player usernames.
 
 ### Challenge Token Invalidation
-In `crates/pumpkin/src/net/query.rs`, challenge tokens are stored in a thread-safe map (`Arc<RwLock<HashMap<SocketAddr, i32>>>`). A background Tokio timer purges all challenge tokens every 30 seconds to prevent replay abuse:
+In `crates/pumpkin-core/src/net/query.rs`, challenge tokens are stored in a thread-safe map (`Arc<RwLock<HashMap<i32, SocketAddr>>>`). A background Tokio timer purges all challenge tokens every 30 seconds to prevent replay abuse:
 
 ```rust
-// Tokens are strictly bound to the client's IP and port
-let valid_challenge_tokens = Arc::new(RwLock::new(HashMap::new()));
-
-// Background expiration loop
+let valid_challenge_tokens = Arc::new(RwLock::new(HashMap::<i32, std::net::SocketAddr>::new()));
+let valid_challenge_tokens_clone = valid_challenge_tokens.clone();
+let expiry_stop = server.stop_token.clone();
 tokio::spawn(async move {
     let mut interval = time::interval(Duration::from_secs(30));
+
     loop {
-        interval.tick().await;
-        valid_challenge_tokens.write().await.clear();
+        tokio::select! {
+            _ = interval.tick() => {}
+            () = expiry_stop.cancelled() => break,
+        }
+        valid_challenge_tokens_clone.write().await.clear();
     }
 });
 ```

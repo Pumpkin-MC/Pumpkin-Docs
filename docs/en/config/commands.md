@@ -1,6 +1,6 @@
 # Commands
 
-Pumpkin supports Minecraft commands and allows configuring console, TTY, and permission behaviors in `pumpkin.toml`.
+Pumpkin supports Minecraft commands. Configure console behavior, TTY settings, and permissions in `pumpkin.toml`.
 
 ## Configuration
 

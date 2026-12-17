@@ -1,23 +1,20 @@
 # Creating Your First Command
 
-Registering and handling custom commands in Pumpkin with Python is designed to be straightforward and expressive.
+Register a custom command in Python and handle it when a player runs it.
 
 ---
 
 ## 1. Quick Example
 
-Here is a complete, minimal Python plugin (`main.py`) that registers a `/hello` command with permission checks and sends a response back to the player.
+This complete Python plugin (`main.py`) registers `/hello`, checks permissions, and replies to the player.
 
 ```python [main.py]
 from pumpkin_api import (
-    Plugin, PluginMetadata, register_plugin,
-    permission, command, context, server
+    Plugin, command, context, metadata, permission, register_plugin, server, text,
 )
 
-class HelloCommand:
-    def handle(self, sender: command.CommandSender, srv: server.Server, args: command.ConsumedArgs) -> int:
-        sender.send_message("Hello from Python Plugin!")
-        return 1
+PluginMetadata = metadata.PluginMetadata
+
 
 class MyPlugin(Plugin):
     def metadata(self) -> PluginMetadata:
@@ -25,24 +22,31 @@ class MyPlugin(Plugin):
             name="my_python_plugin",
             version="0.1.0",
             authors=["Developer"],
-            description="My first Pumpkin Python plugin"
+            description="My first Pumpkin Python plugin",
+            dependencies=[],
+            permissions=[],
         )
 
-    def on_load(self, ctx: context.Context) -> None:
-        # 1. Register permission node
+    async def on_load(self, ctx: context.Context) -> None:
         ctx.register_permission(permission.Permission(
             node="my_python_plugin:hello",
             description="Allows executing the /hello command",
-            default=permission.PermissionDefault.ALLOW,
-            children=[]
+            default=permission.PermissionDefault_Allow(),
+            children=[],
         ))
 
-        # 2. Build the command tree with aliases & executor
         cmd = command.Command(["hello", "hi"], "Greets the player")
-        cmd.execute(HelloCommand())
+        await self.register_command(ctx, cmd, self.hello, permission="my_python_plugin:hello")
 
-        # 3. Register the command
-        ctx.register_command(cmd, "my_python_plugin:hello")
+    def hello(
+        self,
+        sender: command.CommandSender,
+        srv: server.Server,
+        args: command.ConsumedArgs,
+    ) -> int:
+        sender.send_message(text.TextComponent.text("Hello from Python!"))
+        return 1
+
 
 register_plugin(MyPlugin)
 ```
@@ -51,7 +55,7 @@ register_plugin(MyPlugin)
 
 ## 2. In-Game Preview
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+Once you register the command, the Minecraft client provides autocompletion, syntax validation, and syntax highlighting.
 
 <img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
 
@@ -62,27 +66,26 @@ Once registered, your command automatically gains client-side autocompletion, sy
 ::: details Step-by-Step Breakdown
 
 ### Step 1: Define the Permission
-Commands in Pumpkin require a permission node. Register it with `permission.PermissionDefault.ALLOW` to allow execution by default:
+Commands in Pumpkin require a permission node. Register it with `permission.PermissionDefault_Allow()` to allow execution by default:
 ```python
 ctx.register_permission(permission.Permission(
     node="my_python_plugin:hello",
     description="Allows executing the /hello command",
-    default=permission.PermissionDefault.ALLOW,
+    default=permission.PermissionDefault_Allow(),
     children=[]
 ))
 ```
 
 ### Step 2: Build the Command Tree
-Create a `command.Command` instance with primary names and aliases, then attach your handler with `.execute(...)`:
+The first name is the primary command. The remaining names are aliases.
 ```python
 cmd = command.Command(["hello", "hi"], "Greets the player")
-cmd.execute(HelloCommand())
 ```
 
-### Step 3: Register with Context
-Pass the command tree and permission node string to `ctx.register_command`:
+### Step 3: Register the Command Handler
+In `async def on_load`, await the SDK helper to attach `self.hello` and register the command. Use the keyword `permission` to skip the optional suggestion handler.
 ```python
-ctx.register_command(cmd, "my_python_plugin:hello")
+await self.register_command(ctx, cmd, self.hello, permission="my_python_plugin:hello")
 ```
 
 :::
@@ -91,5 +94,5 @@ ctx.register_command(cmd, "my_python_plugin:hello")
 
 ## Next Steps
 
-- Check out [Events](./events) to handle player actions and server events in Python.
+- See [Events](./events) to handle player actions and server events in Python.
 - Learn more about [Basic Logic](./basic-logic).

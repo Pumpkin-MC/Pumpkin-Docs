@@ -1,6 +1,6 @@
 # Server Links
 
-Minecraft clients (since 1.21) can display clickable server links in the pause menu and game menus. Configure standard and custom server links under `[server_links]` in `pumpkin.toml`.
+Minecraft clients running version 1.21 or later can display clickable server links in the pause menu and other game menus. Configure standard and custom links under `[server_links]` in `pumpkin.toml`.
 
 ## Configuration
 

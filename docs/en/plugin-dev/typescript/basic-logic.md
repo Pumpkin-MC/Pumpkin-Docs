@@ -1,6 +1,6 @@
 # Basic Logic
 
-This section covers the core architecture, lifecycle methods, and built-in utilities available when developing Pumpkin plugins with TypeScript.
+Learn how to structure a TypeScript plugin, handle lifecycle calls, and use the SDK's built-in utilities.
 
 ## Plugin Structure
 
@@ -8,14 +8,14 @@ Every TypeScript plugin inherits from the `Plugin` base class provided by `@pump
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
-import { Context } from "pumpkin:plugin/context@0.2.0";
+import type { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import type { Context } from "pumpkin:plugin/context@0.2.0";
 import * as logging from "pumpkin:plugin/logging@0.2.0";
 
 class MyPlugin extends Plugin {
   metadata(): PluginMetadata {
     return {
-      name: "my-ts-plugin",
+      name: "my_ts_plugin",
       version: "0.1.0",
       authors: ["Developer"],
       description: "Plugin structure and basic logic",
@@ -24,13 +24,13 @@ class MyPlugin extends Plugin {
     };
   }
 
-  onLoad(ctx: Context): void {
-    super.onLoad(ctx);
+  async onLoad(ctx: Context): Promise<void> {
+    await super.onLoad(ctx);
     logging.log("info", "Plugin loaded successfully!");
   }
 
-  onUnload(ctx: Context): void {
-    super.onUnload(ctx);
+  async onUnload(ctx: Context): Promise<void> {
+    await super.onUnload(ctx);
     logging.log("info", "Plugin unloaded. Cleaning up...");
   }
 }
@@ -42,9 +42,9 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## Lifecycle Methods
 
-- **`metadata()`**: Returns a `PluginMetadata` object with the plugin's name, version, authors, description, dependencies, and permissions. This is a pure descriptor method and must not call host imports.
-- **`onLoad(ctx: Context)`**: Invoked after registration. Use this method to configure commands, events, and initial tasks. Always call `super.onLoad(ctx)`.
-- **`onUnload(ctx: Context)`**: Invoked when the server stops or the plugin is unloaded. Use this method to clean up resources or persist state.
+- **`metadata()`**: Returns a `PluginMetadata` object with the plugin's name, version, authors, description, dependencies, and permissions. Keep this method pure. It must not call host imports.
+- **`onLoad(ctx: Context)`**: Pumpkin calls this method after registration. Use it to configure commands, events, and initial tasks. Always call `await super.onLoad(ctx)`.
+- **`onUnload(ctx: Context)`**: Pumpkin calls this method when the server stops or unloads the plugin. Use it to release resources or save state.
 - **`handleIpcMessage(sender: PluginId, message: IpcMessage)`**: Optional method to process messages sent from other plugins.
 
 ## Built-in Helper Methods
@@ -53,26 +53,21 @@ The `Plugin` class provides helper methods on `this` for common plugin tasks:
 
 ### Event Registration
 ```typescript
-this.registerEvent(
-  ctx,
-  "player-join-event",
-  (srv, evt) => {
-    // Handle event
-  },
-  "normal", // optional priority: 'lowest' | 'low' | 'normal' | 'high' | 'highest'
-  true,     // optional blocking boolean: true awaits handler result
-);
+this.registerEvent(ctx, "player-join", (_srv, evt) => {
+  const data = evt.getPlayerJoin();
+  logging.log("info", `Player ${data.player.getName()} joined!`);
+}, "normal", false);
 ```
 
 ### Command Registration
+In `async onLoad`, use the `cmd` and permission defined in [Creating Your First Command](./first-command). Wait for registration to finish before returning. The permission node must start with the plugin name followed by a colon, here `my_ts_plugin:`.
+
 ```typescript
-this.registerCommand(
+await this.registerCommand(
   ctx,
-  command,
-  (sender, srv, args) => {
-    return 1;
-  },
-  "my_plugin.permission", // optional permission string
+  cmd,
+  (_sender, _server, _args) => 1,
+  "my_ts_plugin:hello",
 );
 ```
 
@@ -97,10 +92,8 @@ Pumpkin provides structured logging through `pumpkin:plugin/logging@0.2.0` and r
 import * as logging from "pumpkin:plugin/logging@0.2.0";
 import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
-// Log levels: 'trace', 'debug', 'info', 'warn', 'error'
-logging.log("info", "Informational server log");
-logging.log("warn", "Warning message");
-
-// Create text components
-const message = TextComponent.text("Hello players!");
+function greeting(): TextComponent {
+  logging.log("info", "Creating a greeting");
+  return TextComponent.text("Hello players!");
+}
 ```

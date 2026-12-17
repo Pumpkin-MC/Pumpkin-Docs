@@ -2,7 +2,7 @@
 
 `pumpkin.prompt` asks a player a question in chat or shows choices to click. The plugin decides which messages count as answers, how to validate them and when the question ends.
 
-## Asking a question
+## Asking a Question
 
 Call `prompt.listen(ctx, .{})` once in `onLoad`. It registers the chat and leave events and a command used by clickable choices.
 
@@ -55,7 +55,7 @@ comptime {
 
 An answer is cancelled as a chat event, so it is not broadcast to other players. `Answer` contains the `server`, `player`, the raw `text` and the question's `data`. `number(T)` reads an integer or float, ignoring surrounding spaces, and returns `null` if it cannot.
 
-## Showing choices
+## Showing Choices
 
 A `choose` message mixes text spans and choices in any order. Each choice has its own label, handler and `data`:
 
@@ -83,7 +83,7 @@ The label accepts the styles and hover text of [text spans](./text). The prompt 
 
 Labels built in a loop need their own backing arrays until `choose` returns. A temporary `&.{ ... }` inside the loop can reuse the previous label's memory. `examples/prompt.zig` shows separate label arrays for its kits.
 
-## Ending or keeping a question
+## Ending or Keeping a Question
 
 Both answer and choice handlers return a `prompt.Reply`:
 
@@ -93,13 +93,13 @@ Both answer and choice handlers return a `prompt.Reply`:
 
 `timeout` defaults to 60 seconds of [game time](./scheduling). `keep()` and `retry()` retain the original deadline; they do not restart the timeout. Set it to `null` to keep a question open until the handler ends it or the plugin calls `prompt.cancel(player)`. `prompt.isAsking(player)` tells whether the player has a question open.
 
-There is one question per player. A new question replaces the previous one, including when asked from an answer handler. Old clickable choices carry the old question's token and cannot answer the new one.
+Each player can have one active question. A new question replaces the previous one, even if you ask it from an answer handler. Old clickable choices carry the previous question's token and cannot answer the new question.
 
 `on_end` is called when a question ends without a completed answer. It receives `(Server, Player, prompt.End, data)`, with `.timeout`, `.cancelled`, `.left` or `.replaced`. It does not run when a handler finishes with `done()`.
 
 Try answering a 30-second prompt after 29 seconds with an invalid number. A retry leaves about one second of game time. To give the next question a full 30 seconds, ask it inside the answer handler and return `prompt.done()`. The helper removes the old session before calling you.
 
-## Choosing the behavior
+## Choosing the Behavior
 
 `ask` accepts a `capture` callback with the same `Answer` as `on_answer`. Return `false` to let a message continue as ordinary chat. The default captures every message. `cancel_word` is `"cancel"` unless changed; `null` turns it off. Capture is checked first, so a filter that returns `false` for the cancel word also lets that message pass through as chat.
 
@@ -109,7 +109,7 @@ The options passed to `listen` set the choice `command`, its `permission` and `d
 
 `prompt.texts.not_a_player` and `prompt.texts.question_over` replace the helper's own error messages. The questions, choices, validation and end messages are supplied by the plugin.
 
-## Session data and cleanup
+## Session Data and Cleanup
 
 `Ask.data` is passed to its answer and end handlers. `Choose.data` is for `on_end`; each choice has separate `data` passed to `on_pick`. These are integer values, not owned copies of application state. For a multi-step form, keep larger state in a map keyed by the player's UUID, and use `data` as an index or other small identifier.
 
@@ -117,6 +117,6 @@ Remove that state both when an answer succeeds and when `on_end` reports timeout
 
 The helper copies choice words and the cancel word for later callbacks. Question and label spans are built immediately, so stack-backed arrays only need to remain valid until `ask` or `choose` returns. Text stored in your own map still needs [owned memory](./memory).
 
-## Following up asynchronously
+## Following Up Asynchronously
 
 Decide whether to capture an answer during the blocking chat callback. A [scheduled task](./async) cannot make an already delivered message private. Copy the answer before the callback ends and pass the player UUID. Check that the question is still current before applying a delayed result.

@@ -1,116 +1,90 @@
 # Quick Start
 
-This guide will help you get started with writing Pumpkin server plugins using C#.
+::: warning C# SDK compatibility
+The [generated C# bindings at `7c5389a`](https://github.com/Pumpkin-MC/pumpkin-api-cs/blob/7c5389af4018b095cca9b518d86cda31ddb9129a/src/gen/PluginWorld_component_type.wit) target WIT 0.1.0. Changing the C# namespace leaves the old component contract in place.
+:::
 
-## Prerequisites
+This example uses C# **at build time** to define the metadata and startup message. A small C plugin uses those values at runtime through Pumpkin 0.3's `pumpkin:plugin@0.2.0` bindings. Running C# callbacks inside the server requires a compatible .NET SDK and bindings for the asynchronous WIT exports.
 
-Before you start, ensure you have the following installed:
-- [.NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) or later.
-- [WebAssembly Workload](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/webassembly-overview): You may need to install the WASI workload:
-  ```bash
-  dotnet workload install wasi-experimental
-  ```
+## Create the Project
 
-## Setting up the project
-
-First, create a new class library project:
+Install [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) and follow the [C Quick Start](../c/quick-start) through the SDK build. Create a console project alongside the resulting `pumpkin-api` directory.
 
 ```bash
-dotnet new classlib -n MyPumpkinPlugin
-cd MyPumpkinPlugin
+dotnet new console -n Config
 ```
 
-Create a `NuGet.Config` file in your project root to include the experimental .NET feed:
+## Define the Plugin in C#
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<configuration>
-  <packageSources>
-    <add key="dotnet-experimental" value="https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json" />
-  </packageSources>
-</configuration>
-```
+Replace `Config/Program.cs` with the following code. `Define` encodes the strings as UTF-8 byte escapes, so quotes or backslashes in a message cannot change the generated C code.
 
-Add the Pumpkin API and the WebAssembly SDK:
+```csharp [Config/Program.cs]
+using System.Text;
 
-```bash
-dotnet add package PumpkinMC.PumpkinApi
-dotnet add package ByteCodeAlliance.Componentize.DotNet.Wasm.SDK --prerelease
-```
+var plugin = new Plugin("my-csharp-plugin", "0.1.0", "Hello from C#!");
+File.WriteAllLines("config.h", [
+    Define("PLUGIN_NAME", plugin.Name),
+    Define("PLUGIN_VERSION", plugin.Version),
+    Define("LOAD_MESSAGE", plugin.LoadMessage)
+]);
 
-Edit your `.csproj` file to target `wasi-wasm` and use .NET 10.0:
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <RuntimeIdentifier>wasi-wasm</RuntimeIdentifier>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="ByteCodeAlliance.Componentize.DotNet.Wasm.SDK" Version="*-*" />
-    <PackageReference Include="PumpkinMC.PumpkinApi" Version="*" />
-  </ItemGroup>
-
-</Project>
-```
-
-## Creating your first plugin
-
-Replace the content of `Class1.cs` (or create a new file `MyPlugin.cs`) with the following code:
-
-```csharp
-using PluginWorld;
-using PluginWorld.wit.Exports.pumpkin.plugin.v0_1_0;
-using PluginWorld.wit.Imports.pumpkin.plugin.v0_1_0;
-
-namespace MyPumpkinPlugin;
-
-public class MyPlugin : IPluginWorldExports, IMetadataExports
+static string Define(string key, string value)
 {
-    public static void InitPlugin() { }
-
-    public static void OnLoad(IContextImports.Context context)
-    {
-        ILoggingImports.Log(ILoggingImports.Level.Info, "C# plugin loaded!");
-    }
-
-    public static void OnUnload(IContextImports.Context context) { }
-
-    public static IEventImports.Event HandleEvent(uint eventId, IServerImports.Server server, IEventImports.Event @event)
-    {
-        return @event;
-    }
-
-    public static int HandleCommand(uint commandId, ICommandImports.CommandSender sender, IServerImports.Server server, ICommandImports.ConsumedArgs args)
-    {
-        return 0;
-    }
-
-    public static void HandleTask(uint handlerId, IServerImports.Server server) { }
-
-    public static IMetadataExports.PluginMetadata Metadata()
-    {
-        return new IMetadataExports.PluginMetadata(
-            "my-csharp-plugin",
-            "0.1.0",
-            "An example C# plugin.",
-            ["YourName"],
-            []
-        );
-    }
+    if (value.Contains('\0')) throw new ArgumentException("NUL in C string");
+    var bytes = Encoding.UTF8.GetBytes(value);
+    return $"#define {key} \"{string.Concat(bytes.Select(b => $"\\x{b:X2}"))}\"";
 }
+
+record Plugin(string Name, string Version, string LoadMessage);
 ```
 
-## Building the plugin
+## Connect the C SDK
 
-To build your plugin into a WebAssembly component:
+Create `main.c` alongside `Config/`. The SDK calls `get_meta` without host access and passes the context to `on_load` for setup.
+
+```c [main.c]
+#include "pumpkin_api.h"
+#include "config.h"
+
+static pumpkin_metadata_t get_meta(void) {
+    static const char *authors[] = {"You"};
+    return (pumpkin_metadata_t){
+        .name = PLUGIN_NAME,
+        .version = PLUGIN_VERSION,
+        .authors = authors,
+        .authors_count = 1,
+        .description = "A Pumpkin plugin configured with C#",
+    };
+}
+
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    plugin_string_t message;
+    plugin_string_set(&message, LOAD_MESSAGE);
+    pumpkin_plugin_logging_log(PUMPKIN_PLUGIN_LOGGING_LEVEL_INFO, &message);
+    pumpkin_plugin_context_context_drop_own(ctx);
+
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
+}
+
+REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
+    .get_metadata = get_meta,
+    .on_load = on_load,
+}))
+```
+
+## Build and Load
+
+Run these commands from the directory containing `main.c`. Each time you change the C# configuration, regenerate `config.h` before recompiling.
 
 ```bash
-dotnet build -c Release
+dotnet run --project Config
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my_plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my_plugin.wasm
+wasm-tools component wit my_plugin.wasm
 ```
 
-The compiled `.wasm` file will be located in `bin/Release/net10.0/wasi-wasm/publish/`. You can place this file in the `plugins` folder of your Pumpkin server.
+Verify the export `pumpkin:plugin/metadata@0.2.0`. Copy only `my_plugin.wasm` to the server's `plugins/` directory. Look for `Hello from C#!` on startup. Continue with [your first command](./first-command).

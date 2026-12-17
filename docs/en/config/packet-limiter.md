@@ -1,6 +1,6 @@
 # Packet Limiter
 
-Pumpkin features a built-in packet rate limiter to protect the server from packet flooding, spam attacks, and client-side exploits. Packet rate limits can be configured independently for Java Edition and Bedrock Edition clients.
+Pumpkin limits packet rates to protect the server from packet floods, spam, and client-side exploits. You can set separate limits for Java Edition and Bedrock Edition clients.
 
 ## Configuration
 

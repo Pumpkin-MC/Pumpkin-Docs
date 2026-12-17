@@ -1,21 +1,21 @@
 # Administration Overview
 
-Welcome to the **Admin Section** for Pumpkin server administrators. Pumpkin is a high-performance, multithreaded Minecraft server written in Rust, engineered to support massive player counts with minimal resource consumption.
+Pumpkin is a multithreaded Minecraft server written in Rust. It aims to support large numbers of players while keeping resource use low.
 
 ---
 
 ## Key Features for Server Admins
 
-- **Extreme Multithreading**: Designed from the ground up for modern multi-core processors.
-- **WASM Plugin Architecture**: Secure, sandboxed plugin execution in Rust, Python, Kotlin, C#, Go, or C without JVM overhead.
-- **Native Cross-Proxy Support**: Out-of-the-box support for Velocity, BungeeCord, and modern proxy forwarding.
-- **TOML-Based Configuration**: Clean, human-readable configuration files located in `pumpkin.toml` and feature-specific TOML configs.
+- **Multithreading**: Pumpkin distributes work across multiple CPU cores.
+- **Wasm Plugin Architecture**: Run sandboxed plugins written in Rust, Python, Kotlin, C#, Go, or C without a JVM.
+- **Native Proxy Support**: Pumpkin supports Velocity, BungeeCord, and modern proxy forwarding.
+- **TOML Configuration**: Edit server settings in `pumpkin.toml` and feature-specific TOML files.
 
 ---
 
 ## Admin Guides & Topics
 
-Explore the following administration guides:
+Choose a guide for the task you want to perform.
 
 - [Migrating from Bukkit / Paper / Spigot Server](./migrating-from-bukkit) — Key differences in server administration, plugins, world storage, and performance.
 - [Guide for Server Hosters](./server-hosters) — Adapting hosting panels, containers, port allocations, and lifecycle hooks for Pumpkin.

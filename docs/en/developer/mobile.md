@@ -1,81 +1,81 @@
 # Pumpkin Development on Mobile
 
-If you are a mobile user and want to edit the source code, you can do this!
-(This page was written on Android using Helix.)
+You can edit Pumpkin's source code on a mobile device.
+This page was written on Android using Helix.
 
-First of all, we need a terminal app.
-We recommend [Termux](https://github.com/termux/termux-app/releases) because it's stable and open source.
-Download the needed apk file for your device's architecture and install Termux.
+Start by installing a terminal app.
+[Termux](https://github.com/termux/termux-app/releases) is a stable, open-source option.
+Download the APK for your device's architecture and install Termux.
 
-After this, you need to run some commands. We use Helix for its simplicity.
+Install the basic tools, including the Helix editor.
 
 ```bash
   pkg update && pkg upgrade
   pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
 ```
 
-If you want to contribute, you need to install the GitHub software.
+To contribute changes, install the GitHub CLI.
 
 ```bash
   pkg install gh
 ```
 
-We also recommend installing the fish shell because it's more friendly than bash.
+You can also install the fish shell for a more interactive alternative to Bash.
 
 ```bash
   pkg install fish
   chsh -s fish
 ```
 
-Now that you've installed basic tools, we need to do some setup.
-If you want to contribute, you need log into GitHub.
+Configure your development environment before cloning the repository.
+If you plan to contribute, sign in to GitHub.
 
 ```bash
   gh auth login
 ```
 
-Also setup git: change the editor to vim, edit your credentials, etc.
+Configure Git with your preferred editor, such as Vim, and update your credentials.
 
-After this, you need to clone the Pumpkin repo. (Before this, you can create a project directory with `mkdir proj`; it's useful)
+Clone the Pumpkin repository. To keep your projects together, you can create a directory first with `mkdir proj`.
 
 ```bash
-  git clone https://github.com/Pumpkin-MC/Pumpkin.git
+  git clone --branch 0.3.0+26.4-26.70 https://github.com/Pumpkin-MC/Pumpkin.git
 ```
 
-If you want to contribute, you need to fork our repo and change `Pumpkin-MC` to your username on GitHub.
+To contribute changes, fork the repository and replace `Pumpkin-MC` in the clone command with your GitHub username.
 
-Setup's all done now! Enjoy :)
+Your development environment is ready.
 
 ## FAQ
 
-### How to use the text editor?
+### How Do I Use the Text Editor?
 
 Type `hx <path>`.
 
-### How to navigate through the project?
+### How Do I Navigate the Project?
 
-You can use `ls`, `cd`, and other programs.
-You can also use `hx <dir>` to browse your directory on startup.
+Navigate the filesystem with `ls`, `cd`, and other shell commands.
+Run `hx <dir>` to browse a directory when Helix starts.
 
-### How can I type in the editor?
+### How Do I Type in the Editor?
 
-Press `i` if you are in normal mode.
+In normal mode, press `i`.
 
-### HOW EXIT FROM EDITOR????
+### How Do I Exit the Editor?
 
-Press esc, then type `:q!` if you don't want to save, or `:wq` if you do want to save.
+Press Esc, then type `:q!` to quit without saving or `:wq` to save and quit.
 
-### Where can I learn how to use this editor?
+### Where Can I Learn How to Use This Editor?
 
-Run `hx --tutor` or go their official website.
+Run `hx --tutor` or visit the official Helix website.
 
-### Why not use VS Code?
+### Why Not Use VS Code?
 
-1) VS Code is hard to set up, and it works with limited functionality on web.
-2) rust-analyzer doesn't work on it. Maybe an emulator can help with this, but that slows down code compilation.
-3) With VS Code, it's highly desirable to have a mouse, while in Helix you only need a keyboard.
-4) VS Code is laggy on some devices.
+1) VS Code can be difficult to set up on mobile devices, and the web version has limited functionality.
+2) rust-analyzer does not work in this setup. An emulator may help, but it can slow down compilation.
+3) A mouse makes VS Code easier to use. Helix only requires a keyboard.
+4) VS Code can run slowly on some devices.
 
-### Why is it so hard to type?
+### How Can I Make Typing Easier?
 
-Buy a cheap bluetooth keyboard and see how much easier it becomes.
+A basic Bluetooth keyboard can make editing easier.

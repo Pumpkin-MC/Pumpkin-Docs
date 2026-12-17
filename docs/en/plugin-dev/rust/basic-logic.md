@@ -1,9 +1,8 @@
-# Writing the basic logic
+# Basic Logic
 
-## Plugin base
+## Plugin Base
 
-Even in a basic plugin, there is a lot going on under the hood, so to greatly simplify plugin development
-we will use the `pumpkin-plugin-api` crate to create a basic empty plugin.
+Use the `pumpkin-plugin-api` crate to create an empty plugin. The crate handles the boilerplate that even a minimal plugin requires.
 
 :::code-group
 
@@ -44,21 +43,20 @@ pumpkin_plugin_api::register_plugin!(HelloPlugin);
 
 :::
 
-This will create an empty plugin and implement all the necessary methods for it to be loaded by Pumpkin.
+This example implements the methods Pumpkin needs to load the plugin.
 
 `new` and `metadata` are plain functions, while `on_load` and `on_unload` are `async`. This lets them `.await`
-host calls, such as registering a command.
+host calls, such as registering a command. Keep `metadata` free of host calls and I/O.
 
-We can now try to compile our plugin for the first time. To do so, run this command in your project folder:
+To compile the plugin, run this command in the project directory.
 
 ```bash
 cargo build --release
 ```
 
-You do not need to build in release mode, but it greatly reduces the size of the wasm plugin and
-reduces startup times.
+Release mode is optional. It reduces the size of the Wasm plugin and shortens startup time.
 
-If all went well, you should be left with a message like this:
+A successful build produces output similar to the following.
 
 ```log
 ╰─ cargo build --release
@@ -66,8 +64,7 @@ If all went well, you should be left with a message like this:
     Finished `release` profile [optimized] target(s) in 0.05s
 ```
 
-Now you can go to the `./target/wasm32-wasip3/release` folder (or `./target/wasm32-wasip3/debug`
-if you didn't use `--release`) and locate your plugin binary. The filename will then be like the following.
+Look for your plugin binary in `./target/wasm32-wasip3/release`, or in `./target/wasm32-wasip3/debug` if you built without `--release`. The filename should resemble the example below.
 
 ```
 hello_pumpkin_wasm.wasm
@@ -77,41 +74,48 @@ hello_pumpkin_wasm.wasm
 If you used a different project name in the `Cargo.toml` file, look for a file which contains your project name.
 :::
 
-You can rename this file to whatever you like, however you must keep the file extension (`.wasm`) the same.
+You can rename the file, but keep the `.wasm` extension.
 
-## Testing the plugin
+If you have [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) installed, inspect the component and check for `export pumpkin:plugin/metadata@0.2.0;`.
 
-Now that we have our plugin binary, we can go ahead and test it on the Pumpkin server. Installing a plugin is as
-simple as putting the plugin binary that we just built into the `plugins/` folder of your Pumpkin server!
+```bash
+wasm-tools component wit target/wasm32-wasip3/release/hello_pumpkin_wasm.wasm
+```
 
-When you start up the server and run the `/plugins` command, you should see an output like this:
+## Testing the Plugin
+
+To install and test your plugin, copy the binary to the `plugins/` folder on your Pumpkin server.
+
+Start the server and run `/plugins`. Check for output similar to the following.
 
 ```text
 Plugins (1):  Hello Plugin
 ```
 
-## Methods implemented on the `Context` object
+## Methods Implemented on the `Context` Object
+
+The following signatures show which calls to await and which return a result or a handler ID.
 
 ```rust
 fn get_server(&self) -> Server
 ```
 
-Returns an instance of the server.
+Returns the server instance.
 
 ```rust
 async fn register_command(&self, command: Command, permission: String)
 ```
 
-Registers a new command handler, with the permission that is for the command.
+Registers a command and its permission node. Pass an owned `String` and wait for the registration with `.await`.
 
 ```rust
 fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-Registers a new permission node with the server.
+Registers a permission node. Propagate any error with `?`.
 
 ```rust
 fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
 ```
 
-Registers a new event handler with a set priority and if it is blocking or not, and returns the id of the handler.
+Registers an event handler and returns its numeric ID directly. The generic bounds are `E: EventKind + 'static` and `H: EventHandler<E>`.

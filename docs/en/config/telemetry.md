@@ -1,6 +1,6 @@
 # Telemetry
 
-Pumpkin includes optional anonymous telemetry and an opt-in public server directory. Telemetry settings are configured under `[telemetry]` in `pumpkin.toml`.
+Pumpkin offers optional anonymous telemetry and an opt-in public server directory. Configure telemetry under `[telemetry]` in `pumpkin.toml`.
 
 ## Configuration
 

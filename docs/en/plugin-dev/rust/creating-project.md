@@ -1,49 +1,46 @@
-# Creating a new project
+# Creating a New Project
 
 Pumpkin plugins use the [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) build system.
 
-The complete code for this plugin can be found as a [template on GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
+These examples use Pumpkin 0.3 and WIT 0.2 (`pumpkin:plugin@0.2.0`). Build the server and Rust SDK from the [same Pumpkin 0.3.0 release](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993).
 
-## Installing the toolchain
+## Installing the Toolchain
 
-Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
-by running:
+Install the `wasm32-wasip3` target before compiling your plugin.
 
 ```bash
 rustup target add wasm32-wasip3
 ```
 
-## Initializing a new crate
+## Initializing a New Crate
 
-First we need to create a new project folder. You can do this by running this command in the folder you created:
+Create a library crate and enter its directory.
 
 ```bash
-cargo new <project-name> --lib
+cargo new hello-pumpkin-wasm --lib
+cd hello-pumpkin-wasm
 ```
 
-After adding this, we want to create a new directory called `.cargo` and add in a `config.toml` file with the following
-contents
+Set the default build target in `.cargo/config.toml`.
 
 ```toml [config.toml]
 [build]
 target = "wasm32-wasip3"
 ```
 
-Altogether your new folder structure should look like this:
+Check that your project has the following directory structure.
 
 ```bash
 ├── .cargo/
 │   └── config.toml
 ├── src/
 │   └── lib.rs
-├── Cargo.toml
-└── Cargo.lock
+└── Cargo.toml
 ```
 
-## Configuring the crate
+## Configuring the Crate
 
-Since Pumpkin plugins are loaded at runtime as dynamic libraries, we need to tell Cargo to build this crate as one.
-:::code-group
+Use `cdylib` to build the Wasm component for the target configured above. Pin `pumpkin-plugin-api` to the revision that includes the WIT definitions. The package version below belongs to your plugin.
 
 ```toml [Cargo.toml]
 [package]
@@ -51,43 +48,17 @@ name = "hello-pumpkin-wasm"
 version = "0.1.0"
 edition = "2024"
 
-[lib] // [!code ++:2]
-crate-type = ["cdylib"]
-
-[dependencies]
-```
-
-:::
-
-Next we need to add some basic dependencies from [crates.io](https://crates.io):
-:::code-group
-
-```toml [Cargo.toml]
-[package]
-name = "hello-pumpkin"
-version = "0.1.0"
-edition = "2024"
-
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:3]
-# This is the api crate that makes creating plugins easier, and has wit definitions
-pumpkin-plugin-api = "0.3.0+26.4-26.70"
+pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = "6f6321a824462476d958f854b29c11bf005e6993" }
 tracing = "0.1"
 ```
 
-:::
-
-For improved performance and smaller file sizes, we recommend enabling Link-Time Optimization (LTO).  
-Be aware that this will increase compilation time.
-:::code-group
+To reduce the size of the release binary, enable link-time optimization. This increases build time.
 
 ```toml [Cargo.toml]
-[profile.release] // [!code ++:2]
+[profile.release]
 lto = true
 ```
-
-:::
-<small>Enables LTO only for release builds.</small>

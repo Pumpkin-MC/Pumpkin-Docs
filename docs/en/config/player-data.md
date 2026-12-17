@@ -1,6 +1,6 @@
 # Player Data & Gameplay
 
-Settings for saving persistent player data, advancements, recipe synchronization, and fun seasonal features are configured in `pumpkin.toml`.
+Configure player data persistence, advancements, recipe synchronization, and seasonal features in `pumpkin.toml`.
 
 ## Configuration
 

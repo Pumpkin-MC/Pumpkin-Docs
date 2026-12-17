@@ -1,12 +1,14 @@
 # Creating Your First Command
 
-Registering and handling custom commands in Pumpkin is designed to be developer-friendly, fast, and structured like Mojang's Brigadier system.
+Pumpkin uses a command tree modeled on Mojang's Brigadier system to register and handle custom commands.
 
 ---
 
+Use the [Pumpkin 0.3 / WIT 0.2 project](../creating-project). `permissions` in `PluginMetadata` lists sandbox capabilities. Register the permission that governs player access separately in `on_load`.
+
 ## 1. Quick Example
 
-Here is a complete, minimal Rust plugin that registers a `/hello` command with permission checks and sends a response back to the player.
+This complete Rust plugin registers `/hello`, checks permissions, and replies to the player.
 
 ```rust [src/lib.rs]
 use pumpkin_plugin_api::{
@@ -78,7 +80,7 @@ pumpkin_plugin_api::register_plugin!(MyPlugin);
 
 ## 2. In-Game Preview
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+Once you register the command, the Minecraft client provides autocompletion, syntax validation, and syntax highlighting.
 
 <img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
 

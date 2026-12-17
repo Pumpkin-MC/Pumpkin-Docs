@@ -15,7 +15,7 @@ For a GET that can yield, use [`http.getAsync`](./async) with `tasks.then` and r
 
 A synchronous request to a host name needs both `network.dns` and `network.tcp.connect`. Server admins can also restrict plugins to the loopback interface with `loopback_only` in the `[plugins]` section of `pumpkin.toml`.
 
-## Synchronous web requests
+## Synchronous Web Requests
 
 Replace the example URL with your own HTTP endpoint. This handler uses `cmd = pumpkin.cmd` and `msg = pumpkin.msg`. It expects JSON from a web service, so pointing it at the Minecraft game port won’t work.
 
@@ -55,7 +55,7 @@ http.ca_file = "certs/roots.pem";
 
 The shared client loads the bundle once. To replace it after making requests, call `http.deinit()` first, then set `ca_file`; the next HTTPS request loads the new bundle.
 
-## A TCP server
+## A TCP Server
 
 `net.listen` starts a TCP server that hands each line it receives to a callback:
 
@@ -118,7 +118,7 @@ server = try net.listen(.{
 
 Sockets still open when the plugin unloads are closed automatically.
 
-## Connecting to a server
+## Connecting to a Server
 
 ```zig
 const conn = try net.connect("chat.example.com", 4000, .{ .callbacks = .{ .on_line = onReply } });
@@ -142,7 +142,7 @@ fn onDatagram(socket: *net.Udp, from: net.Address, data: []const u8) void {
 }
 ```
 
-## Using `std.Io.net` directly
+## Using `std.Io.net` Directly
 
 `pumpkin.io()` returns an `std.Io` with networking, so `std.Io.net` works as it does in any Zig program, for example to look up a host name or to make a connection with a timeout:
 
@@ -160,7 +160,7 @@ These calls block until they finish, so the game waits for them. `net.ready(hand
 
 The examples cover each of these: `examples/https.zig` for web requests, `examples/tcp-server.zig` for a TCP server, `examples/udp.zig` for UDP, `examples/dns.zig` and `examples/http.zig` for `std.Io.net`, and `examples/nettest.zig` runs every networking path with `/nettest`.
 
-## Buffer ownership and delivery
+## Buffer Ownership and Delivery
 
 Each TCP connection owns its receive buffer. The listener's `read_buffer_size` is applied to each accepted connection, so increasing it increases memory per client. With raw framing, callback chunks are arbitrary byte ranges, not complete messages; keep your own framing state if a message spans several callbacks.
 

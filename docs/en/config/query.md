@@ -1,6 +1,6 @@
 # Query
 
-The Query protocol allows external applications (such as server lists or monitoring systems) to request status details from Pumpkin.
+External applications such as server lists and monitoring tools can use the Query protocol to request server status information from Pumpkin.
 
 ## Configuration
 

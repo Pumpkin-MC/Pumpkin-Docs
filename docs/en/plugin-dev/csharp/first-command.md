@@ -1,110 +1,68 @@
 # Creating Your First Command
 
-Registering custom commands in Pumpkin using C# provides a strongly-typed, clean structure.
+This example extends the [C# Quick Start](./quick-start). C# generates the command settings at build time. The [C command handler](../c/first-command) registers the permission and sends a different response to players and the console at runtime through WIT 0.2.
 
----
+## Define the Command
 
-## 1. Quick Example
+Add the following statements before `static string Define` in `Config/Program.cs`.
 
-Here is a complete C# plugin file (`MyPlugin.cs`) that registers a `/hello` command with permission checks and sends a response back to the player.
-
-```csharp [MyPlugin.cs]
-using PluginWorld;
-using PluginWorld.wit.Exports.pumpkin.plugin.v0_1_0;
-using PluginWorld.wit.Imports.pumpkin.plugin.v0_1_0;
-
-namespace MyPumpkinPlugin;
-
-public class MyPlugin : IPluginWorldExports, IMetadataExports
-{
-    public static void InitPlugin() { }
-
-    public static void OnLoad(IContextImports.Context context)
-    {
-        // 1. Register permission node
-        var perm = new IPermissionImports.Permission(
-            "my_csharp_plugin:hello",
-            "Allows executing the /hello command",
-            IPermissionImports.PermissionDefault.Allow,
-            []
-        );
-        IContextImports.RegisterPermission(context, perm);
-
-        // 2. Build and register command tree
-        var command = ICommandImports.Command.New(["hello", "hi"], "Greets the player");
-        IContextImports.RegisterCommand(context, command, "my_csharp_plugin:hello");
-    }
-
-    public static void OnUnload(IContextImports.Context context) { }
-
-    public static IEventImports.Event HandleEvent(uint eventId, IServerImports.Server server, IEventImports.Event @event)
-    {
-        return @event;
-    }
-
-    public static int HandleCommand(uint commandId, ICommandImports.CommandSender sender, IServerImports.Server server, ICommandImports.ConsumedArgs args)
-    {
-        ICommandImports.SendMessage(sender, "Hello from C# Plugin!");
-        return 1;
-    }
-
-    public static void HandleTask(uint handlerId, IServerImports.Server server) { }
-
-    public static IMetadataExports.PluginMetadata Metadata()
-    {
-        return new IMetadataExports.PluginMetadata(
-            "my_csharp_plugin",
-            "0.1.0",
-            "My first Pumpkin C# plugin",
-            ["Developer"],
-            []
-        );
-    }
-}
-```
-
----
-
-## 2. In-Game Preview
-
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
-
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
-
----
-
-## 3. How It Works
-
-::: details Step-by-Step Breakdown
-
-### Step 1: Define the Permission Node
-Construct an `IPermissionImports.Permission` record and register it via `IContextImports.RegisterPermission`:
 ```csharp
-var perm = new IPermissionImports.Permission(
-    "my_csharp_plugin:hello",
-    "Allows executing the /hello command",
-    IPermissionImports.PermissionDefault.Allow,
-    []
-);
-IContextImports.RegisterPermission(context, perm);
+var command = new Command("hello", "hi", "my-csharp-plugin:hello",
+                          "Hello, player!", "Hello, console!");
+File.WriteAllLines("command.h", [
+    Define("COMMAND_NAME", command.Name),
+    Define("COMMAND_ALIAS", command.Alias),
+    Define("COMMAND_PERMISSION", command.Permission),
+    Define("PLAYER_REPLY", command.PlayerReply),
+    Define("CONSOLE_REPLY", command.ConsoleReply)
+]);
 ```
 
-### Step 2: Build the Command Tree
-Instantiate your command with primary names and description:
+Append the record at the end of that file.
+
 ```csharp
-var command = ICommandImports.Command.New(["hello", "hi"], "Greets the player");
+record Command(string Name, string Alias, string Permission,
+               string PlayerReply, string ConsoleReply);
 ```
 
-### Step 3: Register and Handle
-Register the command with `IContextImports.RegisterCommand` and process incoming executions inside `HandleCommand`:
-```csharp
-IContextImports.RegisterCommand(context, command, "my_csharp_plugin:hello");
+## Register and Execute
+
+Keep the headers and `get_meta` from the Quick Start, add `#include "command.h"`, and replace the rest of `main.c` with the [C command example](../c/first-command). Change these three parts.
+
+Pumpkin requires the permission prefix to match the plugin name in the metadata. If you rename the plugin, update `my-csharp-plugin:hello` as well.
+
+1. Set the permission node in `on_load`.
+
+```c
+plugin_string_set(&permission.node, COMMAND_PERMISSION);
 ```
 
-:::
+2. Set the command name and alias.
 
----
+```c
+plugin_string_set(&names[0], COMMAND_NAME);
+plugin_string_set(&names[1], COMMAND_ALIAS);
+```
 
-## Next Steps
+3. Inside `handle_command`, replace the line that sets the greeting. Keep the call to `send_message` immediately after it.
 
-- Follow the [C# Quick Start Guide](./quick-start) to configure `.csproj` and build WebAssembly outputs.
+```c
+bool player = pumpkin_plugin_command_method_command_sender_is_player(
+    pumpkin_plugin_command_borrow_command_sender(sender));
+plugin_string_set(&message, player ? PLAYER_REPLY : CONSOLE_REPLY);
+```
+
+## Build and Test
+
+```bash
+dotnet run --project Config
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my_plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my_plugin.wasm
+wasm-tools component wit my_plugin.wasm
+```
+
+Deploy `my_plugin.wasm` as in the Quick Start. Both `/hello` and `/hi` require `my-csharp-plugin:hello`. A player receives `Hello, player!` and the console receives `Hello, console!`.
+
+<img src="/assets/first_command_preview.png" alt="Command completion in Minecraft" width="500"/>

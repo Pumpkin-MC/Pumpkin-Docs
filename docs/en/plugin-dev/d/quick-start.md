@@ -1,135 +1,73 @@
 # Quick Start
 
-This guide will help you get started with writing Pumpkin server plugins using the [D programming language](https://dlang.org/).
+Build a Pumpkin 0.3 plugin that uses D for its name and startup message. The [D SDK at `636eb58`](https://github.com/Pumpkin-MC/pumpkin-api-d/blob/636eb589e92f6c77a48fd42f247d01963f97d81c/src/pumpkin/register.d) still exports WIT 0.1.0. For `pumpkin:plugin@0.2.0`, compile the D functions to a WebAssembly object and link them with the C SDK. Both languages run inside the same component.
 
-D plugins for Pumpkin compile to WebAssembly (Wasm) components using the official [`pumpkin-api-d`](https://github.com/Pumpkin-MC/pumpkin-api-d) bindings.
+## Prepare the Project
 
----
+Install [LDC 1.43](https://github.com/ldc-developers/ldc/releases/tag/v1.43.0). Follow the [C Quick Start](../c/quick-start) through the SDK build. Once `pumpkin-api/include` and `pumpkin-api/lib` exist, create the following two files next to `pumpkin-api`.
 
-## Prerequisites
+## Write the D Functions
 
-Before building D plugins for Pumpkin, ensure you have the following installed:
-
-- **[LDC](https://github.com/ldc-developers/ldc)**: Version 1.43 or later (LLVM-based D compiler).
-- **`addon-wasi`**: The WASI target package for LDC.
-- **[DUB](https://dub.pm/)**: The D package and build tool (usually included with LDC).
-
----
-
-## 1. Setting Up the Project
-
-Create a new directory for your plugin project and add a `dub.json` configuration file:
-
-```bash
-mkdir my-d-plugin
-cd my-d-plugin
-```
-
-Create `dub.json` in the project root:
-
-```json [dub.json]
-{
-    "name": "my-d-plugin",
-    "description": "A minimal Pumpkin plugin built with D.",
-    "license": "proprietary",
-    "authors": ["You"],
-    "copyright": "Copyright © 2026, You",
-
-    "dependencies": {
-        "pumpkin-api-d": "~>0.1.0"
-    },
-
-    "targetType": "executable",
-    "dflags": ["-Xcc=-mexec-model=reactor"],
-    "buildTypes": {
-        "debug": {
-            "buildOptions": ["debugMode", "debugInfo"]
-        },
-        "release": {
-            "buildOptions": ["optimize", "inline"],
-            "dflags": ["-L-S"]
-        }
-    }
-}
-```
-
-> [!NOTE]
-> The flag `-Xcc=-mexec-model=reactor` is required by the WebAssembly linker so that the plugin is treated as a reactor (a component exposing entry points) rather than a command-line program with an exit point.
-
----
-
-## 2. Writing the Plugin
-
-Create a `source` directory and place your code in `source/app.d`:
-
-```d [source/app.d]
+```d [plugin.d]
 module plugin;
 
-import wit.pumpkin.plugin.plugin;
-import wit.common;
-import pumpkin.register;
-
-struct MyPlugin {
-    @GetMetadata PluginMetadata getMetadata()
-    {
-        immutable(WitString)[$] authors = [
-            "You".witList
-        ];
-
-        return (immutable PluginMetadata(
-                name: "my-d-plugin".witList,
-                version_: "0.1.0".witList,
-                authors: authors.witList,
-                description: "An example plugin in D.".witList,
-                dependencies: WitList!WitString(),
-                permissions: WitList!WitString()
-        )).witClone;
-    }
-
-    @OnLoad
-    Result!(void, WitString) onLoad(Context ctx)
-    {
-        scope (exit)
-            ctx.witDrop; // Incoming resources must be cleaned up after use
-
-        log(Level.info, "Hello from D plugin!".witList);
-        return ok!WitString;
-    }
+extern(C) const(char)* plugin_name() {
+    return "my-d-plugin".ptr;
 }
 
-mixin RegisterPlugin!MyPlugin;
+extern(C) const(char)* startup_message() {
+    return "Hello from D!".ptr;
+}
 ```
 
-### Key Elements:
-- **`@GetMetadata`**: Defines plugin information (name, version, authors, description, permissions) requested by Pumpkin when loading the component.
-- **`@OnLoad`**: Entry point invoked when Pumpkin initializes the plugin. Ensure incoming context resources (`ctx`) are freed with `ctx.witDrop`.
-- **`mixin RegisterPlugin!MyPlugin;`**: Generates the necessary WebAssembly component exports and boilerplate required by Pumpkin's WASM loader.
+`extern(C)` gives each function a C-compatible signature. String literals have static storage and a trailing zero, so the returned pointers remain valid. Keep this code compatible with `-betterC`, which omits the D runtime and garbage collector.
 
----
+## Connect the WIT Bindings
 
-## 3. Building the Plugin
+The C entry point calls D when Pumpkin requests metadata and when it loads the plugin. Keep host calls out of `get_meta`.
 
-Compile your plugin into a WebAssembly component targeting `wasm32-wasip3`:
+```c [main.c]
+#include "pumpkin_api.h"
+extern const char *plugin_name(void);
+extern const char *startup_message(void);
+
+static pumpkin_metadata_t get_meta(void) {
+    static const char *authors[] = {"You"};
+    return (pumpkin_metadata_t){
+        .name = plugin_name(),
+        .version = "0.1.0",
+        .authors = authors,
+        .authors_count = 1,
+        .description = "A Pumpkin plugin in D",
+    };
+}
+
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    plugin_string_t message;
+    plugin_string_set(&message, startup_message());
+    pumpkin_plugin_logging_log(PUMPKIN_PLUGIN_LOGGING_LEVEL_INFO, &message);
+    pumpkin_plugin_context_context_drop_own(ctx);
+
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
+}
+
+REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
+    .get_metadata = get_meta,
+    .on_load = on_load,
+}))
+```
+
+## Build and Load
 
 ```bash
-dub build -b release -a wasm32-wasip3
+ldc2 -mtriple=wasm32-unknown-unknown -betterC -wasm-enable-eh -O -c plugin.d -of=plugin.o
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c plugin.o pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my-d-plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my-d-plugin.wasm
+wasm-tools component wit my-d-plugin.wasm
 ```
 
-This generates `my-d-plugin.wasm` in your project root.
-
----
-
-## 4. Running Your Plugin
-
-1. Copy the compiled `.wasm` file to your server's `plugins/` directory:
-   ```bash
-   cp my-d-plugin.wasm /path/to/pumpkin/plugins/
-   ```
-2. Start or restart Pumpkin:
-   ```bash
-   ./pumpkin
-   ```
-3. Check the server logs to verify your plugin loaded:
-   ```text
-   [INFO] Hello from D plugin!
-   ```
+Check for the export `pumpkin:plugin/metadata@0.2.0`. Copy `my-d-plugin.wasm` into the server's `plugins/` directory. Starting the server should log `Hello from D!`.

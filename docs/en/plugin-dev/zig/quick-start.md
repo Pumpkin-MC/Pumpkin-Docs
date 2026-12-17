@@ -1,14 +1,14 @@
 # Quick Start
 
-This plugin writes a line to the console when it loads and another whenever a player joins. You'll build it with [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig) and copy one `.wasm` file into the server's `plugins` folder.
+This plugin logs a message when it loads and another when a player joins. Build it with [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) and copy the resulting `.wasm` file into the server's `plugins` folder.
 
 Already have a plugin? See [Migrating from v0.1](./migration) before changing the dependency. The old Zig package tag `v0.2.0` still targets the v0.1 plugin API.
 
 ## Prerequisites
 
-You need [Zig](https://ziglang.org/download/) 0.17.1 and [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) in your `PATH`. Use a Pumpkin server that supports `pumpkin:plugin@0.2.0` and WASI Preview 3.
+You need [Zig](https://ziglang.org/download/) 0.17.1 and [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) in your `PATH`. Use a Pumpkin 0.3 server that supports `pumpkin:plugin@0.2.0` and WASI Preview 3.
 
-## Setting up a project
+## Setting Up a Project
 
 Create a directory for the plugin:
 
@@ -18,7 +18,7 @@ cd my-zig-plugin
 zig init
 ```
 
-Use Zig SDK `v0.3.0` for plugin API `pumpkin:plugin@0.2.0`. The SDK pulls in [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatically.
+Use Zig SDK [`v0.3.0`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) for the `pumpkin:plugin@0.2.0` API. The SDK fetches [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatically.
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
@@ -42,7 +42,7 @@ pub fn build(b: *std.Build) void {
 
 `addPlugin` compiles `src/main.zig` for `wasm32-wasi`, makes the API available to it as the `pumpkin` module and turns the result into a component.
 
-For local development, put the v0.3.0 SDK next to the plugin. Replace the `.dependencies` field in the generated manifest. Keep the project name and fingerprint.
+For local development, put the SDK checkout at `v0.3.0` next to the plugin. Replace the `.dependencies` field in the generated manifest. Keep the project name and fingerprint.
 
 ```zig [build.zig.zon]
 .dependencies = .{
@@ -50,7 +50,7 @@ For local development, put the v0.3.0 SDK next to the plugin. Replace the `.depe
 },
 ```
 
-## Writing the plugin
+## Writing the Plugin
 
 Replace the contents of `src/main.zig` with this plugin.
 
@@ -92,11 +92,12 @@ Setting `std_options.logFn` to `pumpkin.logFn` sends `std.log` output to the ser
 
 Everything the API gives you, the event's `player` included, only lives until the callback returns. [Handles and Memory](./memory) explains how to keep things for longer.
 
-## Building and running
+## Building and Running
 
 ```bash
 zig build
 wasm-tools validate zig-out/my-zig-plugin.wasm
+wasm-tools component wit zig-out/my-zig-plugin.wasm
 cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 ```
 
@@ -107,7 +108,7 @@ Start or restart the server, and the log should show the plugin's message:
 ```
 
 > [!WARNING]
-> Each release names the plugin API revision it was built against. The server and plugin need compatible revisions; otherwise the server rejects the plugin with `Plugin was built against a different iteration of the API`. Check the [WIT revision](./changelog) before updating either one.
+> Check that the output includes `pumpkin:plugin/metadata@0.2.0`. If Pumpkin reports `Plugin was built against a different iteration of the API`, compare your [WIT revision](./changelog) with the server build.
 
 ## Examples
 

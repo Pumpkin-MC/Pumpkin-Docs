@@ -1,19 +1,19 @@
 # Creating Your First Command
 
-Registering and handling custom commands in Pumpkin using TypeScript provides a strongly-typed and clean structure.
+Use TypeScript to define a custom command and a strongly typed handler.
 
 ---
 
 ## 1. Quick Example
 
-Here is a complete TypeScript plugin file (`src/index.ts`) that registers a `/hello` command with permission checks and sends a response back to the player.
+This complete TypeScript plugin (`src/index.ts`) registers `/hello`, checks permissions, and replies to the player.
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
-import { Context } from "pumpkin:plugin/context@0.2.0";
+import type { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import type { Context } from "pumpkin:plugin/context@0.2.0";
 import { Command } from "pumpkin:plugin/command@0.2.0";
-import { Permission } from "pumpkin:plugin/permission@0.2.0";
+import type { Permission } from "pumpkin:plugin/permission@0.2.0";
 import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
 class HelloPlugin extends Plugin {
@@ -28,8 +28,8 @@ class HelloPlugin extends Plugin {
     };
   }
 
-  onLoad(ctx: Context): void {
-    super.onLoad(ctx);
+  async onLoad(ctx: Context): Promise<void> {
+    await super.onLoad(ctx);
 
     // 1. Register permission node
     const permission: Permission = {
@@ -44,7 +44,7 @@ class HelloPlugin extends Plugin {
     const cmd = new Command(["hello", "hi"], "Greets the player");
 
     // 3. Register the command with handler and permission
-    this.registerCommand(
+    await this.registerCommand(
       ctx,
       cmd,
       (sender, _server, _args) => {
@@ -65,7 +65,7 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## 2. In-Game Preview
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+Once you register the command, the Minecraft client provides autocompletion, syntax validation, and syntax highlighting.
 
 <img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
 
@@ -94,9 +94,9 @@ const cmd = new Command(["hello", "hi"], "Greets the player");
 ```
 
 ### Step 3: Register Command & Handle Execution
-Pass the command tree and permission node to `this.registerCommand(...)`, returning `1` for successful execution:
+In `async onLoad`, await `this.registerCommand(...)` with the command, handler and permission node. The handler returns `1` on success.
 ```typescript
-this.registerCommand(
+await this.registerCommand(
   ctx,
   cmd,
   (sender, server, args) => {
@@ -113,5 +113,5 @@ this.registerCommand(
 
 ## Next Steps
 
-- Check out [Events](./events) to handle player actions and server events in TypeScript.
+- See [Events](./events) to handle player actions and server events in TypeScript.
 - Learn more about [Basic Logic](./basic-logic).

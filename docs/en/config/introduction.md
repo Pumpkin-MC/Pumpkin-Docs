@@ -1,24 +1,24 @@
-### Configuration
+# Configuration
 
-Pumpkin offers a robust configuration system that allows users to customize various aspects of the server's behavior without relying on external plugins. This provides flexibility and control over the server's operation.
+You can customize server behavior through the built-in configuration system without installing additional plugins.
 
-### Configuration File
+## Configuration File
 
-Pumpkin's configuration is stored in a single `pumpkin.toml` file.
+Pumpkin stores its configuration in `pumpkin.toml`.
 
 - `pumpkin.toml`: controls all server settings, features, networking, and behavior in one place.
 
-You can create `pumpkin.toml` before running Pumpkin, or edit it after the initial run of Pumpkin.
+Create `pumpkin.toml` before you start Pumpkin or edit it after the first run.
 
-### Server Version
+## Server Version
 
-Pumpkin aims to support the latest Minecraft Version. If you want to host a Pumpkin server for any other version, there is a project called [ViaProxy](https://github.com/ViaVersion/ViaProxy).
+Pumpkin targets the latest Minecraft version. To support clients on other versions, you can use [ViaProxy](https://github.com/ViaVersion/ViaProxy).
 
-- Make sure to allow proxy connections.
-- Pumpkin and ViaProxy have no connection; don't submit issues regarding their code. Furthermore, this is a 3rd party proxy and Pumpkin does not take any responsibility for the good or the bad.
+- Allow proxy connections.
+- ViaProxy is an independent third-party project. Report issues with its code to the ViaProxy maintainers. Pumpkin assumes no responsibility for its behavior.
 
-#### Key Features
+## Key Features
 
-- Extensive Customization: Configure server settings, player behavior, world generation, and more.
-- Performance Optimization: Optimize server performance through configuration tweaks.
-- Plugin-Free Customization: Achieve desired changes without the need for additional plugins.
+- **Extensive Customization**: Configure server settings, player behavior, world generation, and more.
+- **Performance Optimization**: Tune settings to improve server performance.
+- **Plugin-Free Customization**: Change server behavior without installing extra plugins.

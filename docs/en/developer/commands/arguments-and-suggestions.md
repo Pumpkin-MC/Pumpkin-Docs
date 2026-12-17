@@ -6,7 +6,7 @@ Pumpkin provides a comprehensive suite of type-safe command arguments through `p
 
 ## Standard Argument Types
 
-Argument parsers implement the [`ArgumentType<S>`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/argument_types/argument_type.rs) trait. The following built-in types are available for command builders:
+Argument parsers implement the [`ArgumentType<S>`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-command/src/argument_types/argument_type.rs) trait. The following built-in types are available for command builders:
 
 ### 1. Primitive & Scalar Types
 
@@ -20,9 +20,9 @@ Argument parsers implement the [`ArgumentType<S>`](https://github.com/Pumpkin-MC
 | **`StringArgumentType`** | `...::core::string` | `String` | String tokens based on quoting rules. |
 
 #### String Argument Behaviors
-- **`StringArgumentType::Word`**: Parses a single word without whitespace.
-- **`StringArgumentType::Quotable`**: Parses either a single word or a quoted phrase (`"hello world"`).
-- **`StringArgumentType::Greedy`**: Consumes all remaining characters in the input stream (ideal for chat/broadcast commands like `/say` and `/me`).
+- **`StringArgumentType::SingleWord`**: Parses a single word without whitespace.
+- **`StringArgumentType::QuotablePhrase`**: Parses either a single word or a quoted phrase (`"hello world"`).
+- **`StringArgumentType::GreedyPhrase`**: Consumes all remaining characters in the input stream (ideal for chat/broadcast commands like `/say` and `/me`).
 
 ---
 
@@ -36,18 +36,18 @@ use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
 
 // Block position (integer BlockPos)
-argument("pos", BlockPosArgumentType)
+let pos = argument("pos", BlockPosArgumentType);
 
 // Precise entity coordinates (f64 Vector3)
-argument("location", Vec3ArgumentType)
+let location = argument("location", Vec3ArgumentType::Default);
 ```
 
 ### Retrieving Parsed Coordinates
-Inside an executor, coordinate arguments resolve relative offsets against the sender's current position and orientation in the [`CommandSource`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/context/command_source.rs):
+Inside an executor, coordinate arguments resolve relative offsets against the sender's current position and orientation in the [`CommandSource`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/command/context/command_source.rs):
 
 ```rust
 // Extracts centered f64 coordinates (handling ~ and ^ relative to sender)
-let pos: Vector3<f64> = Vec3ArgumentType::get_coordinates(context, "location")?;
+let pos: Vector3<f64> = Vec3ArgumentType::get_coordinates(context, "location")?.resolve(&context.source);
 
 // Extracts integer block position
 let block_pos: BlockPos = BlockPosArgumentType::get_block_pos(context, "pos")?;
@@ -59,7 +59,7 @@ let block_pos: BlockPos = BlockPosArgumentType::get_block_pos(context, "pos")?;
 
 Entity selectors allow players and command blocks to target entities using player names, UUIDs, or vanilla target selectors (`@p`, `@r`, `@a`, `@e`, `@s`).
 
-In Pumpkin, entity selectors are accessed via [`EntityArgumentType`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/argument_types/entity.rs):
+In Pumpkin, entity selectors are accessed via [`EntityArgumentType`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/command/argument_types/entity.rs):
 
 ```rust
 pub enum EntityArgumentType {
@@ -91,7 +91,7 @@ let entities: Vec<Arc<dyn EntityBase>> = EntityArgumentType::get_entities(contex
 ```
 
 ### Supported Selector Syntaxes
-Pumpkin's entity selector parser (`crates/pumpkin/src/command/argument_types/entity_selector/`) parses and validates:
+Pumpkin's entity selector parser (`crates/pumpkin-core/src/command/argument_types/entity_selector/`) parses and validates:
 - `@p`: Nearest player relative to execution coordinates.
 - `@r`: Random player.
 - `@a`: All online players.
@@ -115,7 +115,7 @@ Pumpkin provides specialized argument parsers for Minecraft data types:
 
 ## Suggestion Providers & Tab Completion
 
-Arguments can supply dynamic tab-completion candidates to connected players using the [`SuggestionProvider`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/suggestion/mod.rs) trait:
+Arguments can supply dynamic tab-completion candidates to connected players using the [`SuggestionProvider`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/command/mod.rs#L61-L68) trait:
 
 ```rust
 use crate::command::context::command_context::CommandContext;
@@ -127,16 +127,16 @@ struct CustomSuggestionProvider;
 impl SuggestionProvider for CustomSuggestionProvider {
     fn suggest(
         &self,
-        context: &CommandContext,
+        _context: &CommandContext,
         mut builder: SuggestionsBuilder,
     ) -> Suggestions {
         // Retrieve already typed token prefix
-        let remaining = builder.remaining();
+        let remaining = builder.remaining().to_owned();
 
         let candidates = ["alpha", "bravo", "charlie"];
         for candidate in candidates {
-            if candidate.starts_with(remaining) {
-                builder.suggest(candidate);
+            if candidate.starts_with(&remaining) {
+                builder = builder.suggest(candidate);
             }
         }
 
@@ -149,11 +149,14 @@ impl SuggestionProvider for CustomSuggestionProvider {
 Use the `.suggests(...)` method on `RequiredArgumentBuilder`:
 
 ```rust
-argument("code", StringArgumentType::Word)
+use crate::command::argument_builder::{ArgumentBuilder, argument};
+use crate::command::argument_types::core::string::StringArgumentType;
+
+let code = argument("code", StringArgumentType::SingleWord)
     .suggests(CustomSuggestionProvider)
-    .executes(MyExecutor)
+    .executes(MyExecutor);
 ```
 
 ### Client Completion Protocol
-- **Java Edition**: When a player presses `Tab`, the client transmits a `ServerboundCommandSuggestion` packet. Pumpkin matches the cursor position within the `CommandDispatcher`, executes the target node's `SuggestionProvider`, and responds with `ClientboundCommandSuggestions` containing completion ranges and tooltip tooltips.
+- **Java Edition**: When a player presses `Tab`, the client transmits a `ServerboundCommandSuggestion` packet. Pumpkin matches the cursor position within the `CommandDispatcher`, executes the target node's `SuggestionProvider`, and responds with `ClientboundCommandSuggestions` containing completion ranges and tooltips.
 - **Bedrock Edition**: Suggestion options for literals and enums are serialized ahead of time in the `CAvailableCommands` packet as dynamic enum value tables.

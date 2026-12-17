@@ -1,103 +1,43 @@
 # Creating Your First Command
 
-Registering commands in Go with Pumpkin is built on standard Go idiom using TinyGo WASM compilation.
+Extend [Basic Logic](./basic-logic) with a Go function that chooses a greeting for `/hello` and its alias `/hi`. The C SDK handles the WIT 0.2 resources and asynchronous command registration.
 
----
+## Choose the Greeting
 
-## 1. Quick Example
+In `plugin.go`, replace the `startupMessage` function and its `//export` directive with the following code. Keep `pluginName` and `main`.
 
-Here is a complete Go plugin file (`main.go`) that registers a `/hello` command with permission checks and sends a response back to the player.
-
-```go [main.go]
-package main
-
-import (
-	"github.com/Pumpkin-MC/pumpkin-api-go/api"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_command"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_context"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_permission"
-	_ "github.com/Pumpkin-MC/pumpkin-api-go/pkg/wit_exports"
-)
-
-type MyPlugin struct {
-	api.DefaultPlugin
-}
-
-func (p *MyPlugin) Metadata() api.Metadata {
-	return api.Metadata{
-		Name:        "my_go_plugin",
-		Version:     "0.1.0",
-		Authors:     []string{"Developer"},
-		Description: "My first Pumpkin Go plugin",
+```go
+//export command_greeting
+func commandGreeting(isPlayer uint32) *byte {
+	if isPlayer != 0 {
+		return unsafe.StringData("Hello from Go, player!\x00")
 	}
+	return unsafe.StringData("Hello from Go, console!\x00")
 }
-
-func (p *MyPlugin) OnLoad(ctx *pumpkin_plugin_context.Context) {
-	// 1. Register permission node
-	ctx.RegisterPermission(pumpkin_plugin_permission.Permission{
-		Node:        "my_go_plugin:hello",
-		Description: "Allows executing the /hello command",
-		Default:     pumpkin_plugin_permission.PermissionDefaultAllow(),
-	})
-
-	// 2. Build and register command tree
-	cmd := pumpkin_plugin_command.New([]string{"hello", "hi"}, "Greets the player")
-	ctx.RegisterCommand(cmd, "my_go_plugin:hello")
-}
-
-func (p *MyPlugin) HandleCommand(cmdID uint32, sender pumpkin_plugin_command.CommandSender) int32 {
-	sender.SendMessage("Hello from Go Plugin!")
-	return 1
-}
-
-func init() {
-	api.RegisterPlugin(&MyPlugin{})
-}
-
-func main() {}
 ```
 
----
+## Register the Command
 
-## 2. In-Game Preview
+In `main.c`, replace the `startup_message` declaration with this one.
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
-
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
-
----
-
-## 3. How It Works
-
-::: details Step-by-Step Breakdown
-
-### Step 1: Register Permission
-Call `ctx.RegisterPermission` inside `OnLoad`:
-```go
-ctx.RegisterPermission(pumpkin_plugin_permission.Permission{
-    Node:        "my_go_plugin:hello",
-    Description: "Allows executing the /hello command",
-    Default:     pumpkin_plugin_permission.PermissionDefaultAllow(),
-})
+```c
+extern const char *command_greeting(uint32_t is_player);
 ```
 
-### Step 2: Build the Command Tree
-Instantiate the command tree with `pumpkin_plugin_command.New`:
-```go
-cmd := pumpkin_plugin_command.New([]string{"hello", "hi"}, "Greets the player")
+Keep `get_meta` and replace everything below it with the [C command example](../c/first-command), starting at `enum { HELLO = 1 };`. Both names share one handler. In `on_load`, replace `my-c-plugin:hello` with `my-go-plugin:hello` so that the permission namespace matches the name returned by `pluginName`.
+
+In `handle_command`, replace the line `plugin_string_set(&message, "Hello from C!");` with these lines.
+
+```c
+bool player = pumpkin_plugin_command_method_command_sender_is_player(
+    pumpkin_plugin_command_borrow_command_sender(sender));
+plugin_string_set(&message, command_greeting(player));
 ```
 
-### Step 3: Register & Execute
-Register the command with `ctx.RegisterCommand` and handle execution in `HandleCommand`:
-```go
-ctx.RegisterCommand(cmd, "my_go_plugin:hello")
-```
+Leave the call to `send_message` and the handle cleanup in place. The sender stays in C, and only the player flag crosses into Go.
 
-:::
+## Test the Command
 
----
+Repeat all the build commands in [Basic Logic](./basic-logic) to rebuild the Go object and component. Run `/hello` in game and `hi` in the console to check both greetings.
 
-## Next Steps
-
-- Follow the [Go Quick Start Guide](./quick-start) to set up TinyGo compilation.
-- Learn more about [Basic Logic](./basic-logic).
+<img src="/assets/first_command_preview.png" alt="Command completion in Minecraft" width="500"/>

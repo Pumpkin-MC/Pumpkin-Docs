@@ -13,50 +13,25 @@ This guide walks through implementing interactive behavior for a block in Pumpki
 
 ## Step 1: Create the Behavior Struct
 
-Create a new file under `crates/pumpkin/src/block/blocks/<category>/<block_name>.rs` (or directly in `crates/pumpkin/src/block/blocks/`).
+Create a new file under `crates/pumpkin-core/src/block/blocks/<category>/<block_name>.rs` (or directly in `crates/pumpkin-core/src/block/blocks/`).
 
-Use the `#[pumpkin_block(...)]` macro to associate your behavior struct with one or more vanilla block identifiers:
+In `doors.rs`, the tag covers all door types. The existing `toggle_door` helper updates both halves and plays the appropriate sound.
 
 ```rust
-use std::sync::Arc;
+use crate::block::{BlockBehaviour, NormalUseArgs, registry::BlockActionResult};
 use pumpkin_data::Block;
-use pumpkin_data::block_properties::{DoorLikeProperties, Facing};
-use pumpkin_macros::pumpkin_block;
-use pumpkin_util::math::position::BlockPos;
-use crate::block::registry::BlockActionResult;
-use crate::block::{
-    BlockBehaviour, NormalUseArgs, OnNeighborUpdateArgs, PlacedArgs, UseWithItemArgs,
-};
-use crate::world::World;
+use pumpkin_macros::pumpkin_block_from_tag;
 
-/// Associates this behavior struct with one or multiple block IDs.
-#[pumpkin_block([
-    "minecraft:oak_door",
-    "minecraft:iron_door",
-    "minecraft:spruce_door",
-    "minecraft:birch_door"
-])]
+#[pumpkin_block_from_tag("minecraft:doors")]
 pub struct DoorBlock;
 
 impl BlockBehaviour for DoorBlock {
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
-        let state_id = args.world.get_block_state(args.location).await;
-
-        // Iron doors require redstone power and cannot be opened manually by hand
-        if args.block.id == pumpkin_data::Block::IRON_DOOR.id {
+        if args.block == &Block::IRON_DOOR {
             return BlockActionResult::Pass;
         }
-
-        // Toggle open state
-        let is_open = DoorLikeProperties::open(state_id);
-        let new_state = DoorLikeProperties::with_open(state_id, !is_open);
-        args.world.set_block_state(args.location, new_state).await;
-
-        BlockActionResult::Consume
-    }
-
-    fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
-        // Handle neighbor redstone signals or support block destruction
+        toggle_door(args.player, args.world, args.position);
+        BlockActionResult::Success
     }
 }
 ```
@@ -89,9 +64,9 @@ The `BlockBehaviour` trait exposes lifecycle hooks modeled on vanilla mechanics:
 
 | Hook | Signature | Description |
 | :--- | :--- | :--- |
-| `emits_redstone_power` | `(&self, state_id: BlockStateId) -> bool` | Declares whether the block emits redstone power to neighbors. |
-| `get_weak_redstone_power` | `(&self, ...) -> u8` | Returns emitted weak power level (0–15). |
-| `get_strong_redstone_power` | `(&self, ...) -> u8` | Returns emitted strong direct power level (0–15). |
+| `emits_redstone_power` | `(&self, args: EmitsRedstonePowerArgs<'_>) -> bool` | Declares whether the block emits redstone power to neighbors. |
+| `get_weak_redstone_power` | `(&self, args: GetRedstonePowerArgs<'_>) -> u8` | Returns emitted weak power level (0–15). |
+| `get_strong_redstone_power` | `(&self, args: GetRedstonePowerArgs<'_>) -> u8` | Returns emitted strong direct power level (0–15). |
 
 ### Foliage & Bonemeal Hooks
 
@@ -108,17 +83,13 @@ The `BlockBehaviour` trait exposes lifecycle hooks modeled on vanilla mechanics:
 All block properties are strongly typed in `pumpkin_data::block_properties`:
 
 ```rust
-use pumpkin_data::block_properties::{BedLikeProperties, Part};
+use pumpkin_data::block_properties::WhiteBedLikeProperties;
+use pumpkin_world::world::{BlockAccessor, BlockFlags};
 
-// 1. Read typed properties from the numeric BlockStateId
-let part = BedLikeProperties::part(state_id); // Part::Head or Part::Foot
-let is_occupied = BedLikeProperties::occupied(state_id);
-
-// 2. Generate a new BlockStateId with updated properties
-let updated_state = BedLikeProperties::with_occupied(state_id, true);
-
-// 3. Commit the updated state to the world
-world.set_block_state(pos, updated_state).await;
+let (block, state_id) = world.get_block_and_state_id(pos);
+let mut bed = WhiteBedLikeProperties::from_state_id(state_id);
+bed.occupied = true;
+world.set_block_state(pos, bed.to_state_id(block), BlockFlags::NOTIFY_LISTENERS);
 ```
 
 ---
@@ -127,41 +98,37 @@ world.set_block_state(pos, updated_state).await;
 
 If your block needs to store persistent custom state (inventories, custom text, timers):
 
-1. Create a block entity struct in `crates/pumpkin/src/block/entities/`:
+1. Create a block entity struct in `crates/pumpkin-core/src/block/entities/`:
    ```rust
-   use pumpkin_util::math::position::BlockPos;
    use crate::block::entities::BlockEntity;
+   use pumpkin_nbt::compound::NbtCompound;
+   use pumpkin_util::math::position::BlockPos;
 
    pub struct CustomBlockEntity {
        pub pos: BlockPos,
-       pub custom_counter: u32,
+       pub counter: i32,
    }
 
    impl BlockEntity for CustomBlockEntity {
-       fn to_nbt(&self) -> pumpkin_nbt::compound::NbtCompound {
-           let mut compound = pumpkin_nbt::compound::NbtCompound::new();
-           compound.put_int("Counter", self.custom_counter as i32);
-           compound
+       fn write_nbt(&self, nbt: &mut NbtCompound) {
+           nbt.put_int("Counter", self.counter);
        }
 
-       fn from_nbt(&mut self, tag: &pumpkin_nbt::compound::NbtCompound) {
-           if let Some(val) = tag.get_int("Counter") {
-               self.custom_counter = val as u32;
-           }
+       fn from_nbt(nbt: &NbtCompound, pos: BlockPos) -> Self {
+           Self { pos, counter: nbt.get_int("Counter").unwrap_or(0) }
        }
 
-       fn tick(&mut self, world: &std::sync::Arc<crate::world::World>, pos: &BlockPos) {
-           // Periodic logic per game tick
-       }
+       fn resource_location(&self) -> &'static str { "example:counter" }
+       fn get_position(&self) -> BlockPos { self.pos }
+       fn as_any(&self) -> &dyn std::any::Any { self }
    }
    ```
 
-2. Link the block entity in your `BlockBehaviour`:
+2. Attach the entity in `BlockBehaviour::placed`. For a new type, also handle its ID in `block_entity_from_nbt` and its creation in `create_block_entity` in `block/entities/mod.rs`. The placeholder `example:counter` needs a registered type before it can be saved and restored.
    ```rust
-   impl BlockBehaviour for CustomBlock {
-       fn create_block_entity(&self, pos: BlockPos) -> Option<Arc<Mutex<dyn BlockEntity>>> {
-           Some(Arc::new(Mutex::new(CustomBlockEntity::new(pos))))
-       }
+   fn placed(&self, args: crate::block::PlacedArgs<'_>) {
+       let entity = CustomBlockEntity { pos: *args.position, counter: 0 };
+       args.world.add_block_entity(std::sync::Arc::new(entity));
    }
    ```
 
@@ -169,14 +136,14 @@ If your block needs to store persistent custom state (inventories, custom text, 
 
 ## Step 5: Registering the Block
 
-1. Export your module in `crates/pumpkin/src/block/blocks/mod.rs`:
+1. Export your module in `crates/pumpkin-core/src/block/blocks/mod.rs`:
    ```rust
    pub mod doors;
    ```
 
-2. Register the behavior struct in `crates/pumpkin/src/block/registry.rs`:
+2. Register the behavior struct in `crates/pumpkin-core/src/block/registry.rs`:
    ```rust
    manager.register(DoorBlock);
    ```
 
-At startup, `manager.register` automatically reads the block IDs declared in `#[pumpkin_block(...)]` and routes interactions to your implementation.
+At startup, `manager.register` automatically reads the block IDs declared in `#[pumpkin_block_from_tag("minecraft:doors")]` and routes interactions to your implementation.

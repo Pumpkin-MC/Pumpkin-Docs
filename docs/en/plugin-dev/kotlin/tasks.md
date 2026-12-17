@@ -5,10 +5,10 @@
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Logging
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.api.Logging
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -29,28 +29,32 @@ class ExamplePlugin : PumpkinPlugin() {
 }
 ```
 
-The lambda receives `Server.Server`. Save the returned `ScheduledTask` to cancel a pending action:
+The lambda receives `Server.Server`. To try each of the next examples, replace the `tasks.afterTicks(20uL) { ... }` block in `onLoad`. The first example saves the returned `ScheduledTask` and cancels the reminder after 45 ticks, before it can run at tick 100.
 
 ```kotlin
 val reminder = tasks.afterTicks(100uL) { server ->
     Logging.log(Logging.Level.INFO, "Reminder")
 }
 
-// Call from another callback if the reminder is no longer needed.
-reminder.cancel()
+tasks.afterTicks(45uL) {
+    reminder.cancel()
+    Logging.log(Logging.Level.INFO, "Reminder cancelled")
+}
 ```
 
 `cancel()` has no effect after a one-shot task starts or has already been cancelled. The API removes finished handlers and cancels pending tasks on unload. Tasks registered through `tasks` do not require a `handleTask` override.
 
-`everyTicks` takes an initial delay and a repeat interval:
+`repeatEveryTicks` takes a positive period followed by an optional initial delay. By default the delay equals the period. Here the first run has no delay. A separate task cancels the heartbeat after 45 ticks.
 
 ```kotlin
-val heartbeat = tasks.everyTicks(0uL, 20uL) { server ->
-    Logging.log(Logging.Level.INFO, "A second has passed")
+val heartbeat = tasks.repeatEveryTicks(periodTicks = 20uL, delayTicks = 0uL) { server ->
+    Logging.log(Logging.Level.INFO, "Heartbeat")
 }
 
-// Call from another callback when the repeating work is no longer needed.
-heartbeat.cancel()
+tasks.afterTicks(45uL) {
+    heartbeat.cancel()
+    Logging.log(Logging.Level.INFO, "Heartbeat cancelled")
+}
 ```
 
-Cancelling the handle also releases its Kotlin callback. Repeating tasks are cancelled on unload. For direct WIT calls, see the [`scheduler` WIT definition](https://github.com/Pumpkin-MC/Pumpkin/blob/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1/scheduler.wit); the [callback reference](./callbacks#kotlin-callback-layer) lists the operations used by `tasks`.
+Cancelling the handle also releases its Kotlin callback. Repeating tasks are cancelled on unload. For direct WIT calls, see the [`scheduler` WIT definition](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/scheduler.wit); the [callback reference](./callbacks#kotlin-callback-layer) lists the operations used by `tasks`.

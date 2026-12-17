@@ -2,22 +2,22 @@
 
 Pumpkin provides native support for BungeeCord and Waterfall proxy networks, including **BungeeGuard** authentication token verification.
 
-Implementation is located in [`crates/pumpkin/src/net/proxy/bungeecord.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/bungeecord.rs).
+Implementation is located in [`crates/pumpkin-core/src/net/proxy/bungeecord.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/proxy/bungeecord.rs).
 
 ---
 
 ## How BungeeCord Forwarding Operates
 
-Unlike modern protocols that use custom login channels, BungeeCord operates by encoding client metadata directly into the `server_address` field of the initial `SHandshake` packet.
+Unlike modern protocols that use custom login channels, BungeeCord operates by encoding client metadata directly into the `server_address` field of the initial `SHandShake` packet.
 
 The string uses null character (`\0`) delimiters:
 
 ```text
-[original_host]\0[player_ip:port]\0[player_uuid]\0[properties_json]
+[original_host]\0[player_ip]\0[player_uuid]\0[properties_json]
 ```
 
 1. **`original_host`**: The domain name the player originally typed into their client.
-2. **`player_ip:port`**: The genuine IP address and ephemeral source port of the client.
+2. **`player_ip`** is the original IPv4 or IPv6 address without a port.
 3. **`player_uuid`**: The player's Mojang UUID (32 hex characters without hyphens or 36 characters with hyphens).
 4. **`properties_json`**: A JSON array containing skin textures, cape textures, and Mojang cryptographic signatures.
 
@@ -42,17 +42,22 @@ To eliminate proxy bypasses without relying solely on network firewalls, Pumpkin
    - If the token matches, Pumpkin **strips the secret property** from the player's profile (so other plugins cannot read it) and completes the login.
    - If the token is missing or incorrect, Pumpkin rejects the connection with `BungeeCordError::MissingToken` or `BungeeCordError::InvalidToken`.
 
-```rust
-// In crates/pumpkin/src/net/proxy/bungeecord.rs
-if !secret.is_empty() {
-    let Some(token_index) = properties.iter().position(|p| p.name == BUNGEEGUARD_TOKEN_PROPERTY) else {
-        return Err(BungeeCordError::MissingToken);
-    };
+`bungeecord_login` requires exactly one matching token when a secret is configured. It uses `crate::net::management::auth::is_valid_secret` and rejects duplicates.
 
-    if properties[token_index].value != secret {
-        return Err(BungeeCordError::InvalidToken);
+```rust
+if !secret.is_empty() {
+    let token_props: Vec<&Property> = properties
+        .iter()
+        .filter(|p| p.name.as_ref() == BUNGEEGUARD_TOKEN_PROPERTY)
+        .collect();
+
+    match token_props.as_slice() {
+        [token] if is_valid_secret(token.value.as_ref(), secret) => {
+            properties.retain(|p| p.name.as_ref() != BUNGEEGUARD_TOKEN_PROPERTY);
+        }
+        [] => return Err(BungeeCordError::MissingToken),
+        _ => return Err(BungeeCordError::InvalidToken),
     }
-    properties.remove(token_index);
 }
 ```
 

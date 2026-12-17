@@ -2,7 +2,7 @@
 
 The server fires an event for most of what happens in the game: a player joins, chats, breaks a block, dies. A plugin can listen to any of them, look at the event, change it, or cancel it.
 
-## Listening to events
+## Listening to Events
 
 Events are listed in `pub const events`, with the event's name on the left and the handler on the right:
 
@@ -44,11 +44,11 @@ comptime {
 
 Each handler receives the server and a pointer to the event. `pumpkin.EventData(.player_chat)` is the type of that event's data, so the compiler knows which fields it has, and a misspelled event name doesn't compile. The events and their fields are generated into `pumpkin.event`, and completion on `pumpkin.EventData(.` is a quick way to look through them.
 
-## Changing and cancelling events
+## Changing and Cancelling Events
 
 By default the SDK reads a local event record, then writes the whole record back when your handler returns. [Non-blocking handlers](./runtime#events) skip this step. Most events have a `cancelled` field. Setting it stops the event from happening: the chat message above is never sent, and a cancelled block break leaves the block where it was. Other fields work the same way. The `onBreak` handler above lets the block break but stops it from dropping anything, and `player_join` has a `join_message` you can replace.
 
-## Priority and blocking
+## Priority and Blocking
 
 A handler can be given options by pairing it with `pumpkin.EventOptions`:
 
@@ -63,7 +63,7 @@ pub const events = .{
 
 `blocking` decides whether the server waits for the handler. By default it does, which is what allows a handler to change or cancel the event. A non-blocking handler doesn't hold the server up, but any changes it makes are thrown away, so it only suits handlers that just watch, like logging or statistics.
 
-## Registering handlers at runtime
+## Registering Handlers at Runtime
 
 The handlers in `pub const events` are registered before `onLoad` runs. To register one later, or only under some condition, call `pumpkin.on` with the plugin's context:
 
@@ -81,7 +81,7 @@ The last argument takes the same `EventOptions`.
 
 `examples/hello.zig` listens to events and changes the join message.
 
-## Events used by helpers
+## Events Used by Helpers
 
 Initialize helpers in `onLoad` as well as declaring your own events:
 
@@ -96,7 +96,7 @@ pub fn onLoad(ctx: pumpkin.Context) !void {
 
 Event values still have [callback lifetimes](./memory). Copy text you keep, and pass a player's UUID to a [task](./scheduling) rather than saving the event pointer or its `Player` handle.
 
-## Event resources in v0.2
+## Event Resources in v0.2
 
 Both `events` and `pumpkin.on` use a borrowed event resource. The SDK reads the typed record, calls the handler and writes the record back for blocking registrations. If you keep the original `ev.player` with `ev.player.keep()`, the SDK uses a fresh handle to write the event back. Call `deinit()` when you're done with the retained player. Other handles in the event still transfer to Pumpkin.
 

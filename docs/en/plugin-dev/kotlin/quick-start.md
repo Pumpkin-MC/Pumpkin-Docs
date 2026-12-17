@@ -1,21 +1,33 @@
 # Quick Start
 
-The [Pumpkin Gradle plugin](https://plugins.gradle.org/plugin/io.github.pumpkin-mc.plugin) builds a Kotlin plugin as a WebAssembly component. It uses the [Kotlin API](https://central.sonatype.com/artifact/io.github.pumpkin-mc/pumpkin-api-kt-wasm-wasi) published on Maven Central.
+Build the [Kotlin SDK](https://github.com/Pumpkin-MC/pumpkin-api-kt/tree/06771256e0f848fa6ea547922ade39c26ce9b2b7) locally with the [`pumpkin:plugin@0.2.0`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/tree/6b557513c0804135620e49335b9a092f40a90c58/v0.2) definitions from Pumpkin 0.3.0.
 
-## Prerequisites
+## Prepare the Kotlin SDK
 
-- JDK 17 or later
-- A Gradle project with a Gradle 9.x wrapper
+Use JDK 17 or later, Rust, Git, a shell with `sed` and a plugin project with a Gradle 9.x wrapper. Pin the WIT submodule to the server revision and update the version in the binding generator’s sync filters before publishing the API and Gradle plugin to your local Maven repository. The local version `0.2.0-local` keeps these artifacts separate from other SDK builds.
 
-The API artifact includes generated bindings. Plugin builds do not require `wit-bindgen` or Rust; the Gradle plugin downloads the remaining build tools.
+```sh
+git clone https://github.com/Pumpkin-MC/pumpkin-api-kt.git
+cd pumpkin-api-kt
+git checkout 06771256e0f848fa6ea547922ade39c26ce9b2b7
+git submodule update --init wit
+git -C wit checkout 6b557513c0804135620e49335b9a092f40a90c58
+grep '^package ' wit/v0.2/plugin.wit
+# package pumpkin:plugin@0.2.0;
+sed 's/@0\.2\.[0-9][0-9]*#/@0.2.0#/g' api/build.gradle.kts > api/build.gradle.kts.tmp
+mv api/build.gradle.kts.tmp api/build.gradle.kts
+./gradlew -PpumpkinApiVersion=0.2.0-local :api:publishToMavenLocal :gradle-plugin:publishToMavenLocal
+cd ..
+```
 
-## Create a plugin project
+## Create a Plugin Project
 
-Create a Gradle Kotlin DSL project named `my-kotlin-plugin`. In `settings.gradle.kts`, resolve plugins from the Plugin Portal and dependencies from Maven Central:
+In your own project, put `mavenLocal()` first in both repository lists.
 
 ```kotlin [settings.gradle.kts]
 pluginManagement {
     repositories {
+        mavenLocal()
         gradlePluginPortal()
         mavenCentral()
     }
@@ -30,41 +42,48 @@ In `build.gradle.kts`, apply Kotlin Multiplatform and the Pumpkin Gradle plugin:
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
-    kotlin("multiplatform") version "2.4.0"
-    id("io.github.pumpkin-mc.plugin") version "0.1.0"
+    kotlin("multiplatform") version "2.5.0"
+    id("org.pumpkinmc.plugin") version "0.2.0-local"
 }
 
 repositories {
+    mavenLocal()
     mavenCentral()
 }
 
 kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmWasi {
-        nodejs()
+        wasmtime()
         binaries.executable()
     }
 }
 
 pumpkin {
-    apiVersion.set("0.1.0")
+    apiVersion.set("0.2.0-local")
     pluginClass.set("example.ExamplePlugin")
 }
 ```
 
-`apiVersion` selects the `io.github.pumpkin-mc:pumpkin-api-kt-wasm-wasi` release. The Gradle plugin adds its sources to the Wasm target and generates the bootstrap. No separate API dependency declaration is needed.
+`apiVersion` selects the Kotlin API. The Gradle plugin adds the generated sources to the Wasm target and creates the bootstrap. Keep the constructor and `metadata()` free of host calls.
 
-## Write the plugin
+The generated WIT bindings can exceed the Kotlin compiler’s default heap. In your plugin project, give the Kotlin daemon up to 2 GiB, as the SDK does.
+
+```properties [gradle.properties]
+kotlin.daemon.jvmargs=-Xmx2g
+```
+
+## Write the Plugin
 
 Create `src/wasmWasiMain/kotlin/example/ExamplePlugin.kt`. The configured class must extend `PumpkinPlugin` and have a no-argument constructor. If you change its package or class name, update `pumpkin.pluginClass` in `build.gradle.kts`.
 
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Logging
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.api.Logging
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -85,20 +104,23 @@ class ExamplePlugin : PumpkinPlugin() {
 
 The API implements the WIT export bridge. The Gradle plugin uses `pumpkin.pluginClass` to generate the bootstrap, so the plugin needs no `main()` function or manual registration.
 
-## Build and load
+## Build and Load
 
 From your plugin project:
 
 ```sh
 ./gradlew build
+wasm-tools component wit build/my-kotlin-plugin.wasm
 ```
+
+Use [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) to confirm that the output includes `export pumpkin:plugin/metadata@0.2.0`.
 
 The component is written to `build/my-kotlin-plugin.wasm`. Copy it to your Pumpkin server's `plugins/` directory and start the server.
 
-See the [API overview](./api-overview) for the Kotlin layer and the [WIT definitions](https://github.com/Pumpkin-MC/Pumpkin/tree/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1) for types and operations. The [events](./events), [tasks](./tasks), and [command](./first-command) guides have examples.
+See the [API overview](./api-overview) for the Kotlin layer and the [WIT definitions](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/tree/6b557513c0804135620e49335b9a092f40a90c58/v0.2) for types and operations. The [events](./events), [tasks](./tasks), and [command](./first-command) guides have examples.
 
 ## Troubleshooting
 
-If the Gradle plugin cannot be resolved, check `gradlePluginPortal()` in `settings.gradle.kts`. If the API artifact cannot be resolved, check `mavenCentral()` in `build.gradle.kts` and that `pumpkin.apiVersion` matches the release you selected.
+If Gradle cannot resolve a package, check that both local publications succeeded and both repository lists include `mavenLocal()`. Run `./gradlew build --refresh-dependencies` after republishing.
 
 Errors such as `type-checking export func`, `no export ... found`, or a missing `pumpkin:plugin/...` import often mean the plugin and server were built against different WIT definitions. Choose an API release compatible with your server and rebuild the component.

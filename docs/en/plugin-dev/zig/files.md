@@ -2,7 +2,7 @@
 
 Zig plugins are built for `wasm32-wasi`, so the standard `std.Io` file functions work in them. Plugins run in a sandbox, though. A plugin only gets access to what it asks for in its metadata, and server admins can still take that access away.
 
-## Asking for access
+## Asking for Access
 
 The permissions a plugin needs go in `metadata.permissions`:
 
@@ -24,7 +24,7 @@ pub const metadata: pumpkin.Metadata = .{
 
 When the server loads a plugin that asks for permissions, it asks the admin in the console whether to grant them, and remembers the answer. These permissions control what the plugin itself can do. They are separate from the permission nodes that control which players can run your [commands](./commands).
 
-## A config file
+## A Config File
 
 `pumpkin.config` keeps a plugin's settings in a file in its data folder. The settings are a struct, and the defaults of its fields are the default config:
 
@@ -123,7 +123,7 @@ What happens when the file and the struct disagree?
 
 Read `config.value.message` each time a player joins. A reload can invalidate a saved slice. Keep changing values such as a player’s last login in [Player Data](./player-data).
 
-## Choosing file behavior
+## Choosing File Behavior
 
 `File(T)` has defaults for each part of loading a config:
 
@@ -139,7 +139,7 @@ For example, `.{ .path = "settings", .format = .toml, .create = false, .add_miss
 
 `pumpkin.config.toml` exposes the TOML parser and writer for other files. `parse(allocator, text, diagnostics)` returns a `std.json.Value` tree, and `stringify(allocator, value)` turns a value into TOML. `Diagnostics` reports the line, column and message for a parse error.
 
-## Other files
+## Other Files
 
 With either `fs` permission, the plugin sees its data folder as its current directory, so files in it are opened through `std.Io.Dir.cwd()`. The file functions also need an `std.Io`, which `pumpkin.io()` returns:
 
@@ -157,7 +157,7 @@ The `defer` frees `notes` when this scope ends. For a read you only need during 
 
 `examples/config.zig` greets players with a message and a title from its config, and reloads it with `/welcome reload`.
 
-## Configurations with arrays
+## Configurations with Arrays
 
 The TOML writer supports structs and tuples inside arrays. A configuration can keep a list of named destinations without switching to JSON:
 
@@ -172,7 +172,7 @@ const Config = struct {
 
 The writer serializes each destination as a TOML inline table. `load()` does not validate application rules such as a minimum page count or allowed coordinate range; check those after reading `config.value`, as the [vault example](./menus#a-vault-with-pages) does for capacity.
 
-## Async files
+## Async Files
 
 Use `pumpkin.files` for a bounded read or write that can yield to Pumpkin. These functions operate inside the plugin data directory. This example needs both `fs.write.data` and `fs.read.data`. Schedule `save` with `_ = pumpkin.tasks.after(.fromTicks(1), save, {});`.
 

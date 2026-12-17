@@ -1,6 +1,6 @@
 # LAN Broadcast
 
-Pumpkin can broadcast server announcements on the local network so LAN clients can easily discover and join the server.
+Pumpkin can announce your server on the local network so players on the LAN can discover and join it.
 
 ## Configuration
 

@@ -1,12 +1,12 @@
 # Guide for Server Hosters
 
-This guide covers everything Minecraft hosting providers and game panel maintainers (Pterodactyl, Pelican, PufferPanel, Crafty, and custom container platforms) need to integrate and run Pumpkin servers.
+Use this guide to integrate Pumpkin into Pterodactyl, Pelican, PufferPanel, Crafty, or a custom container platform.
 
 ---
 
 ## 1. Setup & File Layout Differences (Java Servers vs. Pumpkin)
 
-Hosting panels migrating templates from Vanilla, Spigot, or Paper should account for the following setup differences:
+When adapting a hosting template for vanilla Minecraft, Spigot, or Paper, account for these differences.
 
 | Feature | Vanilla / Paper / Spigot | Pumpkin |
 | :--- | :--- | :--- |
@@ -28,7 +28,7 @@ type = "anvil"
 ```
 
 ### Persisting Bedrock Identity Keys
-When Bedrock / NetherNet is enabled, Pumpkin generates `nethernet-key.der` (configured via `[networking.bedrock.nethernet] identity_key`) for client Trust On First Use (TOFU) authentication. Ensure this file is persisted in the server's data volume across container rebuilds so returning Bedrock clients are not rejected.
+When you enable Bedrock with NetherNet, Pumpkin generates `nethernet-key.der` for trust on first use (TOFU) authentication. Set the key path with `[networking.bedrock.nethernet] identity_key`. Keep the file on a persistent data volume so returning clients can reconnect after you rebuild the container.
 
 ---
 
@@ -36,8 +36,8 @@ When Bedrock / NetherNet is enabled, Pumpkin generates `nethernet-key.der` (conf
 
 ### No JVM Required
 Pumpkin is a standalone native executable compiled from Rust (`pumpkin` on Linux/macOS, `pumpkin.exe` on Windows):
-- **Minimal Base Images**: You do not need a Java Runtime Environment (JRE/JDK) inside your container unless a user explicitly installs the optional [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) compatibility layer. Minimal Linux images (such as `debian:bookworm-slim` or `ghcr.io/pumpkin-mc/pumpkin:master`) work out of the box.
-- **Pre-Built Binaries**: Official binaries for `x86_64` and `aarch64` (Linux, Windows, macOS) are published on [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) and the [Download Page](https://pumpkinmc.org/download).
+- **Minimal Base Images**: You do not need a Java Runtime Environment (JRE/JDK) inside your container unless a user explicitly installs the optional [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) compatibility layer. Minimal Linux images (such as `debian:bookworm-slim` or `ghcr.io/pumpkin-mc/pumpkin:0.3.0_26.4-26.70@sha256:5f3f8de8da4222d34e6fa2f217b5e93cf7e421248feab449b32ffa3005ea9aa5`) work out of the box.
+- **Pre-built binaries** are available on the [Pumpkin `0.3.0+26.4-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.0%2B26.4-26.70) release page. Choose the asset for your operating system and CPU architecture.
 - **Direct Startup**: Execute `./pumpkin` directly in the server's working directory. Do **not** pass JVM flags (`-Xms`, `-Xmx`, `-XX:+UseG1GC`, `-jar`, or `--nogui`), as the binary will reject unknown flags.
 
 ---
@@ -53,7 +53,7 @@ Pumpkin is a standalone native executable compiled from Rust (`pumpkin` on Linux
 | **Diagnostics Commands** | `tps` and `tick query` (reports TPS, MSPT, and P50/P95/P99 tick percentiles). |
 
 ### Non-Interactive Console (`stdin` / `stdout` Pipes)
-For panels that attach to the server process via standard pipes rather than a full pseudo-terminal (PTY), disable interactive `rustyline` TTY line-editing while keeping console command execution enabled in `pumpkin.toml`:
+If your panel connects to the server through standard pipes without a pseudo-terminal (PTY), disable interactive `rustyline` line editing and keep console commands enabled in `pumpkin.toml`.
 
 ```toml
 [commands]
@@ -79,7 +79,7 @@ By default, `ask_permission_confirmation = true` under `[plugins]` prompts in th
 Instead of `server.properties`, Pumpkin configures all listeners and proxy modes in `pumpkin.toml`.
 
 > [!IMPORTANT]
-> **Single-Port Shared Nodes:** Pumpkin enables **both** Java Edition (`25565`) and Bedrock Edition via NetherNet (`19132`) by default. On shared nodes where a container is only assigned a single port, multiple instances will collide on port `19132` unless your panel either allocates a secondary port for `[networking.bedrock.nethernet]` or sets `[networking.bedrock] enabled = false`.
+> **Single-Port Shared Nodes**: Pumpkin enables **both** Java Edition (`25565`) and Bedrock Edition via NetherNet (`19132`) by default. On shared nodes where a container is only assigned a single port, multiple instances will collide on port `19132` unless your panel either allocates a secondary port for `[networking.bedrock.nethernet]` or sets `[networking.bedrock] enabled = false`.
 
 ```toml
 [networking.java]
@@ -115,13 +115,13 @@ If your panel automates proxy setups (such as Velocity modern forwarding, Bungee
 ### Outbound HTTPS Endpoints
 Ensure container firewall rules permit outbound HTTPS (`443`) to:
 - **Mojang / Xbox Live Authentication**: For online-mode session and texture verification.
-- **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Used on startup when verifying signed marketplace WASM plugins (`[plugins] verify_signatures = true`) and for optional anonymous heartbeats (`[telemetry] enabled = true`, see [Telemetry Configuration](../config/telemetry)).
+- **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Used on startup when verifying signed marketplace Wasm plugins (`[plugins] verify_signatures = true`) and for optional anonymous heartbeats (`[telemetry] enabled = true`, see [Telemetry Configuration](../config/telemetry)).
 
 ---
 
 ## 5. Resource Limits & Sizing
 
-- **Memory Enforcement**: Because native Rust binaries allocate and free OS memory dynamically without a fixed JVM heap (`-Xms` / `-Xmx`), enforce memory caps at the container or OS level (Docker `--memory`, `cgroup` limits, or systemd `MemoryMax`). Per-plugin WASM memory can also be capped via `max_memory_mb` under `[plugins]`.
+- **Memory Enforcement**: Because native Rust binaries allocate and free OS memory dynamically without a fixed JVM heap (`-Xms` / `-Xmx`), enforce memory caps at the container or OS level (Docker `--memory`, `cgroup` limits, or systemd `MemoryMax`). Per-plugin Wasm memory can also be capped via `max_memory_mb` under `[plugins]`.
 - **CPU & Threading**: Pumpkin uses Tokio for asynchronous network I/O and Rayon for parallel chunk generation, lighting, and entity ticking. Use standard container CPU constraints (`--cpus`, `cpuset-cpus`, or `RAYON_NUM_THREADS`) to control multi-core utilization on shared hosts.
 - **Baseline Footprint**: Pumpkin boots in ~10 ms, idles at ~60 MiB RAM, and serves hundreds of concurrent players within 1.5–2 GiB RAM (see the [Benchmarks](../about/benchmarks) for per-tier CPU and memory profiles).
 

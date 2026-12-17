@@ -1,31 +1,31 @@
 # Contributor Documentation
 
-Welcome to the internal contributor and developer documentation for Pumpkin!
+Use these guides to explore Pumpkin's internals and contribute to the server.
 
-Pumpkin is an ultra-high-performance, extensible Minecraft server software written entirely in modern **Rust**. Designed from the ground up for concurrency, memory safety, and vanilla fidelity, Pumpkin supports both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**.
+Pumpkin is an extensible Minecraft server written in **Rust**. It supports **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**, with an emphasis on performance, concurrency, memory safety, and vanilla compatibility.
 
-This section provides comprehensive documentation for contributors working on the core Pumpkin server, its internal crates, and supporting tooling.
+These guides cover the core server, its internal crates, and the tools used to develop it.
 
 ---
 
 ## Core Philosophy & Design Principles
 
-Pumpkin is built on several foundational engineering principles:
+The following principles guide Pumpkin's design.
 
-- **Zero-Cost Abstractions & Raw Performance**: We leverage Rust's zero-cost abstractions, efficient memory layouts, and cache-friendly data structures to minimize CPU and RAM overhead.
+- **Performance**: Pumpkin uses Rust's zero-cost abstractions, efficient memory layouts, and cache-friendly data structures to reduce CPU and memory use.
 - **Strict Concurrency Model**:
-  - **Asynchronous I/O via Tokio**: Network socket handling, client handshakes, packets streaming, and file I/O run efficiently on an asynchronous runtime.
-  - **Parallel Compute via Rayon**: Heavy, CPU-bound computations—such as terrain generation, lighting calculations, chunk serialization, and physics—are dispatched to Rayon thread pools to prevent blocking the async network loop.
-  - **Thread-safe Communication**: Non-blocking channels (`tokio::sync::mpsc`, crossbeam) coordinate work seamlessly between async tasks and thread pools.
-- **Robust Quality & Panic Freedom**: Pumpkin enforces strict Clippy rules. In production server code, panics, `unwrap()`, `expect()`, and unhandled errors are denied at compile time.
-- **Modular Workspace Architecture**: Functionality is divided cleanly into focused crates (`pumpkin-protocol`, `pumpkin-world`, `pumpkin-inventory`, `pumpkin-command`, `pumpkin-data`, etc.). Each crate has specific responsibilities and clear dependency boundaries.
-- **Protocol Fidelity**: We strive for strict vanilla compatibility while providing modern features like Linear region format support, Bedrock cross-play, and a polyglot WebAssembly plugin runtime.
+  - **Asynchronous I/O via Tokio**: Tokio handles network sockets, client handshakes, packet streaming, and file I/O.
+  - **Parallel Compute via Rayon**: Rayon thread pools handle CPU-intensive work such as terrain generation, lighting, chunk serialization, and physics so the async network loop can keep running.
+  - **Thread-safe Communication**: Nonblocking channels (`tokio::sync::mpsc`, crossbeam) coordinate work between async tasks and thread pools.
+- **Error Handling**: Pumpkin enforces strict Clippy rules. Production builds reject panics, `unwrap()`, `expect()`, and unhandled errors at compile time.
+- **Modular Workspace**: Each crate has a specific role and clear dependency boundaries. Examples include `pumpkin-protocol`, `pumpkin-world`, `pumpkin-inventory`, `pumpkin-command`, and `pumpkin-data`.
+- **Protocol Fidelity**: Pumpkin aims for vanilla compatibility while supporting the Linear region format, Bedrock cross-play, and WebAssembly plugins in multiple languages.
 
 ---
 
 ## Documentation Roadmap
 
-Explore the contributor documentation to understand how Pumpkin works and how to contribute effectively:
+Choose a guide to explore a subsystem or start contributing.
 
 | Section | Description |
 | :--- | :--- |
@@ -41,7 +41,7 @@ Explore the contributor documentation to understand how Pumpkin works and how to
 | **[Items](/developer/items/)** | Item architecture, data components, food, cooldowns, and [adding item behaviors](/developer/items/adding-items). |
 | **[Entities & Mobs](/developer/entities/)** | Entity trait hierarchy, [spawning & tracking](/developer/entities/spawning-and-tracking), and [mob AI & pathfinding](/developer/entities/ai-and-mobs). |
 | **[Commands](/developer/commands/)** | Pure-Rust Brigadier command tree, [adding commands](/developer/commands/adding-commands), [arguments & suggestions](/developer/commands/arguments-and-suggestions), and [execution context](/developer/commands/execution-and-context). |
-| **[Plugin Engine](/developer/plugins/)** | Internal plugin engine architecture, [adding plugin loaders](/developer/plugins/loaders), and [WASM signing & licensing](/developer/plugins/wasm-signing). |
+| **[Plugin Engine](/developer/plugins/)** | Internal plugin engine architecture, [adding plugin loaders](/developer/plugins/loaders), and [Wasm signing & licensing](/developer/plugins/wasm-signing). |
 | **[World Engine & Formats](/developer/world)** | Chunk loading, saving, Anvil/Linear/Slime/Pump formats, terrain generation, and lighting. |
 | **[Code Generation](/developer/codegen)** | How `tools/pumpkin-codegen` processes vanilla Minecraft data to generate `pumpkin-data`. |
 | **[Porting Minecraft Versions](/developer/porting-versions)** | End-to-end guide to upgrading Pumpkin: data extraction, assets & datapacks, codegen, compiler fixes, new block/item/entity logic, and ViaVersion remapping. |

@@ -1,6 +1,6 @@
 # Adding a Bedrock Edition Packet
 
-This guide explains how to implement, encode, decode, and handle a new Minecraft: Bedrock Edition packet in Pumpkin.
+Follow these steps to implement, encode, decode, and handle a new Minecraft Bedrock Edition packet in Pumpkin.
 
 ---
 
@@ -23,7 +23,7 @@ For example:
 
 ## Step 2: Implementing a Clientbound Packet
 
-Clientbound packets implement the `PacketWrite` trait from `pumpkin-protocol::serial`.
+Clientbound packets implement the `PacketWrite` trait from `pumpkin_protocol::serial`.
 
 ### 1. Create the Packet File
 Place the file in `crates/pumpkin-protocol/src/bedrock/client/<packet_name>.rs`:
@@ -95,13 +95,12 @@ pub struct SRequestChunkRadius {
 }
 ```
 
-If a packet requires custom parsing logic, implement `PacketRead` manually:
+For manual decoding, remove `PacketRead` from the derive list above and add this implementation in the same file.
 
 ```rust
 use std::io::{Error, Read};
-use crate::serial::PacketRead;
 
-impl PacketRead for SMyCustomPacket {
+impl PacketRead for SRequestChunkRadius {
     fn read<R: Read>(reader: &mut R) -> Result<Self, Error> {
         let chunk_radius = VarInt::read(reader)?;
         let max_chunk_radius = u8::read(reader)?;
@@ -120,12 +119,12 @@ pub use request_chunk_radius::*;
 
 ---
 
-## Step 4: Dispatching Incoming Packets in `pumpkin`
+## Step 4: Dispatching Incoming Packets in `pumpkin-core`
 
-Incoming packets are dispatched in `crates/pumpkin/src/net/bedrock/mod.rs`:
+Incoming packets are dispatched in `crates/pumpkin-core/src/net/bedrock/mod.rs` (`BedrockClient::handle_play_packet`):
 
 ```rust
-// Inside BedrockClient::handle_game_packet
+let reader = &mut &packet.payload[..];
 match packet.id {
     SRequestChunkRadius::PACKET_ID => {
         let packet = SRequestChunkRadius::read(reader)?;
@@ -139,28 +138,57 @@ match packet.id {
 
 ## Step 5: Implementing the Handler Function
 
-Implement the handler logic in `crates/pumpkin/src/net/bedrock/play/<packet_name>.rs`:
+Implement the handler logic in `crates/pumpkin-core/src/net/bedrock/play/request_chunk_radius.rs`:
 
 ```rust
+#[allow(clippy::wildcard_imports)]
 use super::*;
-use pumpkin_protocol::bedrock::server::request_chunk_radius::SRequestChunkRadius;
 
 impl BedrockClient {
     pub fn handle_request_chunk_radius(&self, player: &Arc<Player>, packet: &SRequestChunkRadius) {
-        let requested_radius = packet.chunk_radius.0;
-        
-        // Clamp view distance within server configuration limits
-        let clamped = requested_radius.clamp(2, 16);
+        let chunk_radius = packet.chunk_radius;
+        if chunk_radius.0 < 1 {
+            self.try_kick(
+                DisconnectReason::Kicked,
+                "Cannot have zero or negative view distance!".to_string(),
+            );
+            return;
+        }
+        let Some(server) = player.world().server.upgrade() else {
+            return;
+        };
 
-        // Notify client that view radius was accepted
+        let view_distance = chunk_radius.clamp(
+            2,
+            NonZero::<i32>::from(server.advanced_config.networking.bedrock.view_distance).get(),
+        );
+
         self.try_enqueue_client_packet(&CChunkRadiusUpdated {
-            chunk_radius: VarInt(clamped),
+            chunk_radius: VarInt(view_distance),
         });
+
+        let old_view_distance = {
+            let current_config = player.config.load();
+            let old_vd = current_config.view_distance;
+            let mut new_config = (**current_config).clone();
+
+            new_config.view_distance =
+                NonZero::new(view_distance as u8).unwrap_or(NonZero::<u8>::MIN);
+            player.config.store(std::sync::Arc::new(new_config));
+
+            old_vd
+        };
+
+        debug!(
+            "Player {} updated their render distance: {} -> {}.",
+            player.gameprofile.name, old_view_distance, view_distance
+        );
+        chunker::update_position(player);
     }
 }
 ```
 
-Remember to register the new module in `crates/pumpkin/src/net/bedrock/play/mod.rs`:
+Remember to register the new module in `crates/pumpkin-core/src/net/bedrock/play/mod.rs`:
 
 ```rust
 pub mod request_chunk_radius;
@@ -179,4 +207,4 @@ self.try_enqueue_client_packet(&CChunkRadiusUpdated {
 });
 ```
 
-Batched packets are automatically compressed, framed with `0xfe`, and transmitted over the RakNet/NetherNet socket.
+Batched packets are automatically compressed, framed with `0xfe`, and transmitted over the NetherNet socket.

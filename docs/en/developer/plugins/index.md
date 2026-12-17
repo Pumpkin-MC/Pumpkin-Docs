@@ -1,8 +1,8 @@
 # Plugin Engine Architecture
 
-Pumpkin features a modular, multi-runtime plugin engine designed for performance, safety, and cross-language interoperability.
+Pumpkin's modular plugin engine supports multiple runtimes and lets plugins written in different languages interact.
 
-Unlike traditional Minecraft servers that rely on a single JVM class loader, Pumpkin isolates plugin execution through dedicated loaders supporting both **native high-performance Rust binaries** and **sandboxed WebAssembly components** compiled from Rust, Python, C#, C, Go, or Kotlin.
+Pumpkin 0.3 uses the `pumpkin:plugin@0.2.0` world for Wasm components and native WIT libraries. The plugin manager also retains a fallback for native Rust ABI plugins.
 
 ---
 
@@ -12,11 +12,11 @@ Unlike traditional Minecraft servers that rely on a single JVM class loader, Pum
 
 | Subsystem | Primary Crate | Responsibility |
 | :--- | :--- | :--- |
-| **Plugin Manager** | `crates/pumpkin/src/plugin` | Lifecycle orchestration (load, enable, disable), event dispatching, and loader registration |
-| **Native Loader** | `crates/pumpkin/src/plugin/loader/native` | Direct dynamic library loading (`.so`, `.dll`, `.dylib`) for zero-overhead Rust extensions |
-| **WASM Loader** | `crates/pumpkin/src/plugin/loader/wasm` | Wasmtime execution engine for sandboxed components compiled from Rust, Python, Go, C#, C, and Kotlin |
-| **Interface Specifications** | `crates/pumpkin-plugin-wit` | WebAssembly Interface Types (WIT) defining typed functions, types, and host imports |
-| **Security & Verification** | `crates/pumpkin/src/plugin/loader/wasm/sign` | Cryptographic signature verification via W3C wasmsign2 / Ed25519 public keys |
+| **Plugin Manager** | `crates/pumpkin-core/src/plugin` | Lifecycle orchestration (load, enable, disable), event dispatching, and loader registration |
+| **Native Loader** | `crates/pumpkin-wasm-host/src/lib.rs` | Direct dynamic library loading (`.so`, `.dll`, `.dylib`) for zero-overhead Rust extensions |
+| **Wasm Loader** | `crates/pumpkin-wasm-host/src` | Wasmtime execution engine for sandboxed components compiled from Rust, Python, C, Kotlin, Zig and TypeScript |
+| **Interface Specifications** | `crates/pumpkin-plugin-wit/v0.2` | WebAssembly Interface Types (WIT) defining typed functions, types, and host imports |
+| **Security & Verification** | `crates/pumpkin-wasm-host/src/signature.rs` | Cryptographic signature verification via W3C wasmsign2 / Ed25519 public keys |
 
 ---
 
@@ -25,7 +25,7 @@ Unlike traditional Minecraft servers that rely on a single JVM class loader, Pum
 | Feature | Native Plugins | WebAssembly (Wasmtime) Plugins |
 | :--- | :--- | :--- |
 | **File Extension** | `.so` (Linux), `.dll` (Windows), `.dylib` (macOS) | `.wasm` (Component Model) |
-| **Languages** | Rust (compiled dynamically) | Rust, Python, C#, C, Go, Kotlin |
+| **Languages** | Rust (compiled dynamically) | Rust, Python, C, Kotlin, Zig, TypeScript |
 | **Performance** | Native CPU execution (zero overhead) | JIT-compiled with near-native speed |
 | **Sandboxing** | None (runs in host address space) | Memory-isolated sandboxed execution |
 | **Security & Signing** | OS-level permissions | Cryptographic W3C Wasm-Sign verification |
@@ -38,7 +38,7 @@ Unlike traditional Minecraft servers that rely on a single JVM class loader, Pum
 Plugins interact with Pumpkin primarily through events:
 
 1. **Event Dispatch**:
-   - `server.plugin_manager.fire_blocking(&server, &mut event)`: Dispatches events synchronously on the executing thread (e.g., cancelling player block placement or modifying packet payloads).
+   - `let event = server.plugin_manager.fire_blocking(&server, event);`: Dispatches events synchronously on the executing thread (e.g., cancelling player block placement or modifying packet payloads).
    - Asynchronous events run on non-blocking Tokio tasks.
 2. **Cancellable Events**:
    - Handlers can set `event.cancelled = true` to abort the default game logic (such as cancelling player movement, interactions, or packet processing).
@@ -50,7 +50,7 @@ Plugins interact with Pumpkin primarily through events:
 Explore the internal mechanics of Pumpkin's plugin system:
 
 - **[Adding a Plugin Loader](/developer/plugins/loaders)**: Step-by-step guide on implementing the `PluginLoader` trait for new scripting languages and runtimes.
-- **[WASM Signing & Verification](/developer/plugins/wasm-signing)**: Detailed specification of Ed25519 cryptographic signing, W3C `wasmsign2` custom sections, and marketplace license verification.
+- **[Wasm Signing & Verification](/developer/plugins/wasm-signing)**: Detailed specification of Ed25519 cryptographic signing, W3C `wasmsign2` custom sections, and marketplace license verification.
 
 > [!NOTE]
 > Looking to develop third-party plugins rather than working on Pumpkin's internal plugin engine? Check out the **[Plugin Development Guide](/plugin-dev/introduction)**.

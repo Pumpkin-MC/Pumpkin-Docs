@@ -1,60 +1,73 @@
-# Writing the basic logic
+# Basic Logic
 
-## Plugin Entry Point
+After the [Quick Start](./quick-start), create `plugin.go`. These functions return pointers to zero-terminated string literals. The C code only reads them. Avoid returning pointers into temporary Go buffers.
 
-In Go, your plugin must implement the `api.Plugin` interface and register itself in the `init()` function. You also need to import `wit_exports` for WebAssembly compatibility.
-
-:::code-group
-
-```go [main.go]
+```go [plugin.go]
 package main
 
-import (
-	"github.com/Pumpkin-MC/pumpkin-api-go/api"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_context"
-	"github.com/Pumpkin-MC/pumpkin-api-go/pkg/pumpkin_plugin_logging"
-	_ "github.com/Pumpkin-MC/pumpkin-api-go/pkg/wit_exports" // Required for WASM exports
-)
+import "unsafe"
 
-type MyPlugin struct {
-	api.DefaultPlugin
+//export plugin_name
+func pluginName() *byte {
+	return unsafe.StringData("my-go-plugin\x00")
 }
 
-func (p *MyPlugin) Metadata() api.Metadata {
-	return api.Metadata{
-		Name:    "my-go-plugin",
-		Version: "0.1.0",
-		Authors: []string{"you"},
-	}
-}
-
-func (p *MyPlugin) OnLoad(ctx *pumpkin_plugin_context.Context) {
-	pumpkin_plugin_logging.Log(pumpkin_plugin_logging.LevelInfo(), "Go plugin loaded!")
-}
-
-func init() {
-	api.RegisterPlugin(&MyPlugin{})
+//export startup_message
+func startupMessage() *byte {
+	return unsafe.StringData("Hello from Go!\x00")
 }
 
 func main() {}
 ```
 
-:::
+## Connect the WIT Callbacks
 
-## Compiling the plugin
+Create `main.c`. The C SDK forwards the metadata request and load callback to your code. Keep host calls out of `get_meta`. The asynchronous `on-load` export sends its result before exiting.
 
-To compile your plugin to WebAssembly, you must use **TinyGo**. The standard Go compiler does not yet support the specific WASI targets required by Pumpkin in the same way.
+```c [main.c]
+#include "pumpkin_api.h"
+extern const char *plugin_name(void);
+extern const char *startup_message(void);
 
-Run the following command in your project folder:
+static pumpkin_metadata_t get_meta(void) {
+    static const char *authors[] = {"You"};
+    return (pumpkin_metadata_t){
+        .name = plugin_name(),
+        .version = "0.1.0",
+        .authors = authors,
+        .authors_count = 1,
+        .description = "A Pumpkin plugin in Go",
+    };
+}
 
-```bash
-tinygo build -o my_plugin.wasm -target=wasi main.go
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    plugin_string_t message;
+    plugin_string_set(&message, startup_message());
+    pumpkin_plugin_logging_log(PUMPKIN_PLUGIN_LOGGING_LEVEL_INFO, &message);
+    pumpkin_plugin_context_context_drop_own(ctx);
+
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
+}
+
+REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
+    .get_metadata = get_meta,
+    .on_load = on_load,
+}))
 ```
 
-This will generate a `my_plugin.wasm` file that can be loaded by Pumpkin.
+## Build and Load
 
-## Testing the plugin
+TinyGo provides the `_initialize` entry point. Link the Go object with `-nostartfiles` to avoid a second definition from the C startup code. The [C Quick Start](../c/quick-start) explains why the core module uses the Preview 1 compiler.
 
-Installing a plugin is as simple as putting the plugin binary (`.wasm`) into the `plugins/` folder of your Pumpkin server!
+```bash
+tinygo build -target=wasm-unknown -no-debug -o guest.o plugin.go
+wasm32-wasip1-clang -Oz -nostartfiles -Wl,--entry=_initialize -Ipumpkin-api/include \
+    main.c guest.o pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my_plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my_plugin.wasm
+wasm-tools component wit my_plugin.wasm
+```
 
-When you start up the server and run the `/plugins` command, you should see your plugin listed.
+Verify the final component exports `pumpkin:plugin/metadata@0.2.0` and has no Preview 1 or Preview 2 imports. Copy `my_plugin.wasm` to the server's `plugins/` directory. Check for `Hello from Go!` on startup, then try [adding a command](./first-command).

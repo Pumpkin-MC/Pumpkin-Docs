@@ -1,6 +1,6 @@
 # Compression
 
-Packet compression reduces bandwidth usage for both Java and Bedrock clients. In `pumpkin.toml`, compression is configured independently for Java and Bedrock networking, as well as world chunk compression.
+Packet compression reduces bandwidth use for Java and Bedrock clients. In `pumpkin.toml`, configure compression separately for Java packets, Bedrock packets, and world chunks.
 
 ## Network Compression
 

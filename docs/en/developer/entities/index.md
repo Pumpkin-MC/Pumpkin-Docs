@@ -2,7 +2,7 @@
 
 Entities in Minecraft represent all dynamic, living and non-living objects that exist within a world—ranging from dropped item stacks and arrows to zombies, villagers, and players.
 
-In Pumpkin, entity systems are implemented in [`crates/pumpkin/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity). The architecture leverages object-oriented trait composition on top of concurrency-safe, cache-friendly data structures.
+The entity system in [`crates/pumpkin-core/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity) combines Rust traits with cache-friendly data structures that support concurrent access.
 
 ---
 
@@ -34,7 +34,7 @@ The root dynamic trait implemented by every entity in the server:
 ### 3. `LivingEntity` (Biological Trait)
 Extends `EntityBase` for entities with health, combat, and animation states:
 - Manages health bars, absorption, invulnerability ticks, and fall damage.
-- Tracks active potion effects (`crates/pumpkin/src/entity/effect/`).
+- Tracks active potion effects (`crates/pumpkin-core/src/entity/effect/`).
 - Handles equipment slots (`MainHand`, `OffHand`, `Helmet`, `Chestplate`, `Leggings`, `Boots`).
 - Encapsulates attribute containers (max health, movement speed, knockback resistance).
 
@@ -66,7 +66,7 @@ On every server tick, Pumpkin simulates entity physics through a deterministic s
 
 ## Combat & Damage System
 
-Damage calculations reside in [`crates/pumpkin/src/entity/combat.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/combat.rs):
+Damage calculations reside in [`crates/pumpkin-core/src/entity/combat.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/combat.rs):
 
 1. **Damage Types**: Damage is categorized by `DamageType` (e.g., `GENERIC`, `PLAYER_ATTACK`, `FALL`, `FIRE`, `MAGIC`, `EXPLOSION`, `LIGHTNING_BOLT`).
 2. **Damage Scaling**:

@@ -1,6 +1,6 @@
 # Mob AI & Goal System
 
-Pumpkin implements a modular, priority-driven Artificial Intelligence (AI) goal system for computer-controlled mobs, located in [`crates/pumpkin/src/entity/ai/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/ai) and [`crates/pumpkin/src/entity/mob/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/mob).
+Pumpkin implements a modular, priority-driven Artificial Intelligence (AI) goal system for computer-controlled mobs, located in [`crates/pumpkin-core/src/entity/ai/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/ai) and [`crates/pumpkin-core/src/entity/mob/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/mob).
 
 ---
 
@@ -32,22 +32,14 @@ Every AI behavior implements the `Goal` trait:
 
 ```rust
 pub trait Goal: Send + Sync {
-    /// Evaluates preconditions to determine if this goal can activate.
-    fn can_start(&self) -> bool;
-
-    /// Called once when the goal transitions from inactive to active.
-    fn start(&mut self) {}
-
-    /// Evaluates whether the goal should continue executing on subsequent ticks.
-    fn should_continue(&self) -> bool {
-        self.can_start()
+    fn can_start(&mut self, _mob: &dyn Mob) -> bool { false }
+    fn should_continue(&mut self, mob: &dyn Mob) -> bool {
+        self.can_start(mob)
     }
-
-    /// Executes the continuous behavior on each server tick.
-    fn tick(&mut self) {}
-
-    /// Called when the goal completes, fails, or is preempted by a higher priority goal.
-    fn stop(&mut self) {}
+    fn start(&mut self, _mob: &dyn Mob) {}
+    fn tick(&mut self, _mob: &dyn Mob) {}
+    fn stop(&mut self, _mob: &dyn Mob) {}
+    // ...
 }
 ```
 
@@ -55,7 +47,7 @@ pub trait Goal: Send + Sync {
 
 ## Standard Built-in Goals
 
-Pumpkin provides standard vanilla AI behaviors in `crates/pumpkin/src/entity/ai/`:
+Pumpkin provides standard vanilla AI behaviors in `crates/pumpkin-core/src/entity/ai/`:
 
 | Goal | Description | Target Mobs |
 | :--- | :--- | :--- |
@@ -84,17 +76,17 @@ Mobs navigate the block world using Pumpkin's 3D grid pathfinder:
 
 ## Entity Attributes System
 
-Mob capabilities and stats are governed by the **Attributes** system in [`crates/pumpkin/src/entity/attributes.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/attributes.rs):
+Mob capabilities and stats are governed by the **Attributes** system in [`crates/pumpkin-core/src/entity/attributes.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/attributes.rs):
 
 ```rust
-use pumpkin_data::entity::attribute::EntityAttribute;
+use pumpkin_data::attributes::Attributes;
 
 // Common vanilla attributes
-EntityAttribute::GENERIC_MAX_HEALTH;          // Base hit points (e.g. 20.0 for Zombies)
-EntityAttribute::GENERIC_MOVEMENT_SPEED;      // Base walking velocity (e.g. 0.23)
-EntityAttribute::GENERIC_ATTACK_DAMAGE;       // Melee attack damage (e.g. 3.0)
-EntityAttribute::GENERIC_FOLLOW_RANGE;        // Sensory detection range in blocks (e.g. 35.0)
-EntityAttribute::GENERIC_KNOCKBACK_RESISTANCE; // Resistance against knockback (0.0 to 1.0)
+Attributes::MAX_HEALTH;          // Base hit points (e.g. 20.0 for Zombies)
+Attributes::MOVEMENT_SPEED;      // Base walking velocity (e.g. 0.23)
+Attributes::ATTACK_DAMAGE;       // Melee attack damage (e.g. 3.0)
+Attributes::FOLLOW_RANGE;        // Sensory detection range in blocks (e.g. 35.0)
+Attributes::KNOCKBACK_RESISTANCE; // Resistance against knockback (0.0 to 1.0)
 ```
 
 ### Modifiers

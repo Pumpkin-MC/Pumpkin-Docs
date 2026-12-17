@@ -46,18 +46,24 @@ Entity metadata follows an object-oriented inheritance model:
 
 Pumpkin encodes entity metadata in `pumpkin-protocol`:
 
+This snippet runs inside a function that can propagate `WritingError`. The synchronous broadcast sends the packet to Java clients across the world.
+
 ```rust
-use pumpkin_protocol::VarInt;
-use pumpkin_protocol::java::client::play::CSetEntityMetadata;
+use pumpkin_data::{packet::CURRENT_MC_VERSION, tracked_data::entity::DATA_CUSTOM_NAME_VISIBLE};
+use pumpkin_protocol::{
+    VarInt,
+    java::client::play::{CSetEntityMetadata, Metadata},
+    ser::WritingError,
+};
 
-// Construct metadata update for entity with ID 42
-let packet = CSetEntityMetadata::new(
-    VarInt(entity.entity_id),
-    serialized_metadata_bytes,
-);
+fn show_name(entity_id: i32) -> Result<CSetEntityMetadata, WritingError> {
+    let mut data = Vec::new();
+    Metadata::new(DATA_CUSTOM_NAME_VISIBLE, true).write(&mut data, &CURRENT_MC_VERSION)?;
+    data.push(0xff);
+    Ok(CSetEntityMetadata::new(VarInt(entity_id), data.into_boxed_slice()))
+}
 
-// Broadcast to chunk observers
-world.broadcast_packet_all(&packet).await;
+world.broadcast_packet_all(&show_name(entity.entity_id)?);
 ```
 
 ---
@@ -76,31 +82,24 @@ Bedrock exposes flags as a 64-bit integer bitfield under `entity_data_key::FLAGS
 - `entity_data_flag::SPRINTING` (`3`): Player is sprinting.
 - `entity_data_flag::USING_ITEM` (`4`): Player is actively charging a bow, eating food, or using a shield.
 - `entity_data_flag::INVISIBLE` (`5`): Entity is invisible.
-- `entity_data_flag::GLOWING` (`26`): Entity has the glowing effect outline.
+- `entity_data_flag::INTERESTED` (`26`) marks an interested mob.
 
 ### Constructing and Updating Actor Data in Pumpkin
 
-In `crates/pumpkin/src/entity/living.rs`:
+Here `client` is a `BedrockClient`, `air` an `i16`, `name` a `String`, and the runtime ID and tick are `u64` values. This example starts with an empty list. When changing an existing actor, preserve its other flags.
 
 ```rust
-use pumpkin_protocol::bedrock::client::set_actor_data::{
-    CSetActorData, MetadataValue, PropertySyncData, SyncedActorDataList,
-    entity_data_flag, entity_data_key,
+use pumpkin_protocol::{
+    bedrock::client::set_actor_data::{
+        CSetActorData, MetadataValue, PropertySyncData, SyncedActorDataList,
+        entity_data_flag, entity_data_key,
+    },
+    codec::var_ulong::VarULong,
 };
 
 let mut actor_data = SyncedActorDataList::new();
-
-// Set entity flags (e.g. actively using an item)
-let mut flags: i64 = 0;
-if is_using_item {
-    flags |= 1i64 << entity_data_flag::USING_ITEM;
-}
-actor_data.set(entity_data_key::FLAGS, MetadataValue::Int64(flags));
-
-// Set air supply
-actor_data.set(entity_data_key::AIR_SUPPLY, MetadataValue::Short(air as i16));
-
-// Set custom name tag
+actor_data.set_actor_flag(entity_data_flag::USING_ITEM, is_using_item);
+actor_data.set(entity_data_key::AIR_SUPPLY, MetadataValue::Short(air));
 actor_data.set(entity_data_key::NAME, MetadataValue::String(name));
 
 let packet = CSetActorData {
@@ -109,7 +108,6 @@ let packet = CSetActorData {
     synced_properties: PropertySyncData::default(),
     tick: VarULong(current_tick),
 };
-
 client.try_enqueue_client_packet(&packet);
 ```
 
@@ -117,7 +115,4 @@ client.try_enqueue_client_packet(&packet);
 
 ## Multi-Version Compatibility
 
-Because Mojang frequently shifts metadata indices between Minecraft releases, `pumpkin-protocol` leverages translation tables from `pumpkin-data`:
-
-- For Java Edition, `pumpkin_data::meta_data_type::MetaDataType` remaps indices dynamically based on the client's `JavaMinecraftVersion`.
-- For Bedrock Edition, `SyncedActorDataList` validates keys against the active Bedrock protocol version to prevent client crashes.
+`Metadata::write` resolves the Java tracked index and metadata type for the supplied version. It skips unsupported entries. Bedrock’s `SyncedActorDataList::set` inserts a key and value directly. Choose the matching constants and types for the target protocol.
