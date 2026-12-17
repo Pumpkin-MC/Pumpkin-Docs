@@ -1,8 +1,8 @@
 # Vine 现代转发
 
-**Vine** 是使用 Rust 编写的下一代高性能 Minecraft 代理。Vine 专为超低延迟、多线程和企业级安全而设计，引入了基于 **Ed25519 非对称签名**和**重放攻击防护**的现代加密转发。
+**Vine** 是用 Rust 编写的高性能 Minecraft 代理，采用多线程设计以降低延迟。它通过 **Ed25519 非对称签名**和**重放攻击防护**来保护转发的玩家数据。
 
-Pumpkin 在 [`crates/pumpkin/src/net/proxy/vine.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/vine.rs) 中原生支持 Vine 转发。
+Pumpkin 在 [`crates/pumpkin-core/src/net/proxy/vine.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/proxy/vine.rs) 中原生支持 Vine 转发。
 
 ---
 
@@ -19,7 +19,7 @@ Vine 通过以下方式解决此问题：
 
 ## 握手序列
 
-1. **连接**：玩家连接 Vine 并进行身份验证。Vine 打开与 Pumpkin 的后端连接，并发送 `SHandshake` 和 `SLoginStart`。
+1. **连接**：玩家连接 Vine 并进行身份验证。Vine 打开与 Pumpkin 的后端连接，并发送 `SHandShake` 和 `SLoginStart`。
 2. **挑战查询**：Pumpkin 生成一个加密安全的随机 16 字节 nonce，并在 `vine:player_info` 通道上发送 `CLoginPluginRequest`。
 3. **非对称签名**：Vine 序列化版本、时间戳、返回的 16 字节 nonce、客户端 IP 地址和玩家 GameProfile，然后使用其 Ed25519 私钥为此字节流签名。
 4. **三重验证**：Vine 以 `SLoginPluginResponse` 回复。Pumpkin 验证：
@@ -38,9 +38,9 @@ Vine 通过以下方式解决此问题：
 ┌─────────────────────────────────────────────────────────────┐
 │ 64 字节 Ed25519 数字签名                                    │
 ├─────────────────────────────────────────────────────────────┤
-│ 转发协议版本（i32：1）                                      │
+│ 转发协议版本（VarInt：1）                                   │
 ├─────────────────────────────────────────────────────────────┤
-│ Unix 时间戳，单位为秒（i64）                                │
+│ Unix 时间戳，单位为秒（u64）                                │
 ├─────────────────────────────────────────────────────────────┤
 │ 16 字节挑战 nonce                                           │
 ├─────────────────────────────────────────────────────────────┤
@@ -61,35 +61,44 @@ Vine 通过以下方式解决此问题：
 
 ## 在 Pumpkin 中验证
 
-位于 `crates/pumpkin/src/net/proxy/vine.rs`：
+位于 `crates/pumpkin-core/src/net/proxy/vine.rs`：
+
+此片段摘自 `receive_vine_plugin_response`。先验证签名，再读取并检查版本、时间戳和挑战值，最后才解析转发的地址和玩家档案。
 
 ```rust
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
-
-// 1. 验证负载长度（64 字节签名 + 至少 25 字节标头）
-if data.len() < 89 {
+let expected_challenge = expected_challenge.ok_or(VineError::MissingChallenge)?;
+let data = response.data.ok_or(VineError::NoData)?;
+if data.len() < 64 + 1 + 8 + 16 {
     return Err(VineError::DataTooShort);
 }
 
-// 2. 提取签名和已签名负载
-let (sig_bytes, signed_data) = data.split_at(64);
-let signature = Signature::from_slice(sig_bytes)
+let (sig_bytes, mut payload) = data.split_at(64);
+let mut sig_arr = [0u8; 64];
+sig_arr.copy_from_slice(sig_bytes);
+let signature = Signature::from_bytes(&sig_arr);
+get_verifying_key(config)?
+    .verify(payload, &signature)
     .map_err(|_| VineError::InvalidSignature)?;
 
-// 3. 验证时间戳偏差（最大允许偏差为 30 秒）
-let skew = (server_now - timestamp).abs();
-if skew > MAX_TIMESTAMP_DRIFT_SECS {
-    return Err(VineError::TimestampExpired(skew, MAX_TIMESTAMP_DRIFT_SECS));
+let version = payload.get_var_int().map_err(|_| VineError::FailedReadForwardVersion)?;
+if version.0 != VINE_FORWARDING_VERSION {
+    return Err(VineError::UnsupportedForwardVersion(version.0, VINE_FORWARDING_VERSION));
 }
 
-// 4. 验证挑战 nonce 是否与连接状态匹配
-if received_nonce != expected_nonce {
+let mut ts_bytes = [0u8; 8];
+payload.read_exact(&mut ts_bytes).map_err(|_| VineError::DataTooShort)?;
+let timestamp = u64::from_be_bytes(ts_bytes);
+let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+let drift = (now as i64) - (timestamp as i64);
+if drift.abs() > MAX_TIMESTAMP_DRIFT_SECS {
+    return Err(VineError::TimestampExpired(drift, MAX_TIMESTAMP_DRIFT_SECS));
+}
+
+let mut challenge = [0u8; 16];
+payload.read_exact(&mut challenge).map_err(|_| VineError::DataTooShort)?;
+if challenge != expected_challenge {
     return Err(VineError::ChallengeMismatch);
 }
-
-// 5. 使用代理的公钥验证 Ed25519 签名
-verifying_key.verify(signed_data, &signature)
-    .map_err(|_| VineError::InvalidSignature)?;
 ```
 
 ---

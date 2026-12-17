@@ -1,10 +1,10 @@
 # 配置
 
-Pumpkin 提供强大的配置系统，无需依赖外部插件，用户即可自定义服务器行为的各个方面，从而灵活地控制服务器的运行。
+你可以通过 Pumpkin 的内置配置调整服务器行为，无需安装额外的插件。
 
 ## 配置文件
 
-Pumpkin 的配置存储在单个 `pumpkin.toml` 文件中。
+Pumpkin 将配置保存在 `pumpkin.toml` 中。
 
 - `pumpkin.toml`：集中控制所有服务器设置、功能、网络和行为。
 
@@ -12,13 +12,13 @@ Pumpkin 的配置存储在单个 `pumpkin.toml` 文件中。
 
 ## 服务器版本
 
-Pumpkin 旨在支持最新的 Minecraft 版本。如果你想为其他版本托管 Pumpkin 服务器，可以使用名为 [ViaProxy](https://github.com/ViaVersion/ViaProxy) 的项目。
+Pumpkin 面向最新的 Minecraft 版本开发。要允许其他版本的客户端连接，可以使用 [ViaProxy](https://github.com/ViaVersion/ViaProxy)。
 
 - 请确保允许代理连接。
-- Pumpkin 与 ViaProxy 没有关联；请勿就 ViaProxy 的代码向 Pumpkin 提交问题。此外，ViaProxy 是第三方代理，无论其带来何种影响，Pumpkin 均不承担责任。
+- ViaProxy 是独立的第三方项目。请向 ViaProxy 维护者报告该项目的代码问题。Pumpkin 对使用 ViaProxy 造成的影响不承担责任。
 
-### 主要特性
+## 主要特性
 
-- 丰富的自定义选项：配置服务器设置、玩家行为、世界生成等。
-- 性能优化：通过调整配置优化服务器性能。
-- 无插件自定义：无需额外插件即可实现所需更改。
+- **自定义选项**：调整服务器设置、玩家行为和世界生成方式。
+- **性能优化**：调整配置以提高服务器性能。
+- **内置功能**：无需安装额外的插件即可更改服务器行为。

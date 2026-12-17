@@ -1,8 +1,8 @@
 # 添加命令
 
-本指南说明如何在 Pumpkin 服务器代码库中实现并注册新命令。
+本指南以一个治疗命令为例，介绍如何在 Pumpkin 服务器中实现并注册命令。
 
-Pumpkin 中的命令在 `crates/pumpkin/src/command/commands/` 目录中实现，并在服务器初始化期间注册到中央 [`CommandDispatcher`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/dispatcher.rs)。
+命令的实现位于 `crates/pumpkin-core/src/command/commands/` 目录。服务器初始化时会将这些命令注册到统一的 [`CommandDispatcher`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-command/src/node/dispatcher.rs) 中。
 
 ---
 
@@ -11,15 +11,15 @@ Pumpkin 中的命令在 `crates/pumpkin/src/command/commands/` 目录中实现�
 一个典型的命令文件包含：
 
 1. **元数据常量**：命令描述、权限节点标识符和参数名称。
-2. **权限注册**：在服务器的 [`PermissionRegistry`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-util/src/permission.rs) 中声明默认 OP 要求。
-3. **命令执行器**：为每个终端节点或子命令实现 [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/mod.rs) trait 的结构体。
+2. **权限注册**：在服务器的 [`PermissionRegistry`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-util/src/permission.rs) 中声明默认 OP 要求。
+3. **命令执行器**：为每个终端节点或子命令实现 [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-command/src/node/mod.rs) trait 的结构体。
 4. **注册函数**：使用流式构建器（`command`、`literal`、`argument`）构造参数树。
 
 ---
 
 ## 分步实现：创建 `/heal`
 
-下面实现一个完整的 `/heal` 命令，它可以治疗执行者自身或一组目标玩家：
+下面的 `/heal` 命令可以治疗执行命令的玩家，也可以治疗一个或多个指定玩家。
 
 ```
 /heal                 -> 治疗执行命令的发送者
@@ -29,10 +29,9 @@ Pumpkin 中的命令在 `crates/pumpkin/src/command/commands/` 目录中实现�
 
 ### 1. 创建文件
 
-创建 `crates/pumpkin/src/command/commands/heal.rs`：
+创建 `crates/pumpkin-core/src/command/commands/heal.rs`：
 
 ```rust
-use std::sync::Arc;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command};
 use crate::command::argument_types::core::float::FloatArgumentType;
@@ -41,7 +40,6 @@ use crate::command::context::command_context::CommandContext;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
-use crate::entity::EntityBase;
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
@@ -61,7 +59,7 @@ const ERROR_NOT_PLAYER: CommandErrorType<0> = CommandErrorType::new(
 
 ### 2. 实现执行器
 
-命令执行逻辑封装在实现 [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/mod.rs) 的结构体中：
+命令执行逻辑封装在实现 [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-command/src/node/mod.rs) 的结构体中：
 
 ```rust
 /// 将执行命令的玩家治疗到满生命值。
@@ -76,7 +74,7 @@ impl CommandExecutor for SelfHealExecutor {
             .ok_or_else(|| ERROR_NOT_PLAYER.create_without_context())?;
 
         // 恢复玩家生命值
-        player.living_entity.set_health(20.0);
+        player.living_entity.set_health(player.living_entity.get_max_health());
 
         context.source.send_feedback(
             TextComponent::text("Fully restored your health!"),
@@ -98,24 +96,24 @@ impl CommandExecutor for TargetsHealExecutor {
         let targets = EntityArgumentType::get_players(context, ARG_TARGETS)?;
 
         let amount = if self.has_amount {
-            FloatArgumentType::get(context, ARG_AMOUNT)?
+            Some(FloatArgumentType::get(context, ARG_AMOUNT)?)
         } else {
-            20.0
+            None
         };
 
         let count = targets.len();
         for target in &targets {
-            let current = target.living_entity.health.load();
-            target.living_entity.set_health((current + amount).min(20.0));
+            let living = &target.living_entity;
+            if let Some(hp) = amount {
+                living.heal(hp);
+            } else {
+                living.set_health(living.get_max_health());
+            }
         }
-
-        let msg = if count == 1 {
-            TextComponent::text(format!("Healed {} by {} HP", targets[0].gameprofile.name, amount))
-        } else {
-            TextComponent::text(format!("Healed {} players by {} HP", count, amount))
-        };
-
-        context.source.send_feedback(msg, true);
+        context.source.send_feedback(
+            TextComponent::text(format!("Healed {count} player(s)")),
+            true,
+        );
 
         Ok(count as i32)
     }
@@ -161,7 +159,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
 使用 `literal("subcommand_name")` 创建关键字分支：
 
 ```rust
-use crate::command::argument_builder::{argument, command, literal};
+use crate::command::argument_builder::{ArgumentBuilder, command, literal};
 
 dispatcher.register(
     command("weather", "Set the world weather")
@@ -174,16 +172,15 @@ dispatcher.register(
 
 ### 跨平台翻译反馈
 
-Pumpkin 服务器同时服务 Java 版和基岩版玩家。只要可行，就应通过 `TextComponent::translate_cross` 使用原版翻译键，让消息在客户端本地化显示：
+Pumpkin 服务器同时服务 Java 版和基岩版玩家。只要可行，就应通过 `pumpkin_macros::translate_cross!` 使用原版翻译键，让消息在客户端本地化显示：
 
 ```rust
 use pumpkin_data::translation;
-use pumpkin_util::text::TextComponent;
 
-let msg = TextComponent::translate_cross(
+let msg = pumpkin_macros::translate_cross!(
     translation::java::COMMANDS_KILL_SUCCESS_SINGLE,
     translation::bedrock::COMMANDS_KILL_SUCCESSFUL,
-    [target.get_display_name()],
+    target.get_display_name(),
 );
 
 context.source.send_feedback(msg, true);
@@ -210,12 +207,12 @@ if amount <= 0.0 {
 
 ## 在 `default_dispatcher` 中注册
 
-实现命令后，在 `crates/pumpkin/src/command/commands/mod.rs` 中注册它：
+实现命令后，在 `crates/pumpkin-core/src/command/commands/mod.rs` 中注册它：
 
 1. **声明模块**：
 
    ```rust
-   // 在 crates/pumpkin/src/command/commands/mod.rs 中
+   // 在 crates/pumpkin-core/src/command/commands/mod.rs 中
    mod heal;
    ```
 
@@ -242,7 +239,7 @@ if amount <= 0.0 {
 
 - [ ] **不 panic、不 unwrap**：参数无效时使用 `?` 或返回描述性的 `CommandSyntaxError`。
 - [ ] **权限节点**：为权限字符串添加合适的命名空间前缀（原版命令使用 `minecraft:command.<name>`，服务器专用命令使用 `pumpkin:command.<name>`）。
-- [ ] **返回成功计数**：返回的 `i32` 表示命令退出码或受影响对象数量，可供红石命令方块和 `/execute store result` 使用。
+- [ ] **返回有意义的结果**。成功时返回 `Ok(n)`，例如受影响的玩家数，失败时返回 `Err(error)`。命令方块统计执行成功的次数。
 - [ ] **遵守游戏规则**：通知发送者以外的玩家时，检查是否启用 `send_command_feedback`：
   ```rust
   let server = context.source.server();

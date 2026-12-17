@@ -1,16 +1,16 @@
 # 编写事件处理器
 
-事件处理器是插件的主要功能之一。它们允许插件接入服务器的内部运作，
-改变服务器行为以执行其他操作。作为一个简单示例，我们将为 `PlayerJoinEvent`
-和 `PlayerLeaveEvent` 实现处理器。
+事件处理器让插件可以在服务器触发事件时执行操作，改变服务器的行为。
+下面以 `PlayerJoinEvent`
+和 `PlayerLeaveEvent` 为例，介绍如何编写处理器。
 
 ## 实现事件
 
-单个事件处理器只是实现了 `EventHandler<E>` trait 的结构体（其中 `E` 是具体的事件数据类型）。
+每个事件处理器都是一个实现了 `EventHandler<E>` trait 的结构体，其中 `E` 表示具体的事件类型，例如 `PlayerJoinEvent`。
 
 ### 什么是阻塞事件？
 
-Pumpkin 插件事件系统区分两种事件：阻塞事件和非阻塞事件。两者各有优势：
+Pumpkin 支持阻塞和非阻塞两种事件处理方式：
 
 #### 阻塞事件
 
@@ -30,81 +30,56 @@ Pumpkin 插件事件系统区分两种事件：阻塞事件和非阻塞事件。
 优点：
 + 并发执行
 + 在所有阻塞事件完成后执行
-+ 仍可进行一些修改（任何由 Mutex 或 RwLock 保护的内容）
++ 可以读取事件并执行发送消息等操作
 缺点：
-- 无法取消事件
+- 无法修改或取消事件
 - 没有优先级系统
 - 对事件的控制较少
 ```
 
 ### 编写处理器
 
-由于我们的主要目标是更改玩家加入服务器时看到的欢迎消息，
-我们将选择具有普通优先级的阻塞事件类型。
+要修改玩家加入服务器时看到的欢迎消息，
+请注册一个优先级为普通的阻塞处理器。
 
-:::code-group
+在[基础插件](./basic-logic)中替换导入语句，并在 `struct HelloPlugin;` 前添加下列处理器。
 
-```rust [lib.rs]
-// [!code ++:20]
+```rust [src/lib.rs]
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server,
-    events::{EventData, EventHandler, EventPriority, PlayerJoinEvent},
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
     text::TextComponent,
 };
 use tracing::*;
 
 struct MyJoinHandler;
 impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
-    fn handle<'a>(
-        &'a self,
-        server: Server,
-        mut event: EventData<PlayerJoinEvent>,
-    ) -> EventData<PlayerJoinEvent> {
-        event.join_message = TextComponent::text("Hello, world!");
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        if let Err(err) = event.update(|join| {
+            join.join_message = TextComponent::text("Hello, world!");
+        }) {
+            warn!("Could not update join message: {err}");
+        }
     }
 }
 ```
 
-:::
-
-**说明**：
-
-- `struct MyJoinHandler;`：事件处理器的结构体。
-- 如果事件是非阻塞事件，我们仍使用 handle 函数并返回事件数据，但该事件数据仍会被忽略。
+`handle` 通过 `EventRef` 借用当前事件，借用仅在回调期间有效。`get` 读取数据，`set` 写回数据，`update` 使用同步闭包完成读写。只有阻塞处理器可以写入，非阻塞处理器写入时会返回 `EventAccessError`。
 
 ### 注册处理器
 
-编写好事件处理器后，我们需要让插件使用它。只需在 `on_load` 方法中添加一行代码即可：
-:::code-group
+替换 `impl Plugin for HelloPlugin` 中的 `on_load`。最后一个参数启用阻塞模式。注册时会立即返回处理器 ID。
 
-```rust [lib.rs]
-struct HelloPlugin;
-impl Plugin for HelloPlugin {
-    fn new() -> Self {
-        HelloPlugin
-    }
-
-    fn metadata(&self) -> PluginMetadata {
-        // ...
-    }
-
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
-        info!("Hello from the example plugin!");
-        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true)?;
-        Ok(())
-    }
-
-    fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
-        info!("Example plugin unloaded. Goodbye!");
-        Ok(())
-    }
+```rust [src/lib.rs]
+async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    info!("Hello from the example plugin!");
+    context.register_event_handler(MyJoinHandler, EventPriority::Normal, true);
+    Ok(())
 }
 ```
 
-:::
-现在，如果我们构建插件并加入服务器，应该会看到“Hello, World!”消息！
+重新构建插件并加入服务器。你应该会看到欢迎消息“Hello, world!”。
 
 ## 添加离开事件
 
-作为留给读者的练习，请尝试添加 PlayerLeaveEvent。
+作为练习，试着为 PlayerLeaveEvent 添加一个处理器。

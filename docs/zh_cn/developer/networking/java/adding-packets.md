@@ -1,6 +1,6 @@
 # 添加 Java 版数据包
 
-本指南将介绍如何在 Pumpkin 中实现、序列化、分发和发送新的 Java 版数据包。
+本指南介绍如何在 Pumpkin 中添加 Java 版数据包，以及如何序列化、分发和发送这些数据包。
 
 ---
 
@@ -16,7 +16,7 @@
 
 ## 第 1 步：在 `pumpkin-data` 中查找数据包 ID
 
-所有受支持 Minecraft 版本的数据包 ID 都维护在 `pumpkin-data` 中。导入相应的常量：
+`pumpkin-data` 集中维护所有受支持版本的数据包 ID。请从中导入相应的常量。
 
 ```rust
 // 客户端接收的游玩状态断开连接数据包
@@ -39,8 +39,8 @@ use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
 use std::io::Write;
 use pumpkin_data::packet::clientbound::play::DISCONNECT;
 use pumpkin_macros::java_packet;
-use pumpkin_protocol::ClientPacket;
-use pumpkin_protocol::ser::{NetworkWriteExt, WritingError};
+use crate::ClientPacket;
+use crate::ser::{NetworkWriteExt, WritingError};
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::version::JavaMinecraftVersion;
 
@@ -89,8 +89,8 @@ pub use disconnect::*;
 ```rust
 use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
 use pumpkin_macros::java_packet;
-use pumpkin_protocol::ServerPacket;
-use pumpkin_protocol::ser::{NetworkReadExt, ReadingError};
+use crate::ServerPacket;
+use crate::ser::{NetworkReadExt, ReadingError};
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::version::JavaMinecraftVersion;
 
@@ -133,56 +133,65 @@ pub use player_position::*;
 
 ## 第 4 步：网络编解码扩展辅助工具
 
-`NetworkWriteExt` 和 `NetworkReadExt` 为标准 Minecraft 类型提供了辅助方法：
+`NetworkWriteExt`、`NetworkReadSliceExt` 和 `NetworkReadExt` 为标准 Minecraft 类型提供了辅助方法：
 
 | 数据类型 | 读取方法 | 写入方法 |
 | :--- | :--- | :--- |
-| **`VarInt`** | `bytebuf.get_var_int()?` | `write.write_var_int(val)?` |
-| **`VarLong`** | `bytebuf.get_var_long()?` | `write.write_var_long(val)?` |
-| **`String`** | `bytebuf.get_string()?` | `write.write_string(val)?` |
+| **`VarInt`** | `bytebuf.get_var_int()?` | `write.write_var_int(&val)?` |
+| **`VarLong`** | `bytebuf.get_var_long()?` | `write.write_var_long(&val)?` |
+| **`Box<str>`** | `bytebuf.get_str()?` | `write.write_string(&val)?` |
 | **`UUID`** | `bytebuf.get_uuid()?` | `write.write_uuid(&val)?` |
-| **`TextComponent`** | `bytebuf.get_component()?` | `write.write_component(val, version)?` |
-| **`Position`** | `bytebuf.get_block_pos()?` | `write.write_block_pos(val)?` |
-| **`NBT`** | `bytebuf.get_nbt()?` | `write.write_nbt(&val)?` |
+| **`TextComponent`** | `bytebuf.get_component(version)?` | `write.write_component(&val, version)?` |
+| **`BlockPos`** | `bytebuf.get_block_pos(version)?` | `write.write_block_pos(&val, version)?` |
+| **`NBT`** | `bytebuf.get_nbt(version)?` | `write.write_nbt(val)?` |
 
 ---
 
-## 第 5 步：在 `pumpkin` 中处理传入数据包
+## 第 5 步：在 `pumpkin-core` 中处理传入数据包
 
-传入的服务器接收数据包必须在 `crates/pumpkin/src/net/java/` 中相应的状态处理函数里处理。
+传入的服务器接收数据包必须在 `crates/pumpkin-core/src/net/java/` 中相应的状态处理函数里处理。
 
-对于**游玩状态**中的数据包，打开 `crates/pumpkin/src/net/java/mod.rs` 并更新 `handle_play_packet`：
+对于**游玩状态**中的数据包，打开 `crates/pumpkin-core/src/net/java/mod.rs` 并更新 `handle_play_packet`：
+
+在[数据包事件](../networking)处理完毕后，将此分支加入 `match packet_id`。`version` 为 `CURRENT_MC_VERSION`，`payload` 为事件处理后选定的字节切片。
 
 ```rust
-// 位于 crates/pumpkin/src/net/java/mod.rs
-pub fn handle_play_packet(
-    &self,
-    player: &Arc<Player>,
-    server: &Arc<Server>,
-    packet: &RawPacket,
-) -> Result<(), Box<dyn PumpkinError>> {
-    let version = self.version.load();
-    let mut payload = &packet.payload[..];
-
-    match packet.id {
-        // 匹配特定版本的数据包 ID
-        id if id == SPlayerPosition::to_id(version) => {
-            let packet = SPlayerPosition::read(&mut payload, &version)?;
-            self.handle_player_position(player, &packet);
-        }
-        _ => {}
-    }
-    Ok(())
+id if id == SPlayerPosition::to_id(version) => {
+    let packet = SPlayerPosition::read(&mut payload, &version)?;
+    self.handle_position(player, server, &packet);
 }
 ```
 
-然后实现处理函数：
+在 `crates/pumpkin-core/src/net/java/play/player_position.rs` 中，将移动数据传给 `Player::apply_client_move`，由服务器执行常规检查。
 
 ```rust
+#[allow(clippy::wildcard_imports)]
+use super::*;
+use crate::entity::player::ClientMove;
+
 impl JavaClient {
-    pub fn handle_player_position(&self, player: &Arc<Player>, packet: &SPlayerPosition) {
-        // 验证坐标、更新玩家位置、检查碰撞
-        player.set_position(packet.position);
+    pub fn handle_position(
+        &self,
+        player: &Arc<Player>,
+        server: &Arc<Server>,
+        packet: &SPlayerPosition,
+    ) {
+        if !player.has_client_loaded() {
+            return;
+        }
+        self.received_movement_this_tick
+            .store(true, Ordering::Relaxed);
+        player.apply_client_move(
+            server,
+            ClientMove {
+                position: Some(packet.position),
+                yaw: None,
+                pitch: None,
+                head_yaw: None,
+                on_ground: packet.collision & FLAG_ON_GROUND != 0,
+                horizontal_collision: packet.collision & FLAG_HORIZONTAL_COLLISION != 0,
+            },
+        );
     }
 }
 ```
@@ -191,15 +200,18 @@ impl JavaClient {
 
 ## 第 6 步：发送传出数据包
 
-向玩家发送客户端接收数据包：
+第一个调用向单个 Java 客户端发送数据包。第二个调用向世界中的其他 Java 客户端广播方块更新。两者都是同步调用，`state_id` 是 `i32`。
 
 ```rust
-// 1. 直接发送到玩家的连接
-player.client.send_packet(&CPlayDisconnect::new(&reason));
+use crate::net::ClientPlatform;
+use pumpkin_protocol::{VarInt, java::client::play::{CBlockUpdate, CPlayDisconnect}};
 
-// 2. 广播给所有正在观察该区块的玩家
+if let ClientPlatform::Java(client) = player.client.as_ref() {
+    let _ = client.try_send_packet(&CPlayDisconnect::new(&reason));
+}
+
 world.broadcast_packet_except(
     &[player.gameprofile.id],
-    &CBlockUpdate::new(block_pos, block_id),
-).await;
+    &CBlockUpdate::new(block_pos, VarInt(state_id)),
+);
 ```

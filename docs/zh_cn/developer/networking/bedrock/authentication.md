@@ -1,61 +1,47 @@
 # 基岩版身份验证
 
-Minecraft：基岩版实现了基于 JSON Web Token（JWT）的证书链身份验证协议，其加密信任锚为 Microsoft / Xbox Live 的根公钥。
-
-身份验证由 [`pumpkin-auth`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-auth) crate 提供支持，并在 `crates/pumpkin/src/net/bedrock/login/` 中的基岩版登录握手期间处理。
-
----
+Pumpkin 0.3 在 [`login.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net/bedrock/login/login.rs) 中调用 `BedrockClient::authenticate_connection_request` 处理基岩版登录。服务器用 OpenID Connect（OIDC）令牌验证玩家身份，客户端数据则由单独的 JWT 携带。
 
 ## 握手流程
 
-基岩版客户端发起连接时，会发送一个 `SLogin` 数据包，其中包含客户端协议版本、**身份链**和**客户端数据**：
-
-1. **获取令牌**：基岩版客户端登录 Xbox Live，获取由 Microsoft CA 签名的链式 JSON Web Token（JWT）证书。
-2. **传输登录信息**：客户端将此身份链和一个单独的 `ClientData` JWT 一起打包到 `SLogin` 中。
-3. **链验证**：Pumpkin 遍历证书链，根据 Mojang 的根公钥验证每个令牌的签名，并提取玩家的 Xbox 用户 ID（XUID）、玩家代号和临时会话公钥。
-4. **硬件验证**：Pumpkin 使用客户端的临时公钥验证 `ClientData` 负载，并提取几何模型、皮肤和设备操作系统遥测数据。
-5. **会话授权**：验证完成后，Pumpkin 发出 `CPlayStatus`（登录成功），并进入资源包协商阶段。
-
----
+1. `SLogin` 包含 `protocol_version`、`jwt` 和 `raw_token`。
+2. Pumpkin 将 `jwt` 解析为 `AuthPayload`。完整在线登录时，`verify_oidc_token_path` 通过 `pumpkin_auth::jwt` 使用配置的签发者和 JSON Web 密钥集（JWKS）验证令牌。
+3. Pumpkin 将 `raw_token` 的负载解析为 `ClientData`，并用身份声明中的 UUID 构建 `GameProfile`。
+4. 对主玩家，如果存在 NetherNet 公钥，Pumpkin 会检查登录密钥是否与其一致。成功后发送 `CPlayStatus::LoginSuccess` 并进入资源包协商。
 
 ## 令牌负载
 
-### 1. 身份链（`Chain`）
-一个 JWT 令牌数组，构成不间断的信任链：
-- **根令牌**：由 Mojang 官方公共根证书颁发机构进行加密签名。
-- **中间令牌**：由 Xbox Live 服务签发，用于验证玩家的 Xbox Live 用户 ID（**XUID**）和玩家代号，并为会话生成临时 ECDSA 公钥。
-- **声明**：包含 `extraData`，其中有 `displayName`、`identity`（UUID）、`XUID` 和 `titleId`。
-
-### 2. 客户端数据（`ClientData`）
-一个单独的 JWT，使用客户端临时私钥签名，该私钥与身份链中的公钥相对应：
-- **硬件与环境**：`DeviceOS`、`DeviceModel`、`CurrentInputMode`、`DefaultInputMode`、`ClientRandomId`。
-- **游戏版本**：`GameVersion` 字符串。
-- **玩家外观**：完整的皮肤纹理位图、披风数据、几何模型名称和 Persona 定义。
-
----
+`AuthPayload` 包含 `AuthenticationType` 和 `Token` 两个字段。独立的 `ClientData` 记录描述设备、游戏版本和皮肤。玩家身份来自身份令牌中的声明。
 
 ## 在 `pumpkin-auth` 中验证
 
-Pumpkin 使用 **NIST P-384 ECDSA** 加密算法验证令牌签名：
-
 ```rust
-// 位于 crates/pumpkin/src/net/bedrock/login/mod.rs
-match AuthPayload::verify(&jwt_payload) {
-    Ok(profile) => {
-        // 已成功根据 Mojang 公钥完成验证
-        info!("Authenticated Bedrock player: {} (XUID: {})", profile.name, profile.xuid);
+let auth_payload: AuthPayload = serde_json::from_slice(jwt)?;
+let player_data = if server.advanced_config.networking.bedrock.online_mode {
+    match auth_payload.authentication_type {
+        AuthenticationType::Full => {
+            verify_oidc_token_path(server, &auth_payload.token, false).await?
+        }
+        AuthenticationType::SelfSigned => {
+            if server
+                .advanced_config
+                .networking
+                .bedrock
+                .authentication
+                .enabled
+            {
+                return Err(LoginError::SelfSignedNotAllowed);
+            }
+
+            verify_oidc_token_path(server, &auth_payload.token, true).await?
+        }
+        AuthenticationType::Guest => {
+            return Err(LoginError::GuestUnimplemented);
+        }
     }
-    Err(LoginError::ChainValidationFailed(err)) => {
-        warn!("Bedrock JWT chain validation failed: {err}");
-        self.try_kick(DisconnectReason::Kicked, "Authentication failed".into());
-    }
-    Err(LoginError::SelfSignedNotAllowed) => {
-        warn!("Rejected unauthenticated self-signed Bedrock client");
-        self.try_kick(DisconnectReason::Kicked, "Server enforces Xbox Live authentication".into());
-    }
-}
+} else {
+    pumpkin_auth::jwt::extract_oidc_token_player_claims(&auth_payload.token)?
+};
 ```
 
-### 在线模式与离线模式
-- **在线模式**（`pumpkin.toml` 中的 `online_mode = true`）：证书链必须成功通过 Mojang 公钥验证。自签名或未签名的令牌会立即被拒绝。
-- **离线模式**（`online_mode = false`）：Pumpkin 接受自签名的客户端链，在提取装饰性皮肤和设备元数据的同时生成离线 UUID。
+在线模式拒绝访客登录，仅在 `networking.bedrock.authentication.enabled` 为 `false` 时允许自签名令牌。离线模式直接提取声明，跳过在线验证。这些声明无法证明账号所有权。

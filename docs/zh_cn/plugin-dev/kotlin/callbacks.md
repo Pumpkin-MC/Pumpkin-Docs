@@ -1,8 +1,8 @@
 # Kotlin 回调参考
 
-服务器会调用 [`plugin` world](https://github.com/Pumpkin-MC/Pumpkin/blob/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1/plugin.wit) 中的导出。本页介绍对应的 Kotlin 方法和注册 API。有关宿主导入，请参阅[接口对照表](./interfaces)。
+服务器会调用 [`plugin` world](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/plugin.wit) 中的导出。本页介绍对应的 Kotlin 方法和注册 API。有关宿主导入，请参阅[接口对照表](./interfaces)。
 
-`pumpkin.pluginClass` 指定要实例化的无参数 `PumpkinPlugin` 子类。API 实现 `PluginRootFunctions.Exports` 和 `Metadata`。
+用 `pumpkin.pluginClass` 指定要实例化的 `PumpkinPlugin` 子类。这个子类必须提供无参构造函数。API 实现了 `PluginRootFunctions.Exports` 和 `Metadata`。
 
 ## 生命周期和元数据
 
@@ -13,7 +13,7 @@
 | `on-unload(context)` | `open fun onUnload(context: PluginContext): Result<Unit>` | 可选的清理操作。桥接层还会关闭受管理的注册和任务。默认返回成功。 |
 | `metadata.get-metadata()` | `abstract fun metadata(): PluginMetadata` | 必需：返回名称、版本、作者、描述、依赖项和权限。 |
 
-`PluginContext` 是 `pumpkin.Context.Context` 的别名；`PluginMetadata` 是 `pumpkin.Metadata.PluginMetadata` 的别名。生命周期函数返回的 WIT `result<_, string>` 在 Kotlin 中表现为 `Result<Unit>`。
+`PluginContext` 是 `org.pumpkinmc.api.Context.Context` 的别名；`PluginMetadata` 是 `org.pumpkinmc.api.Metadata.PluginMetadata` 的别名。生命周期函数返回的 WIT `result<_, string>` 在 Kotlin 中表现为 `Result<Unit>`。
 
 ## 分发回调
 
@@ -21,84 +21,43 @@
 
 | WIT 导出 → Kotlin 重写方法 | Kotlin 参数和返回值 | Kotlin 注册 API |
 | --- | --- | --- |
-| `handle-event` → `handleEvent` | `(eventId: UInt, server: Server.Server, event: Event.Event): Event.Event` | `events.listen(...)` |
+| `handle-event` → `handleEvent` | `(eventId: UInt, server: Server.Server, event: Event.Event): Unit` | `events.listen(...)` |
 | `handle-command` → `handleCommand` | `(commandId: UInt, sender: Command.CommandSender, server: Server.Server, args: Command.ConsumedArgs): Result<Int>` | `commands.register(...)` |
-| `handle-command-suggestion` → `handleCommandSuggestion` | `(handlerId: UInt, sender: Command.CommandSender, server: Server.Server, request: Command.SuggestionRequest): Command.CommandSuggestions` | `commands.onSuggestions(...)` |
-| `handle-task` → `handleTask` | `(handlerId: UInt, server: Server.Server): Unit` | `tasks.afterTicks(...)` 或 `tasks.everyTicks(...)` |
+| `handle-command-suggestion` → `handleCommandSuggestion` | `(handlerId: UInt, sender: Command.CommandSender, server: Server.Server, request: Command.SuggestionRequest): Command.CommandSuggestions` | `argument(...) { suggests { ... } }` |
+| `handle-task` → `handleTask` | `(handlerId: UInt, server: Server.Server): Unit` | `tasks.afterTicks(...)` 或 `tasks.repeatEveryTicks(...)` |
 | `handle-ipc-message` → `handleIpcMessage` | `(sender: String, message: List<UByte>): Result<List<UByte>>` | `ipc.onMessage(...)` |
-| `handle-ai-goal-can-start` → `handleAiGoalCanStart` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Boolean` | `aiGoals.register(...)` |
-| `handle-ai-goal-should-continue` → `handleAiGoalShouldContinue` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Boolean` | 同一个已注册的 `CustomAiGoal`。 |
-| `handle-ai-goal-start` → `handleAiGoalStart` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Unit` | 同一个已注册的 `CustomAiGoal`。 |
-| `handle-ai-goal-tick` → `handleAiGoalTick` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Unit` | 同一个已注册的 `CustomAiGoal`。 |
-| `handle-ai-goal-stop` → `handleAiGoalStop` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Unit` | 同一个已注册的 `CustomAiGoal`。 |
-| `handle-generate-phase` → `handleGeneratePhase` | `(generatorId: UInt, phase: World.GenerationPhase, chunk: World.ChunkBuffer): Unit` | `chunkGenerators.set(...)` |
+| `handle-ai-goal-can-start` → `handleAiGoalCanStart` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Boolean` | `aiGoals.attach(...)` |
+| `handle-ai-goal-should-continue` → `handleAiGoalShouldContinue` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Boolean` | 同一个已注册的 `AiGoal`。 |
+| `handle-ai-goal-start` → `handleAiGoalStart` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Unit` | 同一个已注册的 `AiGoal`。 |
+| `handle-ai-goal-tick` → `handleAiGoalTick` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Unit` | 同一个已注册的 `AiGoal`。 |
+| `handle-ai-goal-stop` → `handleAiGoalStop` | `(goalId: UInt, server: Server.Server, entity: World.Entity): Unit` | 同一个已注册的 `AiGoal`。 |
+| `handle-generate-phase` → `handleGeneratePhase` | `(generatorId: UInt, phase: World.GenerationPhase, chunk: World.ChunkBuffer): Unit` | `worldGenerators.install(...)` |
 
-API 提供默认实现。仅在直接处理相应的 WIT 分发时，才需要重写桥接方法。
+API 已提供默认实现。只有在你要自行处理 WIT 回调时，才需要重写对应的桥接方法。
 
-低于 `0x8000_0000u` 的原始任务 ID 可供直接 WIT 处理器使用；任务辅助方法使用较高的范围。此保留规则适用于**任务**回调。受管理 API 的 ID 保留在 Kotlin 层内。
+手动注册回调时，请使用小于 `0x8000_0000u` 的 ID。辅助方法保留较高的 ID。`handleEvent` 仅在调用期间借用事件，插件不得关闭或保留它。
 
 ## Kotlin 回调层
 
-注册方法接受以下回调类型：
+导入 `org.pumpkinmc.plugin.Events`，然后在 `onLoad` 中注册回调。SDK 会分配 ID 并在卸载时释放托管资源。
 
 ```kotlin
-// Kotlin API 回调类型摘录。
-fun interface EventListener {
-    fun onEvent(server: Server.Server, event: Event.Event): Event.Event
+val listener = events.listen(context, Events.PlayerChatEvent, blocking = true) { _, chat ->
+    if (chat.message.contains("spam")) chat.cancelled = true
 }
-
-interface EventSubscription {
-    fun unregister(): Boolean
-}
-
-fun interface CommandExecutor {
-    fun execute(
-        sender: Command.CommandSender,
-        server: Server.Server,
-        args: Command.ConsumedArgs,
-    ): Result<Int>
-}
-
-fun interface SuggestionProvider {
-    fun suggest(
-        sender: Command.CommandSender,
-        server: Server.Server,
-        request: Command.SuggestionRequest,
-    ): Command.CommandSuggestions
-}
-
-fun interface TaskAction {
-    fun run(server: Server.Server)
-}
-
-fun interface IpcMessageHandler {
-    fun onMessage(sender: String, message: List<UByte>): Result<List<UByte>>
-}
-
-interface CustomAiGoal {
-    fun canStart(server: Server.Server, entity: World.Entity): Boolean
-    fun shouldContinue(server: Server.Server, entity: World.Entity): Boolean
-    fun start(server: Server.Server, entity: World.Entity)
-    fun tick(server: Server.Server, entity: World.Entity)
-    fun stop(server: Server.Server, entity: World.Entity)
-}
-
-fun interface ChunkGenerator {
-    fun generate(phase: World.GenerationPhase, chunk: World.ChunkBuffer)
-}
+tasks.afterTicks(200uL) { listener.close() }
+ipc.onMessage { _, bytes -> bytes }
 ```
 
-回调使用生成的 WIT 类型。事件监听器接收并返回 `Event.Event`；一个 `CustomAiGoal` 在同一个目标 ID 下实现五个回调。
+聊天监听器会运行 200 个游戏刻。关闭监听器后，Kotlin 就不再调用对应的处理器，但宿主会保留这项注册，直到插件卸载。IPC 处理器原样返回收到的字节。命令执行器和 IPC 处理器都支持可挂起的 lambda。
 
-| 功能 | Kotlin 注册 | WIT 操作 | API 行为 |
-| --- | --- | --- | --- |
-| 事件 | `events.listen(context, type, priority, blocking) { server, event -> event }` 返回 `EventSubscription` | `context.register-event-with-handle`、`context.unregister-event`、`handle-event` | 分配 ID、分发事件、保留返回的事件，并在调用 `unregister()` 时移除宿主注册。 |
-| 命令 | `commands.register(context, command, permission) { sender, server, args -> Result.success(1) }`；`commands.onSuggestions(node) { sender, server, request -> ... }` | `command.execute-with-handler-id`、`command-node.suggest-with-handler-id`、`context.register-command`、`handle-command`、`handle-command-suggestion` | 分配不同的执行和建议 ID，分发两个回调，并在卸载时释放 Kotlin 处理器。 |
-| 任务 | `tasks.afterTicks(delayTicks) { server -> ... }` 或 `tasks.everyTicks(delayTicks, periodTicks) { server -> ... }` 返回 `ScheduledTask` | `scheduler.schedule-delayed-task`、`schedule-repeating-task`、`cancel-task`、`handle-task` | 分配并回收处理器 ID、取消宿主任务，并在卸载时清理。 |
-| 传入 IPC | `ipc.onMessage { sender, message -> Result.success(response) }` | `handle-ipc-message` | 路由唯一的传入消息回调。传出的 `Ipc.sendIpcMessage(...)` 使用其生成的绑定。 |
-| 自定义 AI 目标 | `aiGoals.register(mob, priority, goal)` 接受一个 `CustomAiGoal` 对象 | `mob.add-custom-ai-goal` 和五个 `handle-ai-goal-*` 导出 | 为五个回调分配同一个目标 ID，并将它们分发到同一个 Kotlin 对象。 |
-| 区块生成 | `chunkGenerators.set(world) { phase, chunk -> ... }` | `world.set-chunk-generator` 和 `handle-generate-phase` | 分配生成器 ID，并将各阶段分发给 Kotlin 回调。 |
+| 功能 | Kotlin 辅助方法 | WIT 操作 |
+| --- | --- | --- |
+| 事件 | `events.listen(...)`, `events.observe(...)` | `context.register-event`, `handle-event` |
+| 指令 | `commands.register(...)`, `executes { ... }`, `suggests { ... }` | `command.execute-with-handler-id`, `command-node.suggest-with-handler-id`, `context.register-command` |
+| 任务 | `tasks.afterTicks(...)`, `tasks.repeatEveryTicks(...)`, `ScheduledTask.cancel()` | `scheduler.schedule-delayed-task`, `schedule-repeating-task`, `cancel-task` |
+| IPC | `ipc.send(...)`, `ipc.onMessage { ... }` | `send-ipc-message`, `handle-ipc-message` |
+| AI | `aiGoals.attach(mob, priority, goal)` | `mob.add-custom-ai-goal`, `handle-ai-goal-*` |
+| 世界生成 | `worldGenerators.install(world, generator)` | `world.set-chunk-generator`, `handle-generate-phase` |
 
-物品栏、玩家、世界和文本操作可通过生成的绑定使用。
-
-WIT 命令节点声明了 `require-with-handler-id`，但插件 world 没有匹配的条件检查回调导出。命令权限使用 `context.registerCommand(command, permission)` 和服务器的权限系统。
+如需处理 GameTest 回调，请实现 `org.pumpkinmc.api.GametestCallbacks`。SDK 会将 `invoke-void`、`invoke-test`、`invoke-async-test`、`invoke-block-predicate` 和 `invoke-entity-predicate` 转发给该实现。

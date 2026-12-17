@@ -1,6 +1,6 @@
 # 基本逻辑
 
-本节介绍使用 TypeScript 开发 Pumpkin 插件时可用的核心架构、生命周期方法和内置实用工具。
+本节介绍 TypeScript 插件的基本结构、生命周期方法和内置工具。
 
 ## 插件结构
 
@@ -8,14 +8,14 @@
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import * as logging from "pumpkin:plugin/logging@0.1.0";
+import type { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import type { Context } from "pumpkin:plugin/context@0.2.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
 
 class MyPlugin extends Plugin {
   metadata(): PluginMetadata {
     return {
-      name: "my-ts-plugin",
+      name: "my_ts_plugin",
       version: "0.1.0",
       authors: ["Developer"],
       description: "Plugin structure and basic logic",
@@ -24,13 +24,13 @@ class MyPlugin extends Plugin {
     };
   }
 
-  onLoad(ctx: Context): void {
-    super.onLoad(ctx);
+  async onLoad(ctx: Context): Promise<void> {
+    await super.onLoad(ctx);
     logging.log("info", "Plugin loaded successfully!");
   }
 
-  onUnload(ctx: Context): void {
-    super.onUnload(ctx);
+  async onUnload(ctx: Context): Promise<void> {
+    await super.onUnload(ctx);
     logging.log("info", "Plugin unloaded. Cleaning up...");
   }
 }
@@ -43,36 +43,31 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 ## 生命周期方法
 
 - **`metadata()`**：返回包含插件名称、版本、作者、描述、依赖项和权限的 `PluginMetadata` 对象。这是纯描述方法，不得调用宿主导入。
-- **`onLoad(ctx: Context)`**：在注册后调用。使用此方法配置命令、事件和初始任务。始终调用 `super.onLoad(ctx)`。
-- **`onUnload(ctx: Context)`**：在服务器停止或插件卸载时调用。使用此方法清理资源或持久化状态。
-- **`handleIpcMessage(sender: PluginId, message: IpcMessage)`**：用于处理其他插件发送消息的可选方法。
+- **`onLoad(ctx: Context)`**：在注册后调用。使用此方法配置命令、事件和初始任务。始终调用 `await super.onLoad(ctx)`。
+- **`onUnload(ctx: Context)`**：服务器停止或插件卸载时调用。你可以在这里清理资源或保存状态。
+- **`handleIpcMessage(sender: PluginId, message: IpcMessage)`**：可选方法，用于处理其他插件发来的消息。
 
 ## 内置辅助方法
 
-`Plugin` 类在 `this` 上提供用于常见插件任务的辅助方法：
+`Plugin` 类在 `this` 上提供了以下常用方法：
 
 ### 事件注册
 ```typescript
-this.registerEvent(
-  ctx,
-  "player-join-event",
-  (srv, evt) => {
-    // 处理事件
-  },
-  "normal", // 可选优先级：'lowest' | 'low' | 'normal' | 'high' | 'highest'
-  true,     // 可选阻塞布尔值：true 会等待处理器结果
-);
+this.registerEvent(ctx, "player-join", (_srv, evt) => {
+  const data = evt.getPlayerJoin();
+  logging.log("info", `Player ${data.player.getName()} joined!`);
+}, "normal", false);
 ```
 
 ### 命令注册
+在 `async onLoad` 中，使用[第一个命令](./first-command)示例定义的 `cmd` 和权限节点，等待注册完成后再返回。权限节点必须以插件名和冒号开头，本例中的前缀是 `my_ts_plugin:`。
+
 ```typescript
-this.registerCommand(
+await this.registerCommand(
   ctx,
-  command,
-  (sender, srv, args) => {
-    return 1;
-  },
-  "my_plugin.permission", // 可选权限字符串
+  cmd,
+  (_sender, _server, _args) => 1,
+  "my_ts_plugin:hello",
 );
 ```
 
@@ -91,16 +86,14 @@ this.scheduleRepeatingTask(0, 100, (srv) => {
 
 ## 日志和文本
 
-Pumpkin 通过 `pumpkin:plugin/logging@0.1.0` 提供结构化日志，并通过 `pumpkin:plugin/text@0.1.0` 创建富文本：
+Pumpkin 通过 `pumpkin:plugin/logging@0.2.0` 提供结构化日志，并通过 `pumpkin:plugin/text@0.2.0` 创建富文本：
 
 ```typescript
-import * as logging from "pumpkin:plugin/logging@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
-// 日志级别：'trace'、'debug'、'info'、'warn'、'error'
-logging.log("info", "Informational server log");
-logging.log("warn", "Warning message");
-
-// 创建文本组件
-const message = TextComponent.text("Hello players!");
+function greeting(): TextComponent {
+  logging.log("info", "Creating a greeting");
+  return TextComponent.text("Hello players!");
+}
 ```

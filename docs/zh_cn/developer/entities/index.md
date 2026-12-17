@@ -1,8 +1,8 @@
 # 实体架构与层次结构
 
-Minecraft 中的实体表示存在于世界里的所有动态生物和非生物对象——从掉落的物品堆叠和箭，到僵尸、村民和玩家。
+Minecraft 将世界中能独立活动的对象统称为实体。掉落的物品、飞行的箭、僵尸、村民和玩家都属于实体。
 
-在 Pumpkin 中，实体系统实现于 [`crates/pumpkin/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity)。该架构在并发安全、缓存友好的数据结构之上，利用面向对象的 trait 组合。
+Pumpkin 的实体系统位于 [`crates/pumpkin-core/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity)。它通过组合 Rust trait 表达对象之间的关系，底层数据结构既支持并发安全访问，也便于利用 CPU 缓存。
 
 ---
 
@@ -34,7 +34,7 @@ Pumpkin 使用 Rust trait 将实体组织成继承层次结构：
 ### 3. `LivingEntity`（生物 Trait）
 扩展 `EntityBase`，用于具有生命值、战斗和动画状态的实体：
 - 管理生命条、伤害吸收、无敌 tick 和摔落伤害。
-- 追踪生效中的药水效果（`crates/pumpkin/src/entity/effect/`）。
+- 追踪生效中的药水效果（`crates/pumpkin-core/src/entity/effect/`）。
 - 处理装备槽位（`MainHand`、`OffHand`、`Helmet`、`Chestplate`、`Leggings`、`Boots`）。
 - 封装属性容器（最大生命值、移动速度、击退抗性）。
 
@@ -54,7 +54,7 @@ Pumpkin 使用 Rust trait 将实体组织成继承层次结构：
 
 ## 物理与移动模拟
 
-在每个server tick，Pumpkin 都会按照确定性顺序模拟实体物理：
+在每个 server tick，Pumpkin 都会按照确定性顺序模拟实体物理：
 
 1. **应用速度与重力**：计算当前速度并添加向下的重力加速度，除非 `has_gravity()` 为 false 或实体正在飞行。
 2. **解析方块碰撞**：将实体的 3D 轴对齐边界框（`bounding_box`）与周围区块中的固体方块体素进行检测；碰撞轴上的速度会衰减或清零。
@@ -66,7 +66,7 @@ Pumpkin 使用 Rust trait 将实体组织成继承层次结构：
 
 ## 战斗与伤害系统
 
-伤害计算位于 [`crates/pumpkin/src/entity/combat.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/combat.rs)：
+伤害计算位于 [`crates/pumpkin-core/src/entity/combat.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/entity/combat.rs)：
 
 1. **伤害类型**：伤害按 `DamageType` 分类（例如 `GENERIC`、`PLAYER_ATTACK`、`FALL`、`FIRE`、`MAGIC`、`EXPLOSION`、`LIGHTNING_BOLT`）。
 2. **伤害缩放**：

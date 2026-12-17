@@ -1,6 +1,13 @@
-# Zig 中的 GameTest
+# GameTest 绑定
 
-在 [Pumpkin 593f95d71](https://github.com/Pumpkin-MC/Pumpkin/blob/593f95d718f3b36c0bf60f068bcb870b182bcd22/crates/pumpkin-wasm-host/src/gametest.rs) 上，`register` 和 `registerAsync` 会返回 `not implemented`。请先检查注册结果。下面的插件会把错误写入日志并继续运行。
+如果日志中出现 `gametest.register not implemented`，说明调用已到达 Pumpkin。修改回调之前，请先检查服务器使用的版本。
+
+> [!WARNING] 警告
+> 在 [Pumpkin 版本 `6f6321a82`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-wasm-host/src/gametest.rs) 中，`register` 和 `registerAsync` 会返回未实现的错误。下面的示例会将错误写入日志，并让插件保持加载状态。
+
+## 注册回调
+
+将函数指针传给 `pumpkin.handlerId`，再把得到的 ID 放入对应的回调记录中。使用注册构建器之前，请先检查 WIT 返回的结果。
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -33,9 +40,11 @@ comptime {
 }
 ```
 
-`pumpkin.register` 会导出回调。`pumpkin.handlerId` 生成的 ID 不含类型信息，请为每种记录选择相应的函数签名。
+## 回调签名
 
-| `pumpkin.gametest` | Zig |
+整数 ID 不包含 Zig 函数的签名信息。请确保函数签名与方法要求的记录类型相匹配。
+
+| `pumpkin.gametest` 中的记录 | 处理函数 |
 | --- | --- |
 | `VoidCallbackId` | `fn () void` |
 | `TestCallbackId` | `fn (gt.Test) void` |
@@ -43,4 +52,4 @@ comptime {
 | `BlockPredicateCallbackId` | `fn (gt.BlockPermutation) bool` |
 | `EntityPredicateCallbackId` | `fn (pumpkin.Entity) bool` |
 
-实体只在回调期间借用。在支持的服务器上，先检查 `idle` 或 `until` 的返回结果，成功后调用一次 `try future.wait()`。
+谓词函数只在调用期间借用实体。请勿保存或释放该句柄。`registerAsync` 是一个直接返回 WIT 结果的 GameTest 注册方法。如果宿主实现了 `idle` 或 `until`，请先检查返回结果，再对返回的无值 future 调用一次 `try future.wait()`。有关独立的任务 API，请参阅[异步调用](./async)。

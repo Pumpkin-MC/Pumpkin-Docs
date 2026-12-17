@@ -1,16 +1,19 @@
-# 创建您的第一个命令
+# 创建你的第一个命令
 
-在 Pumpkin 中注册和处理自定义命令的设计对开发者友好、速度快，并采用类似 Mojang Brigadier 系统的结构。
+Pumpkin 使用类似 Mojang Brigadier 的命令树来注册和处理自定义命令。
 
 ---
 
+使用 [Pumpkin 0.3 / WIT 0.2 项目](../creating-project)。`PluginMetadata` 中的 `permissions` 列出沙箱权限。控制玩家访问的权限节点需要在 `on_load` 中单独注册。
+
 ## 1. 快速示例
 
-下面是一个完整的最小 Rust 插件，它注册一个带有权限检查的 `/hello` 命令，并向玩家发送响应。
+下方是一个可直接使用的 Rust 插件。它注册 `/hello` 命令，检查权限后向玩家发送回复。
 
 ```rust [src/lib.rs]
 use pumpkin_plugin_api::{
-    command::{CommandHandler, CommandSender, ConsumedArgs, CommandError, Command},
+    command::{Command, CommandError, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
     permission::{Permission, PermissionDefault},
     text::TextComponent,
     Context, Plugin, PluginMetadata, Server,
@@ -19,7 +22,7 @@ use pumpkin_plugin_api::{
 struct HelloExecutor;
 
 impl CommandHandler for HelloExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -43,10 +46,12 @@ impl Plugin for MyPlugin {
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Developer".into()],
             description: "My first Pumpkin plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. 注册权限节点
         context.register_permission(&Permission {
             node: "my_plugin:hello".to_string(),
@@ -60,18 +65,22 @@ impl Plugin for MyPlugin {
         let command = Command::new(&names, "Greets the player").execute(HelloExecutor);
 
         // 3. 注册命令
-        context.register_command(command, "my_plugin:hello")?;
+        context
+            .register_command(command, "my_plugin:hello".to_string())
+            .await;
 
         Ok(())
     }
 }
+
+pumpkin_plugin_api::register_plugin!(MyPlugin);
 ```
 
 ---
 
 ## 2. 游戏内预览
 
-注册后，您的命令会自动在 Minecraft 中获得客户端自动补全、语法验证和颜色高亮功能：
+命令注册后，Minecraft 客户端会自动提供命令补全、语法检查和颜色高亮：
 
 <img src="/assets/first_command_preview.png" alt="游戏内命令自动补全预览" width="500"/>
 
@@ -93,7 +102,7 @@ context.register_permission(&Permission {
 ```
 
 ### 第 2 步：构建命令树
-使用 `Command::new` 定义主名称和别名，然后通过 `.execute(...)` 附加您的 `CommandHandler` 结构体：
+用 `Command::new` 定义主命令和别名，再通过 `.execute(...)` 关联你的 `CommandHandler` 结构体：
 ```rust
 let names = ["hello".to_string(), "hi".to_string()];
 let command = Command::new(&names, "Greets the player")
@@ -101,9 +110,11 @@ let command = Command::new(&names, "Greets the player")
 ```
 
 ### 第 3 步：通过 Context 注册
-将命令树和权限节点字符串传递给 `context.register_command`：
+将命令树和权限节点字符串传给 `context.register_command`，然后等待注册完成。
 ```rust
-context.register_command(command, "my_plugin:hello")?;
+context
+    .register_command(command, "my_plugin:hello".to_string())
+    .await;
 ```
 
 :::

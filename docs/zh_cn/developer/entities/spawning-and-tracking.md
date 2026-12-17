@@ -1,8 +1,8 @@
 # 生成与网络追踪
 
-为了在数百个活动实体的情况下保持高 tick 速率，Pumpkin 采用基于区块的实体追踪和流式传输系统。
+Pumpkin 按区块追踪实体并按需传输更新。即使有数百个实体同时活动，服务器也能保持较高的更新频率。
 
-实体保存在 [`crates/pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) 内的区块级集合中，并通过特定版本的网络数据包在客户端之间同步。
+[`crates/pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-world) 按区块保存实体集合。服务器根据客户端版本选择相应的数据包，同步实体状态。
 
 ---
 
@@ -19,18 +19,17 @@
 ### 通过世界 API 生成实体
 
 ```rust
-use std::sync::Arc;
 use pumpkin_data::entity::EntityType;
 use pumpkin_util::math::vector3::Vector3;
 use crate::entity::Entity;
-use crate::entity::mob::zombie::ZombieEntity;
+use crate::entity::mob::zombie::zombie::ZombieEntity;
 
 // 1. 使用目标世界和位置创建基础实体
 let position = Vector3::new(100.5, 64.0, -200.5);
 let base_entity = Entity::new(world.clone(), position, &EntityType::ZOMBIE);
 
 // 2. 封装为特定的实体实现
-let zombie = Arc::new(ZombieEntity::new(base_entity));
+let zombie = ZombieEntity::new(base_entity);
 
 // 3. 注册到世界中
 world.spawn_entity(zombie);
@@ -56,7 +55,7 @@ world.spawn_entity(zombie);
 
 ## 移动与位置同步
 
-每 tick 传输绝对 64 位坐标会占用大量网络带宽。因此，Pumpkin 会根据移动距离，在紧凑的相对增量更新与权威完整同步之间动态切换：
+每个游戏刻都发送完整的 64 位绝对坐标会占用大量带宽。Pumpkin 根据实体的移动距离决定只发送坐标变化量，还是完整同步服务器上的位置：
 
 | 指标/场景 | 阈值 | Java 协议数据包 | 基岩协议数据包 | 带宽影响 |
 | :--- | :--- | :--- | :--- | :--- |

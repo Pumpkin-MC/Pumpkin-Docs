@@ -1,12 +1,17 @@
 # 更新日志
 
-Zig 绑定和辅助函数的更改，按 `pumpkin-api-zig` 版本分组。这些版本独立于 Pumpkin 服务器的发布版本。发布版本所指明的插件 API 修订仍必须与服务器匹配。
+下文按 `pumpkin-api-zig` 的版本列出 Zig 绑定和辅助函数的改动。Zig SDK 和 Pumpkin 服务器各自发布版本，但 SDK 使用的插件 API 仍须与服务器匹配。
 
 ## 0.3.0
 
-请使用面向 `pumpkin:plugin@0.2.0` 的绑定和支持 WASI Preview 3 的服务器。Zig 包的 `v0.2.0` 标签仍使用 v0.1 API。请参阅[迁移指南](./migration)。
+Zig SDK [`v0.3.0`](https://github.com/Pumpkin-MC/pumpkin-api-zig/tree/v0.3.0) 使用 `pumpkin:plugin@0.2.0` 和 WASI Preview 3。安装方法请参阅[快速入门](./quick-start)。
 
 WIT [`6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) · Zig 0.17.1 · WASI 0.3.0
+
+- [迁移事件标签和广播调用](./migration)，然后为 Preview 3 重新构建插件。
+- [同时发起互不依赖的调用](./async)，或在定时任务中用 `tasks.then` 让出执行权。
+- 使用[限制读写大小的异步文件操作](./files#async-files)和[由宿主处理的 HTTP GET 请求](./networking)。
+- 在目标服务器上检查 [GameTest 回调支持情况](./gametest)。
 
 ## 0.2.1
 
@@ -28,19 +33,19 @@ WIT：[pumpkin-plugin-wit@79cc4f0](https://github.com/Pumpkin-MC/pumpkin-plugin-
 - [命令](./commands)：通过 `cmd.bad_argument` 替换类型化参数的错误提示，通过 `cmd.failWith` 返回带样式的失败消息，并通过 `register_permission` 跳过自动权限注册。
 - [物品](./items)：设置默认斜体、选择修饰符 ID、读写显式数据命名空间，以及使用 `item.room` 检查物品栏容量。将其用于交易前，请先阅读文档中关于副手的限制。
 - [配置](./files)：独立于文件名选择 TOML 或 JSON，控制文件创建和缺失设置的重写，抑制未知键警告，并限制文件读取大小。TOML 写入器支持数组中的结构体和元组。
-- [玩家数据](./player-data)：选择 JSON 布局、TOML 或自定义编解码器；配置键验证、闲置驱逐和读取大小限制。更改格式不会迁移现有文件。
+- [玩家数据](./player-data)：可选用 JSON 布局、TOML 或自定义编解码器，并设置键验证规则、闲置条目的清理策略和单次读取上限。更改格式不会自动迁移现有文件。
 - [网络](./networking)：为传出连接和已接受的连接配置 TCP 接收缓冲区，并通过 `http.ca_file` 选择 HTTPS 证书包。`/nettest` 新增了对自定义缓冲区和超长行的检查。
 
 ### 修复
 
 - TOML 序列化不再因数组中的结构体或元组而失败。
-- 运行时生成的彩色按钮现在会为其名称使用各自独立的后备存储。
+- 运行时產生的每个彩色按钮现在都用独立的内存保存名称。
 
 ## 0.1.1
 
 WIT：[pumpkin-plugin-wit@75f96e9](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/75f96e9475c44295f346e87531e7508f40057622)。
 
-修复了插件声明三个或更多事件时发生的编译期分支配额失败。[比较 0.1.0 和 0.1.1](https://github.com/Pumpkin-MC/pumpkin-api-zig/compare/v0.1.0...v0.1.1)。
+修复了插件声明三个或更多事件时，因超出编译期分支配额而无法编译的问题。[比较 0.1.0 和 0.1.1](https://github.com/Pumpkin-MC/pumpkin-api-zig/compare/v0.1.0...v0.1.1)。
 
 ## 0.1.0
 

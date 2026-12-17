@@ -6,6 +6,7 @@
 
 在 `onLoad` 中调用一次 `prompt.listen(ctx, .{})`。它会注册聊天和离开事件，以及可点击选项使用的命令。
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -50,6 +51,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 答案对应的聊天事件会被取消，因此不会广播给其他玩家。`Answer` 包含 `server`、`player`、原始 `text` 和问题的 `data`。`number(T)` 读取整数或浮点数，忽略两端空格，无法读取时返回 `null`。
 
@@ -79,7 +81,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 标签接受[文本片段](./text)的样式和悬停文本。点击行为由提示提供。`word` 还允许玩家键入选项，这是基岩版玩家所必需的，因为他们的聊天不支持可点击命令。不匹配任何选项的聊天消息会继续作为普通聊天处理。
 
-在循环中构建的标签需要有自己的后备数组，并保持到 `choose` 返回。循环内临时的 `&.{ ... }` 可能复用上一个标签的内存。`examples/prompt.zig`为其套件使用了独立的标签数组。
+在循环中构建的标签需要有自己的后备数组，并保持到 `choose` 返回。循环内临时的 `&.{ ... }` 可能复用上一个标签的内存。`examples/prompt.zig` 为其套件使用了独立的标签数组。
 
 ## 结束或保留问题
 
@@ -95,7 +97,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 问题在没有完成答案的情况下结束时，会调用 `on_end`。它接收 `(Server, Player, prompt.End, data)`，结束原因为 `.timeout`、`.cancelled`、`.left` 或 `.replaced`。处理函数以 `done()` 完成时不会运行它。
 
-限时 30 秒的问题在第 29 秒收到无效数字，`retry` 后只剩约 1 秒。要重新计时，可以在回答处理函数中提出新问题并返回 `prompt.done()`。
+假设问题限时 30 秒，玩家在第 29 秒输入了无效数字，重试时只剩约 1 秒的游戏时间。要让下一个问题有完整的 30 秒，请在答案处理函数中提出新问题，并返回 `prompt.done()`。辅助函数会在调用处理函数之前移除旧会话。
 
 ## 选择行为
 
@@ -114,3 +116,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 在答案成功时，以及 `on_end` 报告超时、取消、离开或替换时，都要移除该状态。成功的 `done()` 不会调用 `on_end`。如果处理函数打开下一个问题，请返回 `done()` 来结束旧问题；新会话会保持打开。
 
 辅助函数会复制选项词和取消词，供之后的回调使用。问题和标签片段会立即构建，因此栈上的数组只需在 `ask` 或 `choose` 返回前保持有效。存储在你自己的映射中的文本仍需要[自有内存](./memory)。
+
+## 异步处理答案
+
+请在阻塞式聊天回调中决定是否捕获答案。[定时任务](./async)无法将已发送的消息改为私密消息。请在回调结束前复制答案，并将玩家的 UUID 一并传给任务。应用延迟返回的结果前，请确认当前问题没有改变。

@@ -1,10 +1,10 @@
 # 命令架构与分派器
 
-Pumpkin 通过专用的 `pumpkin-command` crate，提供了高性能、纯 Rust 实现的 **Brigadier** 命令树规范。它协调命令解析、需求解析、类型安全的参数反序列化、执行分支，以及面向 **Minecraft: Java Edition** 和 **Minecraft: Bedrock Edition** 的双版本客户端命令树同步。
+`pumpkin-command` 是一个用纯 Rust 实现 **Brigadier** 命令树规范的高性能 crate。它负责解析命令、检查执行条件、将参数转换为对应的 Rust 类型、处理执行分支，并将命令树同步给 **Minecraft Java 版**和 **Minecraft 基岩版**客户端。
 
 ### 命令处理流程
 
-Pumpkin 中执行的每个命令都会经过以下独立阶段：
+每条命令都依次经过以下阶段：
 
 1. **输入规范化**：移除单个前导斜杠，同时保留插件的多斜杠约定（例如 `//set`）。
 2. **可用性检查**：以标准的 `unknown command` 语法错误拒绝通过服务器配置禁用的命令。
@@ -17,7 +17,7 @@ Pumpkin 中执行的每个命令都会经过以下独立阶段：
 
 ## `pumpkin-command` Crate
 
-Pumpkin 将命令解析和命令树表示从主服务器运行时解耦到模块化的 `pumpkin-command` crate（`crates/pumpkin-command`）中。
+Pumpkin 将命令解析和命令树结构放在独立的 `pumpkin-command` crate（`crates/pumpkin-command`）中，使它们可以脱离服务器主程序使用。
 
 `pumpkin-command` 的关键组件包括：
 
@@ -83,7 +83,7 @@ pub fn handle_command<'a>(&'a self, source: &S, mut input: &'a str) {
     // 2. 检查配置中禁用的命令
     if self.is_disabled(Self::command_name(input)) {
         let reader = StringReader::new(input);
-        Self::send_error_to_source(source, DISPATCHER_UNKNOWN_COMMAND.create(&reader), input);
+        Self::send_error_to_source(source, Self::unknown_command_error(&reader), input);
         return;
     }
 
@@ -137,11 +137,10 @@ Pumpkin 命令可由多种发送者执行：
 | 发送者 | 来源表示 | 输出目标 | 默认权限 |
 | :--- | :--- | :--- | :--- |
 | **玩家** | `CommandSender::Player(Arc<Player>)` | 客户端系统聊天数据包 | 从权限等级 / 权限文件加载 |
-| **服务器控制台** | `CommandSender::Console` | 标准输出（`tracing::info!`） | 4 级（完整管理绕过） |
-| **RCON 控制台** | `CommandSender::Rcon(Arc<Mutex<Vec<String>>>)` | 网络响应数据包负载 | 4 级 |
+| **服务器控制台** | `CommandSender::Console` | 标准输出 | 4 级（完整管理绕过） |
 | **命令方块** | `CommandSender::CommandBlock(Arc<CommandBlockEntity>, Arc<World>)` | NBT `LastOutput` 字段 | 2 级 |
 | **数据包函数** | 从调用方继承的 `CommandSender` | 继承 | 继承 |
-| **WASM 插件** | 通过 WIT `execute_command` 宿主调用调用 | 通过 `ResultDeferrer` 捕获 | 可配置 |
+| **Wasm 插件** | WIT `server.execute-command(command, sender)` | 发送到玩家或控制台 | 继承发送者的权限 |
 
 ---
 
@@ -152,4 +151,4 @@ Pumpkin 允许服务器管理员通过 `config/commands.toml`（`CommandsConfig`
 1. 会从 Java 客户端的 `CCommands` 数据包中省略。
 2. 会从基岩客户端的 `CAvailableCommands` 数据包中省略。
 3. Tab 补全会完全忽略该命令。
-4. 任何调用该命令的尝试都会返回 `DISPATCHER_UNKNOWN_COMMAND`。
+4. 任何调用该命令的尝试都会返回 `unknown_command_error`。

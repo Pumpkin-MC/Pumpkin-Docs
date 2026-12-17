@@ -2,20 +2,13 @@
 
 Pumpkin 原生支持 **Minecraft：基岩版** 客户端（iOS、Android、Windows、Xbox、PlayStation、Switch）。
 
-基岩版协议结构和线路编解码器位于 `pumpkin-protocol::bedrock`，而连接管理和游戏处理函数位于 `pumpkin::net::bedrock`。
+`pumpkin_protocol::bedrock` 定义基岩版协议的数据结构和网络编解码器。`pumpkin_core::net::bedrock` 负责管理连接和处理游戏数据包。
 
 ---
 
-## 传输层：RakNet 和 NetherNet
+## 基岩版传输
 
-与仅通过 TCP 流通信的 Java 版不同，基岩版通过 UDP 运行，主要使用两种传输层：
-
-1. **RakNet（端口 19132）**：
-   - 最初由 Jenkins Software 开发的可靠、有序 UDP 网络库。
-   - 提供连接握手、数据包确认（ACK/NACK）、MTU 协商，以及针对大于网络 MTU 的负载的数据包拆分。
-2. **NetherNet**：
-   - 现代基岩版使用的现代点对点和中继传输协议。
-   - 通过 `crates/pumpkin/src/net/bedrock/nethernet.rs` 集成到 Pumpkin 中。
+Pumpkin 0.3 使用 [NetherNet](./nethernet) 接受基岩版连接。`NetherNetListener` 处理信令，`NetherNetSession` 通过 WebRTC 数据通道传输批处理帧。
 
 ---
 
@@ -38,18 +31,19 @@ Pumpkin 原生支持 **Minecraft：基岩版** 客户端（iOS、Android、Windo
 | 步骤 | 交换的数据包 | 用途 |
 | :--- | :--- | :--- |
 | **1. 网络设置** | `SRequestNetworkSettings` -> `CNetworkSettings` | 协商压缩算法（Deflate/Snappy）和负载阈值 |
-| **2. 身份验证** | `SLogin` -> `CPlayStatus` | 传输 JWT 身份链和客户端硬件数据；验证 Xbox Live 令牌 |
+| **2. 身份验证** | `SLogin` -> `CPlayStatus` | 读取 OIDC 令牌和独立的客户端数据 JWT |
 | **3. 资源协商** | `CResourcePacksInfo` -> `SResourcePackClientResponse` | 协商服务器资源包和下载行为 |
 | **4. 世界初始化** | `CStartGame` + `CItemRegistry` + `CCreativeContent` | 传输世界生成位置、维度设置、玩家实体运行时 ID 和物品调色板 |
 | **5. 准备生成** | `SSetLocalPlayerAsInitialized` -> `CPlayStatus` | 表示客户端加载完成，并转换到活跃的游戏内游玩状态 |
 
 ---
 
-## `pumpkin` 中的数据包分发
+## `pumpkin-core` 中的数据包分发
 
-在 `crates/pumpkin/src/net/bedrock/mod.rs` 中，解压后的子数据包会根据其数字数据包 ID 进行分发：
+在 `crates/pumpkin-core/src/net/bedrock/mod.rs` (`BedrockClient::handle_play_packet`) 中，解压后的子数据包会根据其数字数据包 ID 进行分发：
 
 ```rust
+let reader = &mut &packet.payload[..];
 match packet.id {
     SPlayerAuthInput::PACKET_ID => {
         let packet = SPlayerAuthInput::read(reader)?;
@@ -64,7 +58,7 @@ match packet.id {
         self.handle_inventory_action(player, packet);
     }
     _ => {
-        trace!("Unhandled Bedrock packet ID: {}", packet.id);
+        tracing::trace!("Unhandled Bedrock packet ID: {}", packet.id);
     }
 }
 ```
@@ -73,7 +67,7 @@ match packet.id {
 
 ## 身份验证与 NetherNet
 
-- **JWT 身份验证**：基岩版通过由 Microsoft / Xbox Live 根机构签名的证书链来验证玩家身份。
+- **JWT** 携带基岩版身份声明。完整在线验证使用签发者及其签名密钥验证 OIDC 令牌。
 - **NetherNet WebRTC**：使用 WebRTC DataChannels、ICE NAT 穿透和 P-384 ECDSA 密钥的高性能点对点传输。
 
 完整的实现细节请参阅 **[基岩版身份验证与 NetherNet](/zh_cn/developer/networking/bedrock/authentication)**。

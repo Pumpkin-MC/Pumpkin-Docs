@@ -8,7 +8,7 @@ import ZigRuntime from '../../../.vitepress/components/ZigRuntime.vue'
 
 假设你已经用 Zig 写好了从文件读取出生点的代码。用 Zig 0.17.1 编译到 `wasm32-wasi` 时，标准库可能会请求 `wasi_snapshot_preview1` 的 `fd_read`。Pumpkin 通过 WASI Preview 3 为 API v0.2 插件提供文件访问。仅选择编译目标无法解析这个导入。
 
-为了让你能沿用已有代码并且只安装一个 `.wasm` 文件，我们把适配器放进了插件。构建时，`addPlugin` 使用 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) 把 Preview 1 的导入连接到一个小型 WAT 模块。背后的 Zig 代码会找到文件描述符对应的 P3 资源，从它的数据流读取内容。
+为了让你能沿用已有代码并且只安装一个 `.wasm` 文件，我们把适配器放进了插件。构建时，`addPlugin` 使用 [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) 把 Preview 1 的导入连接到一个小型 WAT 模块。背后的 Zig 代码会找到文件描述符对应的 P3 资源，从它的数据流读取内容。服务器只需提供 P3 文件系统接口。
 
 <ZigRuntime diagram="build" standard="Zig 标准库" direct="异步读取" />
 
@@ -20,11 +20,11 @@ import ZigRuntime from '../../../.vitepress/components/ZigRuntime.vue'
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-请检查实际放到服务器上的文件。根据用到的功能，你会看到 `pumpkin:plugin/…@0.2.0` 和 `wasi:…@0.3.0` 等导入。内部模块中出现 `wasi_snapshot_preview1` 很正常。如果工具无法读取组件，请确认复制了 `zig-out/` 中 `addPlugin` 的输出。
+请对实际部署的文件运行这条命令，检查是否能看到 `pumpkin:plugin/…@0.2.0` 和 `wasi:…@0.3.0`。具体的导入取决于你使用的代码。在核心模块中看到 `wasi_snapshot_preview1` 很正常。如果命令无法读取组件，请确认复制的是 `addPlugin` 的输出。单独运行 `zig build-exe` 会跳过打包步骤。
 
 ## 回调何时执行？ {#task}
 
-服务器有多少种附魔？插件加载一个游戏刻后，Pumpkin 会调用定时任务 `inspect`。它请求附魔 ID 列表，并用 `tasks.then` 注册 `report`。`report` 把 Minecraft 版本和 ID 数量写入日志。两个函数都可以在[示例](./async)中找到。
+服务器有多少种附魔？插件加载一个游戏刻后，Pumpkin 会调用定时任务 `inspect`。它请求附魔 ID 列表，并用 `tasks.then` 注册 `report`。后一个函数把 Minecraft 版本和 ID 数量写入日志。两个函数都可以在[示例](./async)中找到。
 
 <ZigRuntime diagram="task" />
 
@@ -36,7 +36,7 @@ wasm-tools component wit zig-out/my-zig-plugin.wasm
 
 ## `onUnload` {#unload}
 
-声明的命令和事件会在 `onLoad` 之前注册。卸载时先执行 `onUnload`，随后 SDK 释放 HTTP 和网络资源，尝试保存数据，再取消任务。安排在下一刻的保存可能永远不会执行。请直接检查 [`save(key)`](./player-data) 的错误。
+声明的命令和事件会在 `onLoad` 之前注册。卸载时先执行你的 `onUnload`，随后 SDK 清理 HTTP 资源、关闭网络连接、将缓存的数据写入磁盘，再取消辅助函数创建的任务。在 `onUnload` 中安排的延迟保存可能永远不会执行。如果需要报告写入失败，请直接在此处调用 [`save(key)`](./player-data) 并处理错误。
 
 可从以下文件查看实现。
 

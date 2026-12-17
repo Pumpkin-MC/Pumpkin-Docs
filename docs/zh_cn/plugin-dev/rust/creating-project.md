@@ -1,12 +1,12 @@
 # 创建新项目
 
-Pumpkin 插件使用 [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) 构建系统。
+用 [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) 构建 Pumpkin 插件。
 
-此插件的完整代码可在 [GitHub 上的模板](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm)中找到。
+本系列示例使用 Pumpkin 0.3 和 WIT 0.2（`pumpkin:plugin@0.2.0`）。请使用 [Pumpkin 0.3.0 发布时的同一份源码](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993)构建服务器和 Rust SDK。
 
 ## 安装工具链
 
-在编译插件之前，我们必须安装 `wasm32-wasip3` 目标。您可以通过运行以下命令来安装该目标：
+编译插件前，先运行以下命令安装 `wasm32-wasip3` 目标：
 
 ```bash
 rustup target add wasm32-wasip3
@@ -14,34 +14,33 @@ rustup target add wasm32-wasip3
 
 ## 初始化新的 crate
 
-首先，我们需要创建一个新的项目文件夹。您可以在已创建的文件夹中运行以下命令：
+创建一个库 crate，然后进入它的目录。
 
 ```bash
-cargo new <project-name> --lib
+cargo new hello-pumpkin-wasm --lib
+cd hello-pumpkin-wasm
 ```
 
-完成后，我们要创建一个名为 `.cargo` 的新目录，并在其中添加一个 `config.toml` 文件，内容如下：
+在 `.cargo/config.toml` 中设置默认构建目标。
 
 ```toml [config.toml]
 [build]
 target = "wasm32-wasip3"
 ```
 
-最终，新文件夹的结构应如下所示：
+项目目录结构如下：
 
 ```bash
 ├── .cargo/
 │   └── config.toml
 ├── src/
 │   └── lib.rs
-├── Cargo.toml
-└── Cargo.lock
+└── Cargo.toml
 ```
 
 ## 配置 crate
 
-由于 Pumpkin 插件在运行时作为动态库加载，我们需要告诉 Cargo 将此 crate 构建为动态库。
-:::code-group
+用 `cdylib` 为上面指定的目标构建 Wasm 组件。将 `pumpkin-plugin-api` 固定到包含对应 WIT 定义的提交。下方的包版本指插件自身的版本。
 
 ```toml [Cargo.toml]
 [package]
@@ -49,45 +48,17 @@ name = "hello-pumpkin-wasm"
 version = "0.1.0"
 edition = "2024"
 
-[lib] // [!code ++:2]
-crate-type = ["cdylib"]
-
-[dependencies]
-```
-
-:::
-
-接下来，我们需要从 [crates.io](https://crates.io) 添加一些基本依赖项：
-:::code-group
-
-```toml [Cargo.toml]
-[package]
-name = "hello-pumpkin"
-version = "0.1.0"
-edition = "2024"
-
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:5]
-# 这是让插件创建更简单的 API crate，其中包含 WIT 定义
-pumpkin-plugin-api = "0.2.1+26.3-26.51"
-# 可选：用于市场许可和更新检查的实用工具
-pumpkin-plugin-utils = "0.1.0-dev+26.2-26.45"
+pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = "6f6321a824462476d958f854b29c11bf005e6993" }
 tracing = "0.1"
 ```
 
-:::
-
-为了提高性能并减小文件体积，我们建议启用链接时优化（Link-Time Optimization，LTO）。
-请注意，这会增加编译时间。
-:::code-group
+如果想减小发布文件的体积，可以启用链接时优化，但编译时间会更长。
 
 ```toml [Cargo.toml]
-[profile.release] // [!code ++:2]
+[profile.release]
 lto = true
 ```
-
-:::
-<small>仅为 release 构建启用 LTO。</small>

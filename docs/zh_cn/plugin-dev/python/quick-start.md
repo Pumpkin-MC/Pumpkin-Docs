@@ -1,53 +1,58 @@
 # 快速入门
 
-本指南将帮助您开始使用 Python 编写 Pumpkin 服务器插件。
+下面用 Python 编写并构建你的第一个 Pumpkin 插件。
 
 ## 安装
 
-首先，您需要安装 `pumpkin-api-py` 库：
+请使用 Git 和 Python 3.13 或 3.14 虚拟环境。[pumpkin-api-py v0.2.0](https://github.com/Pumpkin-MC/pumpkin-api-py/tree/9ac8d863cb6d0a58518764f95645757f732b1cfe) 包含 `pumpkin:plugin@0.2.0` 绑定，请使用支持该 WIT 版本的 Pumpkin 0.3 服务器。
 
 ```bash
-pip install pumpkin-api-py
+python -m pip install "git+https://github.com/Pumpkin-MC/pumpkin-api-py.git@9ac8d863cb6d0a58518764f95645757f732b1cfe"
 ```
 
-## 创建您的第一个插件
+## 创建你的第一个插件
 
-创建一个名为 `main.py` 的文件，并添加以下内容：
+创建 `main.py`，写入以下内容：
 
 ```python
 from pumpkin_api import (
-    Plugin, PluginMetadata, register_plugin, 
-    server, event, command, text, context
+    Plugin, context, event, logging, metadata, register_plugin, server,
 )
+
+PluginMetadata = metadata.PluginMetadata
+
 
 class MyPlugin(Plugin):
     def metadata(self) -> PluginMetadata:
         return PluginMetadata(
             name="my-plugin",
             version="0.1.0",
-            authors=["you"],
-            description="An example plugin."
+            authors=["You"],
+            description="An example plugin.",
+            dependencies=[],
+            permissions=[],
         )
 
     def on_load(self, ctx: context.Context) -> None:
-        print("Python plugin loaded!")
-        
-        # 注册事件处理器
-        self.register_event(ctx, event.EventType.PLAYER_JOIN_EVENT, self.on_player_join)
+        logging.log(logging.Level.INFO, "Python plugin loaded!")
+        self.register_event(
+            ctx, event.EventType.PLAYER_JOIN, self.on_player_join, blocking=False
+        )
 
-    def on_player_join(self, srv: server.Server, evt: event.PlayerJoinEventData) -> event.PlayerJoinEventData:
-        print(f"Player {evt.player.get_name()} joined!")
-        return evt
+    def on_player_join(self, srv: server.Server, evt: event.Event) -> None:
+        data = evt.get_player_join()
+        logging.log(logging.Level.INFO, f"Player {data.player.get_name()} joined!")
+
 
 register_plugin(MyPlugin)
 ```
 
 ## 构建插件
 
-使用提供的构建工具将插件构建为 WebAssembly 组件：
+用 SDK 提供的工具将插件编译为 WebAssembly 组件：
 
 ```bash
 pumpkin-plugin-build main -o my_plugin.wasm
 ```
 
-这将生成一个 `my_plugin.wasm` 文件，您可以将其放入 Pumpkin 服务器的 `plugins` 文件夹中。
+将產生的 `my_plugin.wasm` 文件放入 Pumpkin 服务器的 `plugins` 目录。
