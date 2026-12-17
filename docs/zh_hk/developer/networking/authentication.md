@@ -1,12 +1,12 @@
 # 身份驗證
 
-## 為什麼需要身份驗證
+## 為什麼需要身份驗證？
 
-離線帳號是指不聯絡授權或身份驗證伺服器、直接根據玩家用戶名稱生成的帳號，其暱稱可以任意選擇。在沒有額外插件的情況下，這意味著玩家可以冒充其他玩家，包括擁有管理員權限的玩家。
+使用離線帳戶時，伺服器直接根據玩家提供的用戶名稱生成帳戶，無需聯絡授權或身份驗證伺服器。玩家可以任意填寫用戶名稱。如果沒有額外的插件提供保護，任何人都能冒充其他玩家，甚至冒充管理員。
 
 ## 離線伺服器
 
-預設情況下，設定中會啟用 `online_mode`（`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`）。這會啟用身份驗證並停用離線帳號。如果希望允許離線帳號，可以在 `pumpkin.toml` 中停用 `online_mode`。
+預設情況下，設定中會啟用 `online_mode`（`[networking.java]` / `[networking.bedrock]`）。這會啟用身份驗證並停用離線帳號。如果希望允許離線帳號，可以在 `pumpkin.toml` 中停用 `online_mode`。
 
 ## Yggdrasil 身份驗證的工作原理
 
@@ -22,36 +22,44 @@ Pumpkin 支援自訂身份驗證伺服器和回退伺服器，可在 `pumpkin.to
 
 ### Pumpkin 身份驗證的工作原理
 
-1. **GET 請求：** Pumpkin 向指定的身份驗證 URL 傳送 GET 請求。
-2. **狀態碼 200：** 如果身份驗證成功，伺服器會返回狀態碼 200。
-3. **解析 JSON 遊戲檔案：** Pumpkin 解析回應中返回的 JSON 遊戲檔案。
+1. **GET 請求**：Pumpkin 向指定的身份驗證 URL 傳送 GET 請求。
+2. **狀態碼 200**：如果身份驗證成功，伺服器會返回狀態碼 200。
+3. **解析 JSON 玩家個人資料**：Pumpkin 解析回應中返回的 JSON 玩家個人資料。
 
-### 遊戲檔案
+### 玩家個人資料
+
+以下類型分別定義在 `pumpkin_core::net`、`pumpkin_protocol` 和 `pumpkin_util` 中。反序列化函數 `from_vec` 將屬性列表包裝為 `ArcSwap`。使用 `profile.properties.load()` 讀取當前快照。
 
 ```rust
-struct GameProfile {
-    id: UUID,
-    name: String,
-    properties: Vec<Property>,
-    profile_actions: Option<Vec<ProfileAction>>, // 可選，僅在應用了操作時存在
+#[derive(Deserialize, Debug)]
+pub struct GameProfile {
+    pub id: Uuid,
+    pub name: String,
+    #[serde(deserialize_with = "from_vec")]
+    pub properties: ArcSwap<Vec<Property>>,
+    #[serde(rename = "profileActions")]
+    pub profile_actions: Option<Vec<ProfileAction>>,
 }
 ```
 
 #### 屬性
 
 ```rust
-struct Property {
-    name: String,
-    value: String, // Base64 編碼
-    signature: Option<String>, // 可選，Base64 編碼
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Property {
+    pub name: Box<str>,
+    pub value: Box<str>,
+    pub signature: Option<Box<str>>,
 }
 ```
 
-#### 檔案操作
+#### 個人資料操作
 
 ```rust
-enum ProfileAction {
-    FORCED_NAME_CHANGE,
-    USING_BANNED_SKIN,
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProfileAction {
+    ForcedNameChange,
+    UsingBannedSkin,
 }
 ```

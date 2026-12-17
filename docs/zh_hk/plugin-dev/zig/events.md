@@ -6,6 +6,7 @@
 
 事件列在 `pub const events` 中，左側是事件名稱，右側是處理函數：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -39,12 +40,13 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 每個處理函數都會接收伺服器和指向事件的指標。`pumpkin.EventData(.player_chat)` 是該事件資料的類型，因此編譯器知道它包含哪些欄位，事件名稱拼寫錯誤時將無法編譯。事件及其欄位會生成到 `pumpkin.event` 中，在 `pumpkin.EventData(.` 上使用程式碼自動完成是快速瀏覽它們的好方法。
 
 ## 修改和取消事件
 
-預設情況下，SDK 會在處理函數返回時寫回整筆事件資料。[非阻塞處理函數](./runtime#events)會略過此步驟。大多數事件都有 `cancelled` 欄位。設定該欄位會阻止事件發生：上面的聊天訊息將永遠不會發送，被取消的方塊破壞會保留原方塊。其他欄位的工作方式相同。上面的 `onBreak` 處理函數允許方塊被破壞，但阻止其掉落任何物品；`player_join` 還有一個可以替換的 `join_message`。
+預設情況下，SDK 會先讀取一份本地事件記錄，等處理函數返回時再寫回整筆記錄。[非阻塞處理函數](./runtime#events)會略過此步驟。大多數事件都有 `cancelled` 欄位。設定該欄位會阻止事件發生：上面的聊天訊息將永遠不會發送，被取消的方塊破壞會保留原方塊。其他欄位的工作方式相同。上面的 `onBreak` 處理函數允許方塊被破壞，但阻止其掉落任何物品；`player_join` 還有一個可以替換的 `join_message`。
 
 ## 優先順序和阻塞
 
@@ -77,7 +79,7 @@ fn onDeath(_: pumpkin.Server, ev: *pumpkin.EventData(.player_death)) void {
 
 最後一個參數接受相同的 `EventOptions`。
 
-`examples/hello.zig`會監聽事件並修改加入訊息。
+`examples/hello.zig` 會監聽事件並修改加入訊息。
 
 ## 輔助函數使用的事件
 
@@ -93,3 +95,9 @@ pub fn onLoad(ctx: pumpkin.Context) !void {
 `menu.listen` 處理物品欄點選、選單關閉和玩家離開。`prompt.listen` 處理聊天和離開，並註冊可點選選項背後的指令。它們不會取代 `pub const events` 中的處理函數。請讓提示的聊天處理函數保持阻塞，以便捕獲的答案在廣播前被取消；非阻塞處理函數無法將答案設為私密。
 
 事件值仍受[回調生命週期](./memory)限制。請複製需要保留的文字，並將玩家的 UUID 傳給[任務](./scheduling)，而不是儲存事件指標或其 `Player` 句柄。
+
+## WIT 0.2 的事件資源
+
+`events` 和 `pumpkin.on` 都會借用事件資源。SDK 讀取對應類型的事件記錄，再調用處理函數。只有註冊為阻塞模式時，SDK 才會寫回記錄。如果用 `ev.player.keep()` 保留原來的玩家句柄 `ev.player`，SDK 會用新句柄寫回事件。保留的句柄用完後請調用 `deinit()`。事件中其他句柄的所有權仍會移交給 Pumpkin。
+
+如果要延遲傳送通知，請複製玩家的 UUID，並在新任務中用 `server.getPlayerByUuid` 重新尋找玩家。[遷移指南](./migration#saved-handles)示範了這兩個回調。請先完成對事件的修改，再排程依賴這些修改的任務。

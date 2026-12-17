@@ -1,10 +1,10 @@
 # 指令架構與分派器
 
-Pumpkin 透過專用的 `pumpkin-command` crate，提供了高效能、純 Rust 實現的 **Brigadier** 指令樹規範。它協調指令解析、需求解析、類型安全的參數反序列化、執行分支，以及面向 **Minecraft: Java Edition** 和 **Minecraft: Bedrock Edition** 的雙版本客戶端指令樹同步。
+`pumpkin-command` 是一個用純 Rust 實現 **Brigadier** 指令樹規範的高效能 crate。它負責解析指令、檢查執行條件、將參數轉換為對應的 Rust 型別、處理執行分支，並將指令樹同步給 **Minecraft Java 版**和 **Minecraft 基岩版**客戶端。
 
 ### 指令處理流程
 
-Pumpkin 中執行的每個指令都會經過以下獨立階段：
+每條指令都依次經過以下階段：
 
 1. **輸入規範化**：移除單個前導斜槓，同時保留插件的多斜槓約定（例如 `//set`）。
 2. **可用性檢查**：以標準的 `unknown command` 語法錯誤拒絕透過伺服器設定停用的指令。
@@ -17,7 +17,7 @@ Pumpkin 中執行的每個指令都會經過以下獨立階段：
 
 ## `pumpkin-command` Crate
 
-Pumpkin 將指令解析和指令樹表示從主伺服器執行環境解耦到模組化的 `pumpkin-command` crate（`crates/pumpkin-command`）中。
+Pumpkin 將指令解析和指令樹結構放在獨立的 `pumpkin-command` crate（`crates/pumpkin-command`）中，使它們可以脫離伺服器主程式使用。
 
 `pumpkin-command` 的關鍵元件包括：
 
@@ -83,7 +83,7 @@ pub fn handle_command<'a>(&'a self, source: &S, mut input: &'a str) {
     // 2. 檢查設定中停用的指令
     if self.is_disabled(Self::command_name(input)) {
         let reader = StringReader::new(input);
-        Self::send_error_to_source(source, DISPATCHER_UNKNOWN_COMMAND.create(&reader), input);
+        Self::send_error_to_source(source, Self::unknown_command_error(&reader), input);
         return;
     }
 
@@ -137,11 +137,10 @@ Pumpkin 指令可由多種傳送者執行：
 | 傳送者 | 來源表示 | 輸出目標 | 預設權限 |
 | :--- | :--- | :--- | :--- |
 | **玩家** | `CommandSender::Player(Arc<Player>)` | 客戶端系統聊天封包 | 從權限等級 / 權限檔案載入 |
-| **伺服器控制台** | `CommandSender::Console` | 標準輸出（`tracing::info!`） | 4 級（完整管理繞過） |
-| **RCON 控制台** | `CommandSender::Rcon(Arc<Mutex<Vec<String>>>)` | 網絡回應封包負載 | 4 級 |
+| **伺服器控制台** | `CommandSender::Console` | 標準輸出 | 4 級（完整管理繞過） |
 | **指令方塊** | `CommandSender::CommandBlock(Arc<CommandBlockEntity>, Arc<World>)` | NBT `LastOutput` 欄位 | 2 級 |
 | **封包函數** | 從調用方繼承的 `CommandSender` | 繼承 | 繼承 |
-| **WASM 插件** | 透過 WIT `execute_command` 主機調用調用 | 透過 `ResultDeferrer` 捕獲 | 可設定 |
+| **Wasm 插件** | WIT `server.execute-command(command, sender)` | 發送到玩家或控制台 | 繼承發送者的權限 |
 
 ---
 
@@ -152,4 +151,4 @@ Pumpkin 允許伺服器管理員透過 `config/commands.toml`（`CommandsConfig`
 1. 會從 Java 客戶端的 `CCommands` 封包中省略。
 2. 會從基岩客戶端的 `CAvailableCommands` 封包中省略。
 3. Tab 自動完成會完全忽略該指令。
-4. 任何調用該指令的嘗試都會返回 `DISPATCHER_UNKNOWN_COMMAND`。
+4. 任何調用該指令的嘗試都會返回 `unknown_command_error`。

@@ -4,6 +4,7 @@
 
 ## 延遲任務和重複任務
 
+<!-- #region example -->
 ```zig
 const tasks = pumpkin.tasks;
 
@@ -20,6 +21,7 @@ fn autosave(_: pumpkin.Server) void {
     std.log.info("saving", .{});
 }
 ```
+<!-- #endregion example -->
 
 `tasks.after(delay, handler, data)` 會在距目前 `delay` 後執行一次處理函數。`tasks.every(period, handler, data)` 每隔 `period` 執行一次，首次執行從一個週期後開始。`tasks.repeat(delay, period, handler, data)` 的作用相同，但首次在 `delay` 後執行，因此 `.fromTicks(0)` 會讓它在下一個 tick 開始執行。
 
@@ -27,7 +29,7 @@ fn autosave(_: pumpkin.Server) void {
 
 插件卸載時仍在排程中的任務會被取消，因此插件不必自行清理它們。
 
-`.milliseconds(51)` 無條件進位為兩刻，在 20 TPS 下約為 100 毫秒。重複任務會略過等待期間錯過的執行機會。計算時間請使用經過的遊戲刻數。
+`.milliseconds(51)` 無條件進位為兩個遊戲刻。在 20 TPS 下約為 100 毫秒，伺服器執行緩慢時會更久。如果重複任務等待了三個週期，就會略過這段時間內錯過的執行機會。按時間計費時，請統計經過的遊戲刻數，不要用回調次數計算。
 
 ## 向任務傳遞值
 
@@ -98,10 +100,10 @@ fn abortRestart() void {
 
 `pumpkin.runLater(handler, delay_ticks)` 和 `pumpkin.runEvery(handler, delay_ticks, period_ticks)` 會直接在伺服器的排程器上排程 `fn (pumpkin.Server) void`。它們接受 tick 數，並返回伺服器原始任務 ID，供 `pumpkin.scheduler.cancelTask` 使用，而不是返回擁有複製值的 `tasks.Task`。如果需要攜帶值、跟蹤取消狀態或由輔助函數自動清理，請優先使用 `pumpkin.tasks`。
 
-`examples/tasks.zig`包含本頁的倒計時和一個只執行一次的提醒。
+`examples/tasks.zig` 包含本頁的倒計時和一個只執行一次的提醒。
 
 ## 其他輔助函數使用的超時
 
 提示接受相同的 `tasks.Duration`，例如 `.timeout = .seconds(30)`。儲存將其用於 `.autosave = .minutes(1)`。使用 `timeout = null` 可讓提示無限期保持開啟，使用 `idle = null` 可讓儲存條目一直保留在快取中；這兩個選項屬於不同的生命週期。
 
-計時器只改變開始時間。在任務中用 `tasks.then` 等待結果時，伺服器可處理其他回呼。重複任務會略過尚未完成的執行週期。參閱[非同步呼叫](./async)。
+計時器只改變開始時間。在任務中用 `tasks.then` 等待結果時，伺服器可處理其他回調。重複任務會略過尚未完成的執行週期。參閱[非同步調用](./async)。

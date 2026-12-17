@@ -1,9 +1,9 @@
 # 物品架構與資料元件
 
-物品是玩家物品欄、快捷欄、盔甲槽和世界容器中存放的行動式遊戲物件。在 Pumpkin 中，物品處理分為兩個主要子系統：
+玩家可以把物品放在物品欄、快捷欄、盔甲槽或世界中的容器裡。Pumpkin 透過兩個子系統管理物品：
 
-1. **靜態資料層（[`pumpkin-data`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data)）**：編譯階段生成的元資料，包括物品 ID、最大堆棧數量、最大耐久度、工具等級屬性、食物營養值，以及由 [`pumpkin-codegen`](/zh_hk/developer/codegen) 生成的資料元件。
-2. **動態行為層（[`pumpkin::item`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/item)）**：透過 `ItemBehaviour` trait 處理的互動式右鍵動作、彈射物發射、進食時長、弓蓄力和方塊互動。
+1. **靜態資料層（[`pumpkin-data`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-data)）**：編譯階段生成的元資料，包括物品 ID、最大堆棧數量、最大耐久度、工具等級屬性、食物營養值，以及由 [`pumpkin-codegen`](/zh_hk/developer/codegen) 生成的資料元件。
+2. **動態行為層（[`pumpkin_core::item`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/item)）**：透過 `ItemBehaviour` trait 處理的互動式右鍵動作、彈射物發射、進食時長、弓蓄力和方塊互動。
 
 ---
 
@@ -21,9 +21,9 @@
 
 ## `ItemStack` 結構
 
-`ItemStack` 表示物品欄容器中的一個物品實例。它封裝：
+`ItemStack` 表示物品欄或容器中的一組物品，包含以下資訊：
 
-- **`item`**：對靜態 [`Item`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-data/src/item.rs) 定義的引用。
+- **`item`**：對靜態 [`Item`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-data/src/generated/item.rs) 定義的引用。
 - **`item_count`**：目前堆棧數量（$1 \le \text{count} \le \text{max\_stack\_size}$）。
 - **資料元件**：附加到物品堆棧上的動態屬性（自訂名稱、描述、傷害值、附魔、藥水效果）。
 
@@ -32,7 +32,7 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 
 // 建立新的物品堆疊
-let mut stack = ItemStack::new(1, Item::DIAMOND_SWORD);
+let mut stack = ItemStack::new(1, &Item::DIAMOND_SWORD);
 
 // 在尊重創造模式的情況下安全減少堆疊數量
 stack.decrement_unless_creative(player.gamemode.load(), 1);
@@ -56,10 +56,10 @@ stack.decrement_unless_creative(player.gamemode.load(), 1);
 
 ## 物品註冊表與分派架構
 
-物品互動由 [`crates/pumpkin/src/item/registry.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/item/registry.rs) 中的 `ItemRegistry` 管理：
+物品互動由 [`crates/pumpkin-core/src/item/registry.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/item/registry.rs) 中的 `ItemRegistry` 管理：
 
 1. **註冊**：伺服器啟動時，所有 `ItemBehaviour` 實現都會與目標數字物品 ID 一起註冊。
-2. **互動路由**：客戶端傳送使用封包（`CUseItem`、`CUseItemOn`）時，Pumpkin 會評估冷卻時間，並將執行路由到已註冊的 `ItemBehaviour`。
+2. **互動路由**：客戶端傳送使用封包（`SUseItem`、`SUseItemOn`）時，Pumpkin 會評估冷卻時間，並將執行路由到已註冊的 `ItemBehaviour`。
 3. **冷卻系統**：玩家會跟蹤按冷卻組字符串鍵控的啟用冷卻。如果物品處於冷卻中，互動會在調用行為前取消。
 
 ---

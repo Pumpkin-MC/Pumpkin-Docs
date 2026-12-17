@@ -1,16 +1,16 @@
 # 貢獻者文件
 
-歡迎查閱 Pumpkin 的內部貢獻者與開發者文件！
+這份文件面向參與 Pumpkin 開發的貢獻者。
 
-Pumpkin 是一款完全使用現代 **Rust** 編寫的超高效能、可擴充 Minecraft 伺服器軟件。Pumpkin 從設計之初就注重並發、記憶體安全和原版保真度，同時支援 **Minecraft: Java Edition** 和 **Minecraft: Bedrock Edition**。
+Pumpkin 是完全用 **Rust** 編寫的高效能、可擴充套件 Minecraft 伺服器，同時支持 **Minecraft Java 版**和 **Minecraft 基岩版**。它利用併發處理提高效能，注重記憶體安全，併力求與原版行為一致。
 
-本節為參與 Pumpkin 伺服器核心、內部 crate 及配套工具開發的貢獻者提供全面的文件。
+這裡介紹伺服器核心、內部 crate 和配套工具的工作原理，以及參與開發的方法。
 
 ---
 
 ## 核心理念與設計原則
 
-Pumpkin 建立在以下幾項基礎工程原則之上：
+Pumpkin 的設計遵循以下原則：
 
 - **零成本抽象與極致效能**：我們利用 Rust 的零成本抽象、高效記憶體佈局和快取友好的資料結構，盡可能降低 CPU 和記憶體開銷。
 - **嚴格的並發模型**：
@@ -41,7 +41,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 | **[物品](/zh_hk/developer/items/)** | 物品架構、資料元件、食物、冷卻時間以及[新增物品行為](/zh_hk/developer/items/adding-items)。 |
 | **[實體與生物](/zh_hk/developer/entities/)** | 實體 trait 層次結構、[生成與追蹤](/zh_hk/developer/entities/spawning-and-tracking)，以及[生物 AI 與路徑尋找](/zh_hk/developer/entities/ai-and-mobs)。 |
 | **[指令](/zh_hk/developer/commands/)** | 純 Rust 的 Brigadier 指令樹、[新增指令](/zh_hk/developer/commands/adding-commands)、[參數與建議](/zh_hk/developer/commands/arguments-and-suggestions)，以及[執行上下文](/zh_hk/developer/commands/execution-and-context)。 |
-| **[插件引擎](/zh_hk/developer/plugins/)** | 內部插件引擎架構、[新增插件載入器](/zh_hk/developer/plugins/loaders)，以及 [WASM 簽名與許可](/zh_hk/developer/plugins/wasm-signing)。 |
+| **[插件引擎](/zh_hk/developer/plugins/)** | 內部插件引擎架構、[新增插件載入器](/zh_hk/developer/plugins/loaders)，以及 [Wasm 簽名與許可](/zh_hk/developer/plugins/wasm-signing)。 |
 | **[世界引擎與格式](/zh_hk/developer/world)** | 區塊載入、儲存、Anvil/Linear/Slime/Pump 格式、地形生成和光照。 |
 | **[程式碼生成](/zh_hk/developer/codegen)** | `tools/pumpkin-codegen` 如何處理原版 Minecraft 資料並生成 `pumpkin-data`。 |
 | **[移植 Minecraft 版本](/zh_hk/developer/porting-versions)** | 升級 Pumpkin 的端到端指南：資料提取、資源與資料包、程式碼生成、編譯器修復、新的方塊/物品/實體邏輯，以及 ViaVersion 重對映。 |
@@ -51,7 +51,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 
 ## 插件開發與核心開發
 
-> [!NOTE]
+> [!NOTE] 說明
 > 如果你希望開發用於擴充 Pumpkin 的第三方插件，而不是為伺服器本身做貢獻，請查閱專門的 **[插件開發](/zh_hk/plugin-dev/introduction)** 章節。
 >
 > 依託我們的 WebAssembly（Wasmtime）執行階段和 WIT 界面，Pumpkin 支援使用 **Rust**、**Python**、**C#**、**C**、**Go** 和 **Kotlin** 編寫插件。

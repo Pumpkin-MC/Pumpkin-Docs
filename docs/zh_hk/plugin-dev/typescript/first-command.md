@@ -1,20 +1,20 @@
 # 建立你的第一個指令
 
-使用 TypeScript 在 Pumpkin 中註冊和處理自訂指令，可以獲得強類型且清晰的程式碼結構。
+本節介紹如何用 TypeScript 註冊和處理自訂指令，並利用類型檢查減少錯誤。
 
 ---
 
 ## 1. 快速範例
 
-下面是一個完整的 TypeScript 插件檔案（`src/index.ts`），它會註冊一個帶權限檢查的 `/hello` 指令，並向玩家傳送回應。
+下面是一個完整的 TypeScript 插件（`src/index.ts`）。它註冊 `/hello` 指令，檢查權限後向玩家傳送回覆。
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import { Command } from "pumpkin:plugin/command@0.1.0";
-import { Permission } from "pumpkin:plugin/permission@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
+import type { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import type { Context } from "pumpkin:plugin/context@0.2.0";
+import { Command } from "pumpkin:plugin/command@0.2.0";
+import type { Permission } from "pumpkin:plugin/permission@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
 class HelloPlugin extends Plugin {
   metadata(): PluginMetadata {
@@ -28,8 +28,8 @@ class HelloPlugin extends Plugin {
     };
   }
 
-  onLoad(ctx: Context): void {
-    super.onLoad(ctx);
+  async onLoad(ctx: Context): Promise<void> {
+    await super.onLoad(ctx);
 
     // 1. 註冊權限節點
     const permission: Permission = {
@@ -44,7 +44,7 @@ class HelloPlugin extends Plugin {
     const cmd = new Command(["hello", "hi"], "Greets the player");
 
     // 3. 註冊指令及其處理器和權限
-    this.registerCommand(
+    await this.registerCommand(
       ctx,
       cmd,
       (sender, _server, _args) => {
@@ -65,9 +65,9 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## 2. 遊戲內預覽
 
-指令註冊後，Minecraft 客戶端會自動為其提供自動自動完成、語法驗證和顏色高亮：
+指令註冊後，Minecraft 客戶端會自動提供指令補全、語法檢查和顏色標示：
 
-<img src="/assets/first_command_preview.png" alt="遊戲內指令自動自動完成預覽" width="500"/>
+<img src="/assets/first_command_preview.png" alt="遊戲內指令自動完成預覽" width="500"/>
 
 ---
 
@@ -88,15 +88,15 @@ ctx.registerPermission(permission);
 ```
 
 ### 步驟 2：構建指令樹
-使用主名稱、別名和描述實例化一個 `Command`：
+用主指令名、別名和描述建立一個 `Command` 實例：
 ```typescript
 const cmd = new Command(["hello", "hi"], "Greets the player");
 ```
 
 ### 步驟 3：註冊指令並處理執行
-將指令樹和權限節點傳給 `this.registerCommand(...)`，成功執行時返回 `1`：
+在 `async onLoad` 中將指令、處理器和權限節點傳給 `this.registerCommand(...)`，並等待註冊完成。處理器執行成功後返回 `1`。
 ```typescript
-this.registerCommand(
+await this.registerCommand(
   ctx,
   cmd,
   (sender, server, args) => {
