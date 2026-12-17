@@ -1,8 +1,8 @@
 # Pumpkin 架構與 Crate
 
-Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。每個 crate 都有明確的職責、嚴格定義的邊界和盡可能少的交叉依賴。
+Pumpkin 的 Cargo 工作區由多個 crate 組成。每個 crate 都有明確的職責和邊界，各模組之間儘量減少相互依賴。
 
-這種架構能夠實現高速並行編譯、隔離測試和零成本資料共享，並使網路協定、遊戲邏輯與世界管理之間保持清晰的分離。
+這樣既能加快並行編譯、單獨測試各個模組，又能以零額外開銷共享資料。網路協定、遊戲邏輯和世界管理也各自獨立。
 
 ---
 
@@ -12,24 +12,24 @@ Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。�
 
 | 層級 | Crate | 職責 |
 | :--- | :--- | :--- |
-| **核心執行階段** | `pumpkin` | 遊戲迴圈、world tick 更新、玩家會話、實體管理和事件迴圈 |
+| **核心執行階段** | `pumpkin`, `pumpkin-core` | 遊戲迴圈、世界更新、玩家會話、實體管理和事件迴圈 |
 | **網路與協定** | `pumpkin-protocol`、`pumpkin-auth`、`pumpkin-nbt` | Java 版/基岩版封包序列化、Yggdrasil 與 Xbox Live 身分驗證、SNBT |
-| **世界與遊戲玩法** | `pumpkin-world`、`pumpkin-inventory`、`pumpkin-command` | 區域 I/O（Anvil/Linear）、地形生成、方塊 tick 更新、容器、Brigadier 指令樹 |
-| **可擴充性** | `pumpkin-plugin-runtime`、`pumpkin-host-bindings`、`pumpkin-plugin-api`、`pumpkin-plugin-wit` | 透過 Wasmtime 執行 WebAssembly 插件、WIT 主機 API、原生與 WASM 載入器 |
+| **世界與遊戲玩法** | `pumpkin-world`、`pumpkin-inventory`、`pumpkin-command` | 區域 I/O（Anvil/Linear）、地形生成、方塊更新、容器、Brigadier 指令樹 |
+| **可擴充性** | `pumpkin-plugin-runtime`、`pumpkin-wasm-host`、`pumpkin-plugin-api`、`pumpkin-plugin-wit` | 透過 Wasmtime 執行 WebAssembly 插件、WIT 主機 API、原生與 Wasm 載入器 |
 | **基礎設施** | `pumpkin-data`、`pumpkin-config`、`pumpkin-util` | 程式碼生成的註冊表、型別化設定檔案、數學向量、權限 |
 
 ---
 
 ## 各 Crate 詳細說明
 
-### 1. `pumpkin`（核心伺服器）
-- **路徑**：`crates/pumpkin`
+### 1. `pumpkin` / `pumpkin-core`（核心伺服器）
+- **路徑**：`crates/pumpkin`, `crates/pumpkin-core`
 - **用途**：主伺服器二進位程式和集中式編排引擎。
 - **職責**：
   - 初始化設定、日誌記錄（`tracing`）和遙測。
   - 為 Minecraft: Java Edition、Minecraft: Bedrock Edition、RCON、Query 和 LAN 廣播啟動 Tokio 網路監聽器。
-  - 管理server tick 迴圈（`Server::tick`），協調世界更新、玩家操作、實體移動和區塊廣播。
-  - 透過 `crates/pumpkin/src/net/java/` 和 `net/bedrock/` 分派傳入的用戶端封包。
+  - 管理伺服器的遊戲刻迴圈（`Server::tick`），協調世界更新、玩家操作、實體移動和區塊廣播。
+  - 透過 `crates/pumpkin-core/src/net/java/` 和 `net/bedrock/` 分派傳入的用戶端封包。
   - 整合插件管理器，在封包處理前後觸發事件處理器。
 
 ### 2. `pumpkin-protocol`（網路協定）
@@ -105,11 +105,10 @@ Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。�
 
 ### 10. `pumpkin-plugin-*`（可擴充性基礎設施）
 - **路徑**：
-  - `crates/pumpkin-plugin-api`：用於編譯原生插件的 Rust 開發者 SDK。
-  - `crates/pumpkin-plugin-runtime`：由 Wasmtime 驅動的 WebAssembly 執行主機。
-  - `crates/pumpkin-plugin-wit`：WebAssembly 介面型別（WIT）規範。
-  - `crates/pumpkin-host-bindings`：連線 Wasmtime 與伺服器核心的自動生成主機綁定。
-- **用途**：透過沙箱記憶體和接近原生的效能，實現安全的多語言插件執行（Rust、Python、C#、C、Go、Kotlin）。
+  - `crates/pumpkin-plugin-api` 提供 Wasm 和原生 WIT 插件的 Rust SDK。
+  - `crates/pumpkin-plugin-runtime` 管理執行流程、生命週期和重入。
+  - `crates/pumpkin-plugin-wit/v0.2` 包含 [`pumpkin:plugin@0.2.0` 介面](./plugins/)。
+  - `crates/pumpkin-wasm-host` 實現 WIT 宿主函式以及 Wasm 和原生 WIT 載入器。
 
 ### 11. `pumpkin-util` 與 `pumpkin-macros`（基礎設施）
 - **路徑**：`crates/pumpkin-util`、`crates/pumpkin-macros`、`crates/pumpkin-api-macros`
@@ -133,7 +132,7 @@ Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。�
 | **繁重計算** | Rayon 執行緒池 | 地形生成、噪聲路由器、光照傳播、區塊壓縮 | 透過 crossbeam/Rayon 迭代器執行的工作執行緒 |
 | **執行緒間橋梁** | Tokio 通道 | 將已完成的區塊和已編碼的封包分派回網路任務 | 非阻塞 `tokio::sync::mpsc` 通道 |
 
-Pumpkin 嚴格遵循以下職責分離原則：
+各模組按以下原則分工：
 - **I/O 密集型**：由 Tokio 非同步任務管理。
 - **CPU 密集型**：由 Rayon 執行緒池管理。
 - **通訊**：透過跨執行緒通道（`tokio::sync::mpsc`）協調，絕不阻塞 Tokio 反應器迴圈。

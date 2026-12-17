@@ -6,57 +6,32 @@
 
 ## 何時需要行為？
 
-- **非互動方塊**（例如石頭、泥土、陶瓦）：**不需要**任何自訂 Rust 程式碼。它們的破壞速度、硬度和放置屬性會自動從 `pumpkin-data` 派生。
+- **非互動方塊**（例如石頭、泥土、陶瓦）**：不需要**任何自訂 Rust 程式碼。它們的破壞速度、硬度和放置屬性會自動從 `pumpkin-data` 派生。
 - **互動或功能方塊**（例如門、箱子、拉桿、作物、營火、TNT）：需要實現 `BlockBehaviour` trait，以回應玩家點選、紅石訊號、物理步進或計時器 tick 更新。
 
 ---
 
 ## 第 1 步：建立行為結構
 
-在 `crates/pumpkin/src/block/blocks/<category>/<block_name>.rs` 下建立新檔案（也可直接放在 `crates/pumpkin/src/block/blocks/` 中）。
+在 `crates/pumpkin-core/src/block/blocks/<category>/<block_name>.rs` 建立檔案，也可以將檔案直接放在 `crates/pumpkin-core/src/block/blocks/` 中。
 
-使用 `#[pumpkin_block(...)]` 巨集將行為結構與一個或多個原版方塊識別符號關聯：
+`doors.rs` 中的標籤涵蓋所有型別的門。呼叫已有的 `toggle_door` 函式即可同時更新門的上下兩半，並播放相應音效。
 
 ```rust
-use std::sync::Arc;
+use crate::block::{BlockBehaviour, NormalUseArgs, registry::BlockActionResult};
 use pumpkin_data::Block;
-use pumpkin_data::block_properties::{DoorLikeProperties, Facing};
-use pumpkin_macros::pumpkin_block;
-use pumpkin_util::math::position::BlockPos;
-use crate::block::registry::BlockActionResult;
-use crate::block::{
-    BlockBehaviour, NormalUseArgs, OnNeighborUpdateArgs, PlacedArgs, UseWithItemArgs,
-};
-use crate::world::World;
+use pumpkin_macros::pumpkin_block_from_tag;
 
-/// 將此行為結構與一個或多個方塊 ID 關聯。
-#[pumpkin_block([
-    "minecraft:oak_door",
-    "minecraft:iron_door",
-    "minecraft:spruce_door",
-    "minecraft:birch_door"
-])]
+#[pumpkin_block_from_tag("minecraft:doors")]
 pub struct DoorBlock;
 
 impl BlockBehaviour for DoorBlock {
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
-        let state_id = args.world.get_block_state(args.location).await;
-
-        // 鐵門需要紅石訊號，無法徒手開啟
-        if args.block.id == pumpkin_data::Block::IRON_DOOR.id {
+        if args.block == &Block::IRON_DOOR {
             return BlockActionResult::Pass;
         }
-
-        // 切換開啟狀態
-        let is_open = DoorLikeProperties::open(state_id);
-        let new_state = DoorLikeProperties::with_open(state_id, !is_open);
-        args.world.set_block_state(args.location, new_state).await;
-
-        BlockActionResult::Consume
-    }
-
-    fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
-        // 處理相鄰方塊的紅石訊號或支撐方塊破壞
+        toggle_door(args.player, args.world, args.position);
+        BlockActionResult::Success
     }
 }
 ```
@@ -65,7 +40,7 @@ impl BlockBehaviour for DoorBlock {
 
 ## 第 2 步：`BlockBehaviour` 鉤子參考
 
-`BlockBehaviour` trait 公開了以原版機制為模型的生命週期鉤子：
+`BlockBehaviour` trait 提供了一組與原版方塊生命週期對應的鉤子：
 
 ### 玩家與物品互動鉤子
 
@@ -89,9 +64,9 @@ impl BlockBehaviour for DoorBlock {
 
 | 鉤子 | 簽名 | 說明 |
 | :--- | :--- | :--- |
-| `emits_redstone_power` | `(&self, state_id: BlockStateId) -> bool` | 宣告方塊是否向相鄰方塊輸出紅石訊號。 |
-| `get_weak_redstone_power` | `(&self, ...) -> u8` | 返回輸出的弱充能等級（0–15）。 |
-| `get_strong_redstone_power` | `(&self, ...) -> u8` | 返回輸出的強直接充能等級（0–15）。 |
+| `emits_redstone_power` | `(&self, args: EmitsRedstonePowerArgs<'_>) -> bool` | 宣告方塊是否向相鄰方塊輸出紅石訊號。 |
+| `get_weak_redstone_power` | `(&self, args: GetRedstonePowerArgs<'_>) -> u8` | 返回輸出的弱充能等級（0–15）。 |
+| `get_strong_redstone_power` | `(&self, args: GetRedstonePowerArgs<'_>) -> u8` | 返回輸出的強直接充能等級（0–15）。 |
 
 ### 植物與骨粉鉤子
 
@@ -108,17 +83,13 @@ impl BlockBehaviour for DoorBlock {
 `pumpkin_data::block_properties` 中的所有方塊屬性都是強型別的：
 
 ```rust
-use pumpkin_data::block_properties::{BedLikeProperties, Part};
+use pumpkin_data::block_properties::WhiteBedLikeProperties;
+use pumpkin_world::world::{BlockAccessor, BlockFlags};
 
-// 1. 從數字 BlockStateId 讀取型別化屬性
-let part = BedLikeProperties::part(state_id); // Part::Head 或 Part::Foot
-let is_occupied = BedLikeProperties::occupied(state_id);
-
-// 2. 生成屬性已更新的新 BlockStateId
-let updated_state = BedLikeProperties::with_occupied(state_id, true);
-
-// 3. 將更新後的狀態提交到世界
-world.set_block_state(pos, updated_state).await;
+let (block, state_id) = world.get_block_and_state_id(pos);
+let mut bed = WhiteBedLikeProperties::from_state_id(state_id);
+bed.occupied = true;
+world.set_block_state(pos, bed.to_state_id(block), BlockFlags::NOTIFY_LISTENERS);
 ```
 
 ---
@@ -127,41 +98,37 @@ world.set_block_state(pos, updated_state).await;
 
 如果你的方塊需要儲存持久化的自訂狀態（物品欄、自訂文字、計時器）：
 
-1. 在 `crates/pumpkin/src/block/entities/` 中建立方塊實體結構：
+1. 在 `crates/pumpkin-core/src/block/entities/` 中建立方塊實體結構：
    ```rust
-   use pumpkin_util::math::position::BlockPos;
    use crate::block::entities::BlockEntity;
+   use pumpkin_nbt::compound::NbtCompound;
+   use pumpkin_util::math::position::BlockPos;
 
    pub struct CustomBlockEntity {
        pub pos: BlockPos,
-       pub custom_counter: u32,
+       pub counter: i32,
    }
 
    impl BlockEntity for CustomBlockEntity {
-       fn to_nbt(&self) -> pumpkin_nbt::compound::NbtCompound {
-           let mut compound = pumpkin_nbt::compound::NbtCompound::new();
-           compound.put_int("Counter", self.custom_counter as i32);
-           compound
+       fn write_nbt(&self, nbt: &mut NbtCompound) {
+           nbt.put_int("Counter", self.counter);
        }
 
-       fn from_nbt(&mut self, tag: &pumpkin_nbt::compound::NbtCompound) {
-           if let Some(val) = tag.get_int("Counter") {
-               self.custom_counter = val as u32;
-           }
+       fn from_nbt(nbt: &NbtCompound, pos: BlockPos) -> Self {
+           Self { pos, counter: nbt.get_int("Counter").unwrap_or(0) }
        }
 
-       fn tick(&mut self, world: &std::sync::Arc<crate::world::World>, pos: &BlockPos) {
-           // 每 tick 執行一次的週期邏輯
-       }
+       fn resource_location(&self) -> &'static str { "example:counter" }
+       fn get_position(&self) -> BlockPos { self.pos }
+       fn as_any(&self) -> &dyn std::any::Any { self }
    }
    ```
 
-2. 在你的 `BlockBehaviour` 中關聯方塊實體：
+2. 在 `BlockBehaviour::placed` 中新增方塊實體。若新增實體型別，還需修改 `block/entities/mod.rs`，讓 `block_entity_from_nbt` 能依該型別的 ID 讀取實體，並在 `create_block_entity` 中實作其建立邏輯。範例中的 `example:counter` 是暫用的 ID，註冊對應型別後才能儲存和還原實體。
    ```rust
-   impl BlockBehaviour for CustomBlock {
-       fn create_block_entity(&self, pos: BlockPos) -> Option<Arc<Mutex<dyn BlockEntity>>> {
-           Some(Arc::new(Mutex::new(CustomBlockEntity::new(pos))))
-       }
+   fn placed(&self, args: crate::block::PlacedArgs<'_>) {
+       let entity = CustomBlockEntity { pos: *args.position, counter: 0 };
+       args.world.add_block_entity(std::sync::Arc::new(entity));
    }
    ```
 
@@ -169,14 +136,14 @@ world.set_block_state(pos, updated_state).await;
 
 ## 第 5 步：註冊方塊
 
-1. 在 `crates/pumpkin/src/block/blocks/mod.rs` 中匯出你的模組：
+1. 在 `crates/pumpkin-core/src/block/blocks/mod.rs` 中匯出你的模組：
    ```rust
    pub mod doors;
    ```
 
-2. 在 `crates/pumpkin/src/block/registry.rs` 中註冊行為結構：
+2. 在 `crates/pumpkin-core/src/block/registry.rs` 中註冊行為結構：
    ```rust
    manager.register(DoorBlock);
    ```
 
-啟動時，`manager.register` 會自動讀取 `#[pumpkin_block(...)]` 中宣告的方塊 ID，並將互動路由到你的實現。
+啟動時，`manager.register` 會自動讀取 `#[pumpkin_block_from_tag("minecraft:doors")]` 中宣告的方塊 ID，並將互動路由到你的實現。

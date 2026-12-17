@@ -5,12 +5,11 @@
 ```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
 package example
 
-import plugin.PluginContext
-import plugin.PluginMetadata
-import plugin.PumpkinPlugin
-import pumpkin.Command
-import pumpkin.Permission
-import pumpkin.Text
+import org.pumpkinmc.plugin.PluginContext
+import org.pumpkinmc.plugin.PluginMetadata
+import org.pumpkinmc.plugin.PumpkinPlugin
+import org.pumpkinmc.api.Permission
+import org.pumpkinmc.api.Text
 
 class ExamplePlugin : PumpkinPlugin() {
     override fun metadata() = PluginMetadata(
@@ -25,28 +24,27 @@ class ExamplePlugin : PumpkinPlugin() {
     override fun onLoad(context: PluginContext): Result<Unit> = runCatching {
         context.registerPermission(
             Permission.Permission(
-                node = "example:hello",
+                node = "my-kotlin-plugin:hello",
                 description = "Allows using /hello",
                 default = Permission.PermissionDefault.Allow,
                 children = emptyList(),
             )
         ).getOrThrow()
 
-        val command = Command.Command(
-            names = listOf("hello"),
-            description = "Greets the sender",
-        )
-        commands.register(context, command, "example:hello") { sender, _, _ ->
-            sender.sendMessage(Text.TextComponent.text("Hello from Kotlin!"))
-            Result.success(1)
+        commands.register(context, listOf("hello"), "Greets the sender", "my-kotlin-plugin:hello") {
+            executes { sender, _, _ ->
+                sender.sendMessage(Text.TextComponent.text("Hello from Kotlin!"))
+                Result.success(1)
+            }
         }
-        Unit
     }
 }
 ```
 
+Pumpkin 要求權限前綴與後設資料中的插件名稱一致。變更插件名稱時，請一併更新 `my-kotlin-plugin:hello`。
+
 `onLoad` 註冊權限和指令。`commands.register` 管理處理器 ID，並將執行請求傳送給 lambda；插件無需重寫 `handleCommand`。
 
-回呼返回 `Result<Int>`；`Result.success(1)` 表示成功。按照快速入門中的說明建構並載入插件。
+回呼返回 `Result<Int>`；`Result.success(1)` 表示成功。按照快速入門中的說明建置並載入插件。
 
 有關指令建議和底層 WIT 匯出的資訊，請參閱[回呼參考](./callbacks#kotlin-回呼層)。

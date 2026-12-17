@@ -2,9 +2,9 @@
 
 Pumpkin 包含一個高效能網路棧，同時支援 **Minecraft：Java 版** 和 **Minecraft：基岩版**。
 
-大多數協定定義、編解碼器和序列化邏輯位於 [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-protocol) crate 中，而連線處理與遊戲封包分發位於 [`pumpkin`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/net) crate 中。
+大多數協定定義、編解碼器和序列化邏輯位於 [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-protocol) crate 中，而連線處理與遊戲封包分發位於 [`pumpkin-core`](https://github.com/Pumpkin-MC/Pumpkin/tree/6f6321a824462476d958f854b29c11bf005e6993/crates/pumpkin-core/src/net) crate 中。
 
-> [!NOTE]
+> [!NOTE] 說明
 > 專用子分類中提供了詳細指南：
 > - **[網路簡介](/zh_tw/developer/networking/)**
 > - **Java 版**：**[架構](/zh_tw/developer/networking/java/overview)**、**[新增 Java 封包](/zh_tw/developer/networking/java/adding-packets)** 和 **[身分驗證](/zh_tw/developer/networking/java/authentication)**
@@ -21,7 +21,7 @@ Pumpkin 包含一個高效能網路棧，同時支援 **Minecraft：Java 版** �
 
 ## 協定狀態
 
-Minecraft Java 協定作為一個具有五種不同狀態的有限狀態機執行：
+Minecraft Java 版協定用有限狀態機管理連線，共有五種狀態：
 
 1. **握手（Handshake）**：用戶端連線時傳送的初始封包。它指定協定版本、伺服器位址和目標下一狀態（`Status`、`Login` 或 `Transfer`）。
 2. **狀態（Status）**：用於多人遊戲伺服器列表的輕量級查詢狀態（MOTD、線上玩家數、延遲 ping）。
@@ -47,8 +47,8 @@ Minecraft Java 協定作為一個具有五種不同狀態的有限狀態機執�
 use std::io::Write;
 use pumpkin_data::packet::clientbound::play::DISCONNECT;
 use pumpkin_macros::java_packet;
-use pumpkin_protocol::ClientPacket;
-use pumpkin_protocol::ser::{NetworkWriteExt, WritingError};
+use crate::ClientPacket;
+use crate::ser::{NetworkWriteExt, WritingError};
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::version::JavaMinecraftVersion;
 
@@ -87,8 +87,8 @@ impl ClientPacket for CPlayDisconnect<'_> {
 ```rust
 use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
 use pumpkin_macros::java_packet;
-use pumpkin_protocol::ServerPacket;
-use pumpkin_protocol::ser::{NetworkReadExt, ReadingError};
+use crate::ServerPacket;
+use crate::ser::{NetworkReadExt, ReadingError};
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::version::JavaMinecraftVersion;
 
@@ -116,39 +116,39 @@ impl<'a> ServerPacket<'a> for SPlayerPosition {
 }
 ```
 
-### 實用的序列化輔助工具（`NetworkWriteExt` 和 `NetworkReadExt`）
+### 實用的序列化輔助工具（`NetworkWriteExt`、`NetworkReadSliceExt` 和 `NetworkReadExt`）
 
 Pumpkin 為位元組流提供了擴充 trait，用於處理標準 Minecraft 原始型別：
 
-- `write_var_int(i32)` / `get_var_int()`：可變長度的 32 位整數。
-- `write_var_long(i64)` / `get_var_long()`：可變長度的 64 位整數。
-- `write_string(&str)` / `get_string()`：以 VarInt 長度為字首的 UTF-8 字串。
+- `write_var_int(&VarInt)` / `get_var_int()`：可變長度的 32 位整數。
+- `write_var_long(&VarLong)` / `get_var_long()`：可變長度的 64 位整數。
+- `write_string(&str)` / `get_str()`：以 VarInt 長度為字首的 UTF-8 字串。
 - `write_uuid(&Uuid)` / `get_uuid()`：128 位玩家或實體 UUID。
-- `write_component(&TextComponent)`：序列化格式化的聊天/UI 文字。
-- `write_nbt(&NBTTag)` / `get_nbt()`：序列化/反序列化二進位 NBT 標籤。
+- `write_component(&TextComponent, version)`：序列化格式化的聊天/UI 文字。
+- `write_nbt(NbtTag)` / `get_nbt(version)`：序列化/反序列化二進位 NBT 標籤。
 
 ---
 
-## `pumpkin` 中的封包流與處理
+## `pumpkin-core` 中的封包流與處理
 
 傳入封包會經過以下幾個階段，然後才會修改遊戲狀態：
 
 1. **幀解碼**：Tokio TCP 流解碼 VarInt 長度字首，並在啟用加密時解密幀。
 2. **事件攔截**：向已註冊的插件發出 `PacketReceivedEvent`。如果事件被取消，封包會立即被丟棄。
-3. **版本感知分發**：根據用戶端協商的協定版本對映線路封包 ID。
+3. **封包 ID** 在 Java 遊玩階段按 `CURRENT_MC_VERSION` 匹配。為其他用戶端版本註冊支援的插件必須在分發前完成協議轉換。
 4. **狀態處理**：將解析後的封包結構路由到對應的處理函式（例如 `handle_play_packet`）。
 5. **狀態變更**：修改玩家會話、世界區塊或實體狀態。
 
-### 1. `Client` 與 `Player`
+### 1. `PendingConnection` 與 `Player`
 
 Pumpkin 嚴格區分遊玩前的連線和活躍玩家：
 
-- **`Client`**：表示處於 `Handshake`、`Status`、`Login` 或 `Config` 狀態的連線。它是輕量級的，不關聯世界，也沒有物理實體。在 `crates/pumpkin/src/net/java/mod.rs` 中處理。
-- **`Player`**：表示 `Play` 狀態下活躍 `World` 中的生物實體。儲存物品欄、生命值、速度和區塊訂閱佇列。在 `crates/pumpkin/src/entity/player/` 中處理。
+- **`PendingConnection`** 在 `crates/pumpkin-core/src/net/java/pending.rs` 中處理握手、狀態、登入和設定階段。
+- **`Player`**：表示 `Play` 狀態下活躍 `World` 中的生物實體。儲存物品欄、生命值、速度和區塊訂閱佇列。在 `crates/pumpkin-core/src/entity/player.rs` 中處理。
 
 ### 2. 封包分發（`handle_play_packet`）
 
-在 `crates/pumpkin/src/net/java/mod.rs` 中，透過匹配特定版本的封包 ID 來分發封包：
+以下摘錄展示了 `crates/pumpkin-core/src/net/java/mod.rs` 中 `JavaClient::handle_play_packet` 的兩個分支。`fire_blocking` 按值接收事件。後續操作使用返回事件中的 ID、負載和取消標記。
 
 ```rust
 pub fn handle_play_packet(
@@ -157,31 +157,31 @@ pub fn handle_play_packet(
     server: &Arc<Server>,
     packet: &RawPacket,
 ) -> Result<(), Box<dyn PumpkinError>> {
-    let version = self.version.load();
+    use crate::plugin::server::packet::PacketReceivedEvent;
 
-    // 觸發插件事件，允許插件觀察或取消封包
-    let mut event = PacketReceivedEvent::new(player.clone(), packet.id, packet.payload.clone());
-    server.plugin_manager.fire_blocking(server, &mut event);
-    if event.cancelled {
-        return Ok(());
-    }
+    let version = CURRENT_MC_VERSION;
+    let event_payload;
+    let (packet_id, mut payload) = if server.plugin_manager.has_handlers::<PacketReceivedEvent>() {
+        let event = PacketReceivedEvent::new(player.clone(), packet.id, packet.payload.clone());
+        let event = server.plugin_manager.fire_blocking(server, event);
+        if event.cancelled {
+            return Ok(());
+        }
+        event_payload = event.payload;
+        (event.packet_id, &event_payload[..])
+    } else {
+        (packet.id, &packet.payload[..])
+    };
 
-    let mut payload = &event.payload[..];
-    match event.packet_id {
+    match packet_id {
         id if id == SConfirmTeleport::to_id(version) => {
             self.handle_confirm_teleport(player, &SConfirmTeleport::read(&mut payload, &version)?);
         }
-        id if id == SChatCommand::to_id(version) => {
-            let packet = SChatCommand::read(&mut payload, &version)?;
-            self.handle_chat_command(player, server, &packet);
-        }
         id if id == SPlayerPosition::to_id(version) => {
             let packet = SPlayerPosition::read(&mut payload, &version)?;
-            self.handle_player_position(player, &packet);
+            self.handle_position(player, server, &packet);
         }
-        _ => {
-            trace!("Unhandled play packet id: {:#04x}", event.packet_id);
-        }
+        _ => {}
     }
     Ok(())
 }
@@ -189,22 +189,25 @@ pub fn handle_play_packet(
 
 ### 3. 傳送封包
 
-向用戶端傳送封包：
+使用 `JavaClient::try_send_packet` 向單個 Java 用戶端傳送封包。第二個範例向世界中的其他 Java 用戶端廣播方塊更新。兩個呼叫都是同步的，`state_id` 為 `i32`。
 
 ```rust
-// 直接傳送給單個玩家
-player.client.send_packet(&CPlayDisconnect::new(&reason));
+use crate::net::ClientPlatform;
+use pumpkin_protocol::{VarInt, java::client::play::{CBlockUpdate, CPlayDisconnect}};
 
-// 廣播給世界中附近的玩家
+if let ClientPlatform::Java(client) = player.client.as_ref() {
+    let _ = client.try_send_packet(&CPlayDisconnect::new(&reason));
+}
+
 world.broadcast_packet_except(
     &[player.gameprofile.id],
-    &CBlockUpdate::new(block_pos, block_id),
-).await;
+    &CBlockUpdate::new(block_pos, VarInt(state_id)),
+);
 ```
 
 ---
 
 ## 壓縮與加密
 
-- **壓縮**：用戶端透過登入狀態後，如果 `pumpkin.toml` 中啟用了 `compression_threshold`，超過閾值大小的封包將使用 ZLib/fast 壓縮。
+- **壓縮**：用戶端透過登入狀態後，如果 `pumpkin.toml` 中啟用了 `[networking.java.compression]` (`enabled`, `threshold`)，超過閾值大小的封包將使用 ZLib/fast 壓縮。
 - **加密**：線上上模式下，登入狀態中交換共享金鑰後，會立即啟用 128 位 AES/CFB8 加密。

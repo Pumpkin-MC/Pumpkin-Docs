@@ -16,8 +16,8 @@ pub const metadata: pumpkin.Metadata = .{
 
 | 權限 | 允許的操作 |
 | --- | --- |
-| `fs.read.data` | 讀取插件資料資料夾中的檔案 |
-| `fs.write.data` | 讀取和寫入插件資料資料夾中的檔案 |
+| `fs.read.data` | 讀取插件資料目錄中的檔案 |
+| `fs.write.data` | 讀取和寫入插件資料目錄中的檔案 |
 | `sys.env` | 讀取伺服器的環境變數 |
 
 [網路](./networking#權限)列出了網路存取所需的權限。
@@ -26,8 +26,9 @@ pub const metadata: pumpkin.Metadata = .{
 
 ## 設定檔案
 
-`pumpkin.config` 將插件設定儲存在其資料資料夾的檔案中。設定由一個結構表示，其欄位預設值就是預設設定：
+`pumpkin.config` 將插件設定儲存在其資料目錄的檔案中。設定由一個結構表示，其欄位預設值就是預設設定：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -92,6 +93,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 插件首次載入時，`load` 會使用預設值寫入 `plugins/data/my-zig-plugin/config.toml`：
 
@@ -105,21 +107,21 @@ text = "Welcome"
 stay = 60
 ```
 
-將 `config.toml` 中 `[title]` 下的值改成 `stay = 20`。執行 `/welcome reload` 後重新加入。在 20 TPS 下標題會停留一秒，淡入淡出另計。再試試 `stay = "20"`。引號讓數字變成字串，重新載入時會回報型別錯誤並保留先前的設定。測試後請移除引號。
+將 `[title]` 下的 `stay = 60` 改為 `stay = 20`。執行 `/welcome reload` 後重新加入遊戲。在 20 TPS 下，標題會停留一秒，淡入淡出時間另計。再試試 `stay = "20"`。引號使數字變成字串，重新載入時會報告型別錯誤並保留之前的設定。繼續之前請去掉引號。
 
-這個範例設定了 `.add_missing = false`。首次啟動仍會建立檔案。重新載入時，缺少的設定只在記憶體中使用預設值，避免 SDK v0.3.0 自動寫回失敗後字串失效。
+之後，`load` 會將檔案內容讀入 `config.value`。TOML 寫入器將巢狀結構寫成表，將列舉值寫成名稱，將 `message` 等文字寫成字串，將數字清單寫成陣列。使用上面的 `/welcome reload` 即可套用檔案變更，無需重啟。
 
-之後，`load` 會將檔案讀取到 `config.value`。巢狀結構會成為表，列舉按名稱寫入，切片會成為陣列。上面的 `/welcome reload` 無需重啟即可應用檔案更改。
+本例設定了 `.add_missing = false`。首次啟動仍會建立檔案。此後，缺少的設定只在記憶體中使用預設值。這樣可以避免 SDK v0.3.0 重新載入時的一個問題。如果寫入缺少的預設值失敗，`config.value` 中的字串可能失效。
 
 檔案與結構不必完全一致：
 
-- 預設啟用 `add_missing` 時，檔案缺少的設定使用預設值，且 `load` 會將其新增到檔案中。插件新版本增加的設定就是透過這種方式進入現有設定的。可選欄位可以省略，不會被新增。
-- 結構沒有的設定會記錄在日誌中。它們會保留在檔案裡，直到儲存或缺失設定重寫將型別化設定序列化；序列化會省略未知欄位。
-- 語法錯誤會連同位置一起記錄；型別錯誤的設定會記錄為轉換錯誤。兩者都會返回錯誤並保留先前的 `config.value`。
+- 預設啟用 `add_missing = true` 時，檔案缺少的設定使用預設值，且 `load` 會將其新增到檔案中。插件新版本增加的設定就是透過這種方式進入現有設定的。可選欄位可以省略，不會被新增。
+- 如果檔案中有結構體未定義的設定，SDK 會將這些設定寫入日誌，暫時保留檔案中的原值。下次儲存設定或為補齊缺失的設定而重寫檔案時，SDK 只會寫入結構體中定義的欄位。
+- 遇到語法錯誤時，日誌會標出出錯的位置。設定的型別不符時，日誌會報告轉換錯誤。兩種情況都會傳回錯誤，並保留原來的 `config.value`。
 
-`config.save()` 將 `config.value` 寫回檔案，`config.deinit()` 釋放已載入的值。`path` 以 `.json` 結尾的檔案會按 JSON 而非 TOML 讀寫。
+`config.save()` 將 `config.value` 寫回檔案，`config.deinit()` 釋放已載入的值。除非明確設定 `format`，否則以 `.json` 結尾的檔案使用 JSON，其他檔案都使用 TOML。
 
-重新載入後請再次讀取 `config.value`。對於伺服器執行期間會變化的資料（例如玩家的金幣），請改用[玩家資料](./player-data)。
+每次玩家加入時都請重新讀取 `config.value.message`，因為重新載入可能導致之前儲存的切片失效。玩家上次登入時間等經常變化的值請存入[玩家資料](./player-data)。
 
 ## 選擇檔案行為
 
@@ -139,7 +141,7 @@ stay = 60
 
 ## 其他檔案
 
-擁有任一 `fs` 權限後，插件會將其資料資料夾視為目前目錄，因此其中的檔案透過 `std.Io.Dir.cwd()` 開啟。檔案函式還需要一個 `std.Io`，可由 `pumpkin.io()` 返回：
+擁有任一 `fs` 權限後，插件會將其資料目錄視為目前目錄，因此其中的檔案透過 `std.Io.Dir.cwd()` 開啟。檔案函式還需要一個 `std.Io`，可由 `pumpkin.io()` 返回：
 
 ```zig
 const io = pumpkin.io();
@@ -153,7 +155,7 @@ std.log.info("Read {d} bytes", .{notes.len});
 
 離開目前作用域時，`defer` 會釋放 `notes`。若只在本次回呼中使用資料，可以用 `pumpkin.abi.arena()` 並移除 `free`。若要保留資料，請使用堆積配置，由持有者在用完後釋放。參閱[控制代碼與記憶體](./memory)。
 
-`examples/config.zig`使用設定中的訊息和標題歡迎玩家，並透過 `/welcome reload` 重新載入設定。
+`examples/config.zig` 使用設定中的訊息和標題歡迎玩家，並透過 `/welcome reload` 重新載入設定。
 
 ## 包含陣列的設定
 
@@ -170,4 +172,30 @@ const Config = struct {
 
 寫入器將每個目的地序列化為 TOML 內聯表。`load()` 不會驗證最小頁數或允許的座標範圍等應用程式規則；讀取 `config.value` 後請自行檢查，就像[倉庫範例](./menus#帶頁面的倉庫)檢查容量那樣。
 
-在排程任務中使用 [`tasks.then`](./async) 呼叫 `pumpkin.files.readAsync(path, limit)` 或 `writeAsync(path, bytes)`。寫入會截斷檔案，請等完成後再讀取。
+## 非同步檔案讀寫 {#async-files}
+
+使用 `pumpkin.files` 可以在限定大小的檔案讀寫期間將控制權交還 Pumpkin。這些函式在插件資料目錄中操作。本例需要 `fs.write.data` 和 `fs.read.data` 兩項權限。使用 `_ = pumpkin.tasks.after(.fromTicks(1), save, {});` 排程 `save`。
+
+```zig
+fn save(_: pumpkin.Server) void {
+    pumpkin.tasks.then(pumpkin.files.writeAsync("status.txt", "ready"), saved, {});
+}
+
+fn saved(result: pumpkin.files.Error!void, _: void) void {
+    result catch |err| {
+        std.log.err("Write failed with {t}", .{err});
+        return;
+    };
+    pumpkin.tasks.then(pumpkin.files.readAsync("status.txt", 1024), loaded, {});
+}
+
+fn loaded(result: pumpkin.files.Error![]const u8, _: void) void {
+    const bytes = result catch |err| {
+        std.log.err("Read failed with {t}", .{err});
+        return;
+    };
+    std.log.info("Read {d} bytes", .{bytes.len});
+}
+```
+
+將 `writeAsync` 交給任務時，它會複製輸入資料，並建立或截斷目標檔案。請等寫入成功後再開始讀取。路徑不是有效的 UTF-8 時會傳回 `error.InvalidPath`，檔案超過大小限制時會傳回 `error.TooLarge`。讀取的位元組儲存在[任務的暫存記憶體池](./async)中。使用標準檔案 I/O 時，請先將緩衝區中的資料寫出或關閉寫入器，再透過路徑檢查檔案大小。

@@ -1,68 +1,70 @@
 # 快速入門
 
-本指南將幫助你開始使用 C 或 C++ 編寫 Pumpkin 伺服器插件。
-
-## 前提條件
-
-在開始之前，請確保已安裝以下內容：
-- [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases)（建議使用 31 或更高版本，提供 `wasm32-wasip3-clang`）
-- `curl` 和 `tar`（或手動下載工具）
+使用 [C SDK v0.2.0](https://github.com/Pumpkin-MC/pumpkin-api-c/tree/v0.2.0) 為 Pumpkin 0.3 編寫插件。此版本附帶 [`pumpkin:plugin@0.2.0`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/6b557513c0804135620e49335b9a092f40a90c58/v0.2/plugin.wit)。
 
 ## 設定專案
 
-1. 從 [CI 釋出頁面](https://github.com/Pumpkin-MC/pumpkin-api-c/releases/tag/CI)下載最新版本的 C 綁定包：
+將提供 `wasm32-wasip1-clang` 的 [wasi-sdk 35](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) 和 [wasm-tools](https://github.com/bytecodealliance/wasm-tools/releases) 加入 `PATH`。在空專案目錄中使用 Git、Make 和 [wit-bindgen 0.64.1](https://github.com/bytecodealliance/wit-bindgen/releases/tag/v0.64.1) 建置 SDK。
 
 ```bash
-# 下載並解壓歸檔檔案（將 <hash> 替換為目前提交雜湊）
-curl -OL https://github.com/Pumpkin-MC/pumpkin-api-c/releases/download/CI/pumpkin-api-c-<hash>.tar.xz
-tar -xJvf pumpkin-api-c-<hash>.tar.xz
-mv pumpkin-api-c-<hash> pumpkin-api
+git clone --branch v0.2.0 --recurse-submodules https://github.com/Pumpkin-MC/pumpkin-api-c.git
+make -C pumpkin-api-c CC_WASI=wasm32-wasip1-clang build/libpumpkin-api.a
+mkdir -p pumpkin-api/include pumpkin-api/lib
+cp pumpkin-api-c/pumpkin_api.h pumpkin-api-c/gen/c/plugin.h pumpkin-api/include/
+cp pumpkin-api-c/build/libpumpkin-api.a pumpkin-api/lib/
 ```
 
-該資料夾提供 `pumpkin-api/include` 標頭檔案和預建構的靜態庫 `pumpkin-api/lib/libpumpkin-api.a`。
+`pumpkin-api/include` 和 `pumpkin-api/lib` 必須來自同一次建置。下文使用的是這個版本產生的型別名稱和函式名稱。請保留 `pumpkin-api-c/wit/v0.2` 目錄，後續的 `wasm-tools component targets` 指令需要用它驗證元件。
 
-## 建立你的第一個插件
+## 建立插件
 
-在 `pumpkin-api` 目錄旁建立一個名為 `main.c` 的檔案：
+在 `pumpkin-api` 所在的目錄中建立 `main.c`。讀取後設資料時不要呼叫宿主介面，啟動日誌應在 `on_load` 中輸出。
 
 ```c [main.c]
 #include "pumpkin_api.h"
-#include <stdio.h>
 
-pumpkin_metadata_t get_meta(void) {
-    static const char* authors[] = {"you"};
-    return (pumpkin_metadata_t) {
+static pumpkin_metadata_t get_meta(void) {
+    static const char *authors[] = {"You"};
+    return (pumpkin_metadata_t){
         .name = "my-c-plugin",
         .version = "0.1.0",
         .authors = authors,
         .authors_count = 1,
-        .description = "A simple C plugin for Pumpkin",
-        .dependencies_count = 0,
-        .permissions_count = 0
+        .description = "A Pumpkin plugin in C",
     };
 }
 
-void on_load(plugin_own_context_t ctx) {
-    printf("C plugin loaded!\n");
+static plugin_callback_code_t on_load(plugin_own_context_t ctx) {
+    plugin_string_t message;
+    plugin_string_set(&message, "C plugin loaded!");
+    pumpkin_plugin_logging_log(PUMPKIN_PLUGIN_LOGGING_LEVEL_INFO, &message);
+    pumpkin_plugin_context_context_drop_own(ctx);
+
+    pumpkin_plugin_enchantments_result_void_string_t result = {0};
+    exports_plugin_on_load_return(result);
+    return PLUGIN_CALLBACK_CODE_EXIT;
 }
 
 REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
     .get_metadata = get_meta,
-    .on_load = on_load
+    .on_load = on_load,
 }))
 ```
 
-## 建構插件
+WIT 匯出函式 `on-load` 是非同步的。即使工作立即完成，也要先透過 `exports_plugin_on_load_return` 返回 `result<_, string>`，再返回 `PLUGIN_CALLBACK_CODE_EXIT`。較長的結果型別名稱由 `wit-bindgen` 生成。
 
-使用 `wasi-sdk` 中的 `wasm32-wasip3-clang` 將插件編譯為 WebAssembly。將 `/path/to/wasi-sdk` 替換為你的實際安裝路徑：
+## 建置並載入
+
+用 `wasm32-wasip1-clang` 編譯 SDK 和插件。這樣就不需要啟用 wasi-sdk 35 的 Preview 3 啟動程式碼所依賴的元件執行緒功能。範例透過 Pumpkin 宿主介面進行輸入輸出，核心模組不匯入 Preview 1 函式。用 `wasm-tools component new` 封裝後，只部署最終元件。
 
 ```bash
-/path/to/wasi-sdk/bin/wasm32-wasip3-clang -Oz \
-    -Ipumpkin-api/include \
-    pumpkin-api/lib/libpumpkin-api.a \
-    main.c \
-    -o my_plugin.wasm \
-    -mexec-model=reactor
+wasm32-wasip1-clang -Oz -mexec-model=reactor -Ipumpkin-api/include \
+    main.c pumpkin-api/lib/libpumpkin-api.a -o plugin.core.wasm
+wasm-tools component new plugin.core.wasm -o my_plugin.wasm
+wasm-tools component targets -w plugin pumpkin-api-c/wit/v0.2 my_plugin.wasm
+wasm-tools component wit my_plugin.wasm
 ```
 
-這會生成 `my_plugin.wasm`。將此檔案放入 Pumpkin 伺服器的 `plugins/` 目錄，然後啟動伺服器。
+`component targets` 會依據 SDK 的 `plugin` world 檢查元件。檢查成功時不會輸出訊息。
+
+確認匯出中含有 `pumpkin:plugin/metadata@0.2.0`。將 `my_plugin.wasm` 放入伺服器的 `plugins/` 目錄，啟動 Pumpkin 後檢視記錄檔中的 `C plugin loaded!`。接下來可以[註冊指令](./first-command)。

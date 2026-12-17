@@ -6,6 +6,7 @@
 
 在 `onLoad` 中呼叫一次 `prompt.listen(ctx, .{})`。它會註冊聊天和離開事件，以及可點選選項使用的指令。
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -50,6 +51,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 答案對應的聊天事件會被取消，因此不會廣播給其他玩家。`Answer` 包含 `server`、`player`、原始 `text` 和問題的 `data`。`number(T)` 讀取整數或浮點數，忽略兩端空格，無法讀取時返回 `null`。
 
@@ -79,7 +81,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 標籤接受[文字片段](./text)的樣式和懸停文字。點選行為由提示提供。`word` 還允許玩家鍵入選項，這是基岩版玩家所必需的，因為他們的聊天不支援可點選指令。不匹配任何選項的聊天訊息會繼續作為普通聊天處理。
 
-在迴圈中建構的標籤需要有自己的後備陣列，並保持到 `choose` 返回。迴圈內臨時的 `&.{ ... }` 可能複用上一個標籤的記憶體。`examples/prompt.zig`為其套件使用了獨立的標籤陣列。
+在迴圈中建構的標籤需要有自己的後備陣列，並保持到 `choose` 返回。迴圈內臨時的 `&.{ ... }` 可能複用上一個標籤的記憶體。`examples/prompt.zig` 為其套件使用了獨立的標籤陣列。
 
 ## 結束或保留問題
 
@@ -95,7 +97,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 問題在沒有完成答案的情況下結束時，會呼叫 `on_end`。它接收 `(Server, Player, prompt.End, data)`，結束原因為 `.timeout`、`.cancelled`、`.left` 或 `.replaced`。處理函式以 `done()` 完成時不會執行它。
 
-限時 30 秒的問題在第 29 秒收到無效數字，`retry` 後只剩約 1 秒。若要重新計時，可在回答處理函式中提出新問題並傳回 `prompt.done()`。
+假設問題限時 30 秒，玩家在第 29 秒輸入了無效數字，重試時只剩約 1 秒的遊戲時間。要讓下一個問題有完整的 30 秒，請在答案處理函式中提出新問題，並傳回 `prompt.done()`。輔助函式會在呼叫處理函式之前移除舊工作階段。
 
 ## 選擇行為
 
@@ -109,8 +111,12 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 ## 會話資料和清理
 
-`Ask.data` 會傳給答案和結束處理函式。`Choose.data` 用於 `on_end`；每個選項都有單獨的 `data`，會傳給 `on_pick`。它們是整數值，不是應用程式狀態的自有副本。對於多步驟表單，請將較大的狀態儲存在以玩家 UUID 為鍵的對映中，並將 `data` 用作索引或其他小型識別符號。
+`Ask.data` 會傳給答案和結束處理函式。`Choose.data` 用於 `on_end`；每個選項都有單獨的 `data`，會傳給 `on_pick`。它們是整數值，不是應用程式狀態的自有副本。對於多步驟表單，請將較大的狀態儲存在以玩家 UUID 為鍵的對映中，並將 `data` 用作索引或其他小型識別碼。
 
 在答案成功時，以及 `on_end` 報告超時、取消、離開或替換時，都要移除該狀態。成功的 `done()` 不會呼叫 `on_end`。如果處理函式開啟下一個問題，請返回 `done()` 來結束舊問題；新會話會保持開啟。
 
 輔助函式會複製選項詞和取消詞，供之後的回呼使用。問題和標籤片段會立即建構，因此棧上的陣列只需在 `ask` 或 `choose` 返回前保持有效。儲存在你自己的對映中的文字仍需要[自有記憶體](./memory)。
+
+## 非同步處理答案
+
+請在阻塞式聊天回呼中決定是否擷取答案。[定時任務](./async)無法將已傳送的訊息改為私密訊息。請在回呼結束前複製答案，並將玩家的 UUID 一併傳給任務。套用延遲傳回的結果前，請確認目前問題沒有改變。

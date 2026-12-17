@@ -1,12 +1,12 @@
 # Java 版網路概述
 
-Java 版網路棧負責處理透過 TCP 連線的標準 Minecraft PC 用戶端。線路級結構和序列化邏輯位於 `pumpkin-protocol::java`，而連線管理和遊戲封包處理函式位於 `pumpkin::net::java`。
+Java 版用戶端透過 TCP 連線伺服器。`pumpkin_protocol::java` 定義網路資料結構和序列化邏輯，`pumpkin_core::net::java` 負責管理連線和處理遊戲封包。
 
 ---
 
 ## 五種協定狀態
 
-Minecraft Java 協定作為一個顯式有限狀態機執行。每個連線都從 `Handshake` 狀態開始，並根據用戶端請求和伺服器回應進行狀態轉換：
+Minecraft Java 版協定使用有限狀態機管理連線。每個連線都從 `Handshake` 狀態開始，再根據用戶端請求和伺服器回應切換狀態。
 
 | 狀態 | 轉換觸發條件 | 用途與下一狀態 |
 | :--- | :--- | :--- |
@@ -25,13 +25,13 @@ Minecraft Java 協定作為一個顯式有限狀態機執行。每個連線都�
 
 ---
 
-## 連線表示：`JavaClient` 與 `Player`
+## 連線表示：`PendingConnection` 與 `Player`
 
 為儘量減少記憶體使用並避免不必要的分配，Pumpkin 將遊玩前的連線與活躍玩家明確分開：
 
-### `JavaClient`
+### `PendingConnection`
 - **範圍**：存在於 `Handshake`、`Status`、`Login` 和 `Config` 狀態。
-- **位置**：`crates/pumpkin/src/net/java/mod.rs`。
+- **位置**：`crates/pumpkin-core/src/net/java/pending.rs`。
 - **特徵**：
   - 包含連線元資料：用戶端協定版本、遠端位址、加密/壓縮狀態。
   - 沒有世界座標、物理效果、物品欄或生物實體。
@@ -39,17 +39,17 @@ Minecraft Java 協定作為一個顯式有限狀態機執行。每個連線都�
 
 ### `Player`
 - **範圍**：僅存在於 `Play` 狀態。
-- **位置**：`crates/pumpkin/src/entity/player/`。
+- **位置**：`crates/pumpkin-core/src/entity/player.rs`。
 - **特徵**：
   - 實現 `EntityBase`，表示 `World` 和 `Level` 中的生物實體。
   - 儲存物品欄介面、生命值、飢餓值、速度和區塊視野訂閱佇列。
-  - 包含用於網路傳輸的 `Arc<JavaClient>` 引用。
+  - 包含用於網路傳輸的 `Arc<ClientPlatform>` (`ClientPlatform::Java`) 引用。
 
 ---
 
 ## 多版本支援（`JavaMinecraftVersion`）
 
-Pumpkin 支援多個 Minecraft 用戶端版本。協定差異透過 `pumpkin_util::version::JavaMinecraftVersion` 統一處理：
+Java 遊玩階段按 `CURRENT_MC_VERSION` 分發封包。插件可用 `context.register-java-versions` 註冊其他版本並轉換封包。編解碼器透過 `pumpkin_util::version::JavaMinecraftVersion` 指定讀寫所使用的協議版本。
 
 - 封包 ID 可能因 Minecraft 版本而異。`#[java_packet(ID)]` 巨集會與 `pumpkin-data` 協作，解析目標版本對應的正確 ID。
 - 讀取或寫入封包時，方法會接受 `&JavaMinecraftVersion` 引用，以便有條件地包含或省略在特定 Minecraft 更新中發生變化的欄位。
@@ -67,8 +67,8 @@ if *version <= JavaMinecraftVersion::V_1_7_6 {
 
 傳入的 Java 封包會經過一套結構化處理流程：
 
-1. **長度分幀**：`tokio_util::codec` 解碼 VarInt 幀長度。
+1. **幀解析** 使用 `TCPNetworkDecoder` 讀取 VarInt 幀長度。
 2. **解壓與解密**：如果已啟用，原始緩衝區會透過 AES/CFB8 解密，並透過 ZLib 解壓。
-3. **插件事件攔截**：向插件管理器分發 `PacketReceivedEvent`。插件可以在伺服器處理前檢查或取消封包。
-4. **ID 分發**：在 `crates/pumpkin/src/net/java/mod.rs`（或相應的狀態模組）中，將封包 ID 與特定版本的常量進行匹配。
+3. **事件攔截** 在遊玩階段呼叫已註冊的 `PacketReceivedEvent` 處理器。`fire_blocking` 返回包含修改或取消標記的事件。
+4. **ID 分發**：在 `crates/pumpkin-core/src/net/java/mod.rs`（或相應的狀態模組）中，將封包 ID 與特定版本的常量進行匹配。
 5. **處理**：反序列化封包結構，並由特定狀態的處理函式進行處理。
