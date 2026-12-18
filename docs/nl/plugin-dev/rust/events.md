@@ -1,112 +1,108 @@
-# Writing a Event Handler
+# Een eventhandler schrijven
 
-Event handlers are one of the main functions of plugins, they allow a plugin to tap into the internal workings of the
-server, and alter it's behavior to perform some other action. For a simple example, we will implement a handler for the
-`player_join` event.
+Eventhandlers zijn een van de belangrijkste functies van plugins. Ze laten een plugin meekijken in de interne werking van
+de server en het gedrag ervan aanpassen om een andere actie uit te voeren. Als eenvoudig voorbeeld implementeren we een
+handler voor de `PlayerJoinEvent` en de `PlayerLeaveEvent`.
 
-The Pumpkin Plugin Event System tries to copy the Bukkit/Spigot Event system, so that developers coming from there will
-have a easier time learning Pumpkin.
-But Rust have different conceptions and rules, so its not all like in Bukkit/Spigot.
-Rust not have inheritance, instead of this Rust have only composition.
+## Een event implementeren
 
-The Event System uses traits for dynamically handle some events: `Event`, `Cancellable`, `PlayerEvent` and etc.
-Cancellable can be also not Event, because its trait.
+Individuele eventhandlers zijn gewoon structs die de trait `EventHandler<E>` implementeren (waarbij `E` een specifiek event is, zoals `PlayerJoinEvent`).
 
-## Implementing the Join Event
+### Wat zijn blokkerende events?
 
-Individual event handlers are just structs which implement the `EventHandler<T>` trait (where T is a specific event
-implementation).
+Het eventsysteem van Pumpkin-plugins maakt onderscheid tussen twee soorten events: blokkerend en niet-blokkerend. Elk soort
+heeft zijn voordelen:
 
-### What are blocking events?
-
-The Pumpkin Plugin Event System differentiates between two types of events: blocking and non-blocking. Each have their
-benefits:
-
-#### Blocking events
+#### Blokkerende events
 
 ```diff
-Pros:
-+ Can modify the event (like editing the join message)
-+ Can cancel the event
-+ Have a priority system
-Cons:
-- Are executed in sequence
-- Can slow down the server if not implemented well
+Voordelen:
++ Kunnen het event aanpassen (bijvoorbeeld het join-bericht bewerken)
++ Kunnen het event annuleren
++ Hebben een prioriteitssysteem
+Nadelen:
+- Worden achter elkaar uitgevoerd
+- Kunnen de server vertragen als ze niet goed zijn geïmplementeerd
 ```
 
-#### Non-blocking events
+#### Niet-blokkerende events
 
 ```diff
-Pros:
-+ Are executed in parallel
-+ Are executed after all blocking events finish
-+ Can still do some modifications (anything that is behin a Mutex or RwLock)
-Cons:
-- Can not cancel the event
-- No priority system
-- Allow for less control over the event
+Voordelen:
++ Worden gelijktijdig uitgevoerd
++ Worden uitgevoerd nadat alle blokkerende events klaar zijn
++ Kunnen het event nog steeds lezen en erop reageren (bijvoorbeeld de speler een bericht sturen)
+Nadelen:
+- Kunnen het event niet aanpassen of annuleren
+- Hebben geen prioriteitssysteem
+- Bieden minder controle over het event
 ```
 
-### Writing a handler
+### Een handler schrijven
 
-Since our main aim here is to change the welcome message that the player sees when they join a server, we will be
-choosing the blocking event type with a low priority.
+Omdat ons hoofddoel hier is om het welkomstbericht te veranderen dat de speler ziet bij het joinen van een server, kiezen we
+het blokkerende eventtype met een normale prioriteit.
 
-Add this code above the `on_load` method:
 :::code-group
 
 ```rust [lib.rs]
- // [!code ++:4]
-use pumpkin_api_macros::with_runtime;
-use pumpkin::plugin::{player::PlayerJoinEvent, Context, EventHandler};
-use pumpkin_util::text::{color::NamedColor, TextComponent};
+// [!code ++:13]
+use pumpkin_plugin_api::{
+    Context, Plugin, PluginMetadata, Server,
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
+    text::TextComponent,
+};
+use tracing::*;
 
-struct MyJoinHandler; // [!code ++:12]
-
-#[with_runtime(global)]
+struct MyJoinHandler;
 impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
-    fn handle_blocking(&self, _server: &Arc<Server>, event: &mut PlayerJoinEvent) -> BoxFuture<'_, ()> {
-        Box::pin(async move {
-        event.join_message =
-            TextComponent::text(format!("Welcome, {}!", event.player.gameprofile.name))
-                .color_named(NamedColor::Green);
-        })
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| join.join_message = TextComponent::text("Hello, world!"));
     }
 }
 ```
 
 :::
 
-**Explanation**:
+**Uitleg**:
 
-- `struct MyJoinHandler;`: The struct for our event handler
-- `#[with_runtime(global)]`: Pumpkin uses the tokio async runtime, which acts in weird ways across the plugin boundary.
-  Even though it is not necessary in this specific example, it is a good practice to wrap all async `impl`s that
-  interact with async code with this macro.
-- `fn handle_blocking()`: Since we chose for this event to be blocking, it is necessary to implement the
-  `handle_blocking()` method instead of the `handle()` method.
+- `struct MyJoinHandler;`: De struct voor onze eventhandler
+- `handle` is `async` en geeft niets terug. De `EventRef` geeft toegang tot het actuele event: `get` leest het, `set` vervangt het, en `update` leest het, past er een closure op toe en schrijft het terug.
+- Alleen een blokkerende handler kan het event aanpassen. In een niet-blokkerende handler geven `set` en `update` een `EventAccessError` terug. We registreren deze handler als blokkerend, dus de aanpassing wordt doorgevoerd.
 
-### Registering the handler
+### De handler registreren
 
-Now that we have written the event handler, we need to tell the plugin to use it. We can do that by adding a single line
-to the `on_load` method:
+Nu we de eventhandler hebben geschreven, moeten we de plugin vertellen dat hij hem moet gebruiken. Dat doen we door één
+regel toe te voegen aan de methode `on_load`:
 :::code-group
 
 ```rust [lib.rs]
-use pumpkin::plugin::{player::PlayerJoinEvent, Context, EventHandler, EventPriority}; // [!code ++]
-use pumpkin::plugin::{player::PlayerJoinEvent, Context, EventHandler}; // [!code --]
+struct HelloPlugin;
+impl Plugin for HelloPlugin {
+    fn new() -> Self {
+        HelloPlugin
+    }
 
-#[plugin_method]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    server.init_log();
+    fn metadata(&self) -> PluginMetadata {
+        // ...
+    }
 
-    log::info!("Hello, Pumpkin!");
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Hello from the example plugin!");
+        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true);
+        Ok(())
+    }
 
-    server.register_event(Arc::new(MyJoinHandler), EventPriority::Lowest, true).await; // [!code ++]
-
-    Ok(())
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Example plugin unloaded. Goodbye!");
+        Ok(())
+    }
 }
 ```
 
 :::
-Now if we build the plugin and join the server, we should see a green "Welcome !" message with our username!
+Als we de plugin nu bouwen en de server joinen, zouden we het bericht "Hello, world!" moeten zien!
+
+## Een leave-event toevoegen
+
+Probeer als oefening voor de lezer een `PlayerLeaveEvent` toe te voegen.

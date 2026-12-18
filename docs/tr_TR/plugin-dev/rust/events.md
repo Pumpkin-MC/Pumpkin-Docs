@@ -1,17 +1,10 @@
-﻿# Bir Olay İşleyicisi Yazma
+# Bir Olay İşleyicisi Yazma
 
-Olay işleyicileri, eklentilerin ana işlevlerinden biridir. Bir eklentinin sunucunun iç işleyişine dokunmasına ve davranışını değiştirerek başka bir eylem gerçekleştirmesine olanak tanırlar. Basit bir örnek olarak `player_join` olayı için bir işleyici uygulayacağız.
+Olay işleyicileri, eklentilerin ana işlevlerinden biridir. Bir eklentinin sunucunun iç işleyişine dokunmasına ve davranışını değiştirerek başka bir eylem gerçekleştirmesine olanak tanırlar. Basit bir örnek olarak `PlayerJoinEvent` ve `PlayerLeaveEvent` için işleyiciler uygulayacağız.
 
-Pumpkin eklenti olay sistemi, Bukkit/Spigot olay sistemini kopyalamaya çalışır; böylece oradan gelen geliştiriciler Pumpkin'i öğrenirken daha kolay eder.
-Ancak Rust'ın farklı kavramları ve kuralları vardır, bu yüzden her şey Bukkit/Spigot'taki gibi değildir.
-Rust'ta kalıtım yoktur; bunun yerine yalnızca bileşim vardır.
+## Bir olayı uygulama
 
-Olay sistemi, bazı olayları dinamik olarak ele almak için trait'leri kullanır: `Event`, `Cancellable`, `PlayerEvent` vb.
-Cancellable bir Event de olabilir, çünkü bir trait'tir. (TODO: verify this)
-
-## Katılma Olayını Uygulama
-
-Tekil olay işleyicileri, `EventHandler<T>` trait'ini uygulayan struct'lardır (`T` belirli bir olay uygulamasıdır).
+Tekil olay işleyicileri, `EventHandler<E>` trait'ini uygulayan struct'lardır (`E`, `PlayerJoinEvent` gibi belirli bir olaydır).
 
 ### Bloklayıcı olaylar nedir?
 
@@ -20,11 +13,11 @@ Pumpkin eklenti olay sistemi iki tür olayı ayırt eder: bloklayıcı ve blokla
 #### Bloklayıcı olaylar
 
 ```diff
-Pros:
+Artılar:
 + Olayı değiştirebilir (ör. katılma mesajını düzenlemek)
 + Olayı iptal edebilir
 + Öncelik sistemi vardır
-Cons:
+Eksiler:
 - Sırayla yürütülür
 - İyi uygulanmazsa sunucuyu yavaşlatabilir
 ```
@@ -32,42 +25,35 @@ Cons:
 #### Bloklayıcı olmayan olaylar
 
 ```diff
-Pros:
+Artılar:
 + Eşzamanlı yürütülür
 + Tüm bloklayıcı olaylar bittikten sonra yürütülür
-+ Bazı değişiklikler yine yapılabilir (Mutex veya RwLock arkasındaki her şey)
-Cons:
-- Olayı iptal edemez
++ Olayı yine okuyup buna göre hareket edebilir (ör. oyuncuya mesaj göndermek)
+Eksiler:
+- Olayı değiştiremez veya iptal edemez
 - Öncelik sistemi yoktur
 - Olay üzerinde daha az kontrol sağlar
 ```
 
 ### Bir işleyici yazma
 
-Buradaki temel amacımız oyuncunun sunucuya katıldığında gördüğü hoş geldin mesajını değiştirmek olduğu için, düşük öncelikli bloklayıcı olay türünü seçeceğiz.
+Buradaki temel amacımız oyuncunun sunucuya katıldığında gördüğü hoş geldin mesajını değiştirmek olduğu için, normal öncelikli bloklayıcı olay türünü seçeceğiz.
 
-Bu kodu `on_load` yönteminin üstüne ekleyin:
 :::code-group
 
 ```rust [lib.rs]
- // [!code ++:7]
-use pumpkin_api_macros::with_runtime;
-use pumpkin::{
-    plugin::{player::player_join::PlayerJoinEvent, Context, EventHandler, EventPriority},
-    server::Server,
+// [!code ++:13]
+use pumpkin_plugin_api::{
+    Context, Plugin, PluginMetadata, Server,
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
+    text::TextComponent,
 };
-use pumpkin_util::text::{color::NamedColor, TextComponent};
+use tracing::*;
 
-struct MyJoinHandler; // [!code ++:12]
-
-#[with_runtime(global)]
+struct MyJoinHandler;
 impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
-    fn handle_blocking(&self, _server: &Arc<Server>, event: &mut PlayerJoinEvent) -> BoxFuture<'_, ()> {
-        Box::pin(async move {
-        event.join_message =
-            TextComponent::text(format!("Welcome, {}!", event.player.gameprofile.name))
-                .color_named(NamedColor::Green);
-        })
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| join.join_message = TextComponent::text("Hello, world!"));
     }
 }
 ```
@@ -77,8 +63,8 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 **Açıklama**:
 
 - `struct MyJoinHandler;`: Olay işleyicimiz için struct
-- `#[with_runtime(global)]`: Pumpkin tokio async runtime'ını kullanır ve bu, eklenti sınırı boyunca garip davranabilir. Bu örnekte zorunlu olmasa da, async kodla etkileşime giren tüm async `impl`'leri bu macro ile sarmak iyi bir pratiktir.
-- `fn handle_blocking()`: Bu olayın bloklayıcı olmasını seçtiğimiz için `handle()` yerine `handle_blocking()` yöntemini uygulamak gerekir.
+- `handle` `async`'tir ve hiçbir şey döndürmez. `EventRef`, canlı olaya erişim sağlar: `get` olayı okur, `set` olayın yerine yenisini koyar, `update` ise olayı okuyup bir closure uygular ve geri yazar.
+- Olayı yalnızca bloklayıcı bir işleyici değiştirebilir. Bloklayıcı olmayan bir işleyicide `set` ve `update` bir `EventAccessError` döndürür. Bu işleyiciyi bloklayıcı olarak kaydedeceğiz, bu yüzden güncelleme uygulanır.
 
 ### İşleyiciyi kaydetme
 
@@ -86,26 +72,32 @@ Artık olay işleyicisini yazdığımıza göre, eklentiye bunu kullanmasını s
 :::code-group
 
 ```rust [lib.rs]
-use pumpkin::{
-    plugin::{player::player_join::PlayerJoinEvent, Context, EventHandler, EventPriority}, // [!code ++]
-    server::Server,
-};
-use pumpkin::{
-    plugin::{player::player_join::PlayerJoinEvent, Context, EventHandler}, // [!code --]
-    server::Server,
-};
+struct HelloPlugin;
+impl Plugin for HelloPlugin {
+    fn new() -> Self {
+        HelloPlugin
+    }
 
-#[plugin_method]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    server.init_log();
+    fn metadata(&self) -> PluginMetadata {
+        // ...
+    }
 
-    log::info!("Hello, Pumpkin!");
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Hello from the example plugin!");
+        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true);
+        Ok(())
+    }
 
-    server.register_event(Arc::new(MyJoinHandler), EventPriority::Lowest, true).await; // [!code ++]
-
-    Ok(())
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Example plugin unloaded. Goodbye!");
+        Ok(())
+    }
 }
 ```
 
 :::
-Artık eklentiyi derleyip sunucuya katıldığımızda, kullanıcı adımızla birlikte yeşil bir "Welcome" mesajı görmeliyiz!
+Artık eklentiyi derleyip sunucuya katıldığımızda "Hello, world!" mesajını görmeliyiz!
+
+## Ayrılma olayı ekleme
+
+Okuyucu için bir alıştırma olarak, bir `PlayerLeaveEvent` eklemeyi deneyin.
