@@ -12,7 +12,7 @@ enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -33,7 +33,7 @@ stun_servers = []
 - **`online_mode`**: Gibt an, ob die Xbox-Live-Authentifizierung für Bedrock-Spieler erzwungen wird (Standard: `true`).
 - **`max_players`**: Maximale Anzahl gleichzeitiger Bedrock-Spieler (`0` deaktiviert das Limit, Standard: `1000`).
 - **`view_distance`**: Maximale Chunk-Sichtweite, die an Bedrock-Clients gesendet wird (Standard: `16`).
-- **`simulation_distance`**: Maximale Tick-Simulationsdistanz für Bedrock-Spieler (Standard: `10`).
+- **`simulation_distance`**: Maximale Tick-Simulationsdistanz für Bedrock-Spieler (Standard: `16`).
 - **`motd`**: „Message of the Day“, die in der Bedrock-Serverliste angezeigt wird.
 - **`username_prefix`**: Optionales Präfix, das Bedrock-Spieler-Gamertags vorangestellt wird (z. B. `"."` oder `"*"`), um Namenskollisionen mit Java-Edition-Accounts auf Crossplay-Servern zu verhindern (Standard: `""`).
 - **`replace_username_spaces`**: Gibt an, ob Leerzeichen in Bedrock-Gamertags automatisch durch Unterstriche `_` ersetzt werden, damit Spielernamen in Minecraft-Befehlen verwendet werden können (Standard: `true`).
