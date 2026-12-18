@@ -12,7 +12,7 @@ This guide covers architectural and configuration differences when transitioning
 | **Startup Command** | `java [flags] -jar server.jar` | `./pumpkin` |
 | **Tick Loop** | Single-threaded tick loop with async worker offloading | Multithreaded tick execution across CPU cores |
 | **Plugin Format** | Java bytecode (`.jar`) targeting Bukkit API | WebAssembly (`.wasm`), or `.jar` via PatchBukkit |
-| **Plugin Languages** | Java, Kotlin, Scala | Rust, Python, Kotlin, C#, Go, C |
+| **Plugin Languages** | Java, Kotlin, Scala | Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, TypeScript |
 | **Configuration** | `server.properties`, `paper.yml`, `spigot.yml` | `pumpkin.toml` (TOML format) |
 | **Memory Management** | JVM Garbage Collection | Native OS memory allocation |
 
@@ -23,7 +23,7 @@ This guide covers architectural and configuration differences when transitioning
 ### WebAssembly Plugins
 Pumpkin's primary plugin format is WebAssembly (`.wasm`):
 - **Isolation**: Plugins run in a sandboxed WebAssembly runtime.
-- **Language Support**: Plugins can be compiled to WASM from Rust, Python, Go, C#, C, or Kotlin.
+- **Language Support**: Plugins can be compiled to WASM from Rust, Java, Python, Go, C#, C, Kotlin, D, Zig, or TypeScript.
 - **Custom Plugins**: For porting custom Bukkit plugins to Pumpkin, see the [Developer Migration Guide](../plugin-dev/migrating-from-bukkit/index).
 
 ### Bukkit Plugin Compatibility: PatchBukkit

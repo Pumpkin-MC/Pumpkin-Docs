@@ -54,4 +54,4 @@ Explore the contributor documentation to understand how Pumpkin works and how to
 > [!NOTE]
 > If you are looking to build third-party plugins that extend Pumpkin rather than contributing to the server itself, please check out the dedicated **[Plugin Development](/plugin-dev/introduction)** section.
 >
-> Pumpkin supports writing plugins in **Rust**, **Python**, **C#**, **C**, **Go**, and **Kotlin** powered by our WebAssembly (Wasmtime) runtime and WIT interfaces.
+> Pumpkin supports writing plugins in **Rust**, **Java**, **Python**, **C#**, **C**, **Go**, **Kotlin**, **D**, **Zig**, and **TypeScript** powered by our WebAssembly (Wasmtime) runtime and WIT interfaces.

@@ -297,6 +297,20 @@ export const de = defineConfig({
                         ],
                     },
                     {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "Schnellstart",
+                                link: "/de/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "Erster Befehl",
+                                link: "/de/plugin-dev/java/first-command",
+                            },
+                        ],
+                    },
+                    {
                         text: "Python",
                         collapsed: true,
                         items: [

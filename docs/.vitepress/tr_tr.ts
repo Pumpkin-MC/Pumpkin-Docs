@@ -298,6 +298,20 @@ export const trTR = defineConfig({
                         ],
                     },
                     {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "Hızlı Başlangıç",
+                                link: "/tr_TR/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "İlk Komut",
+                                link: "/tr_TR/plugin-dev/java/first-command",
+                            },
+                        ],
+                    },
+                    {
                         text: "Python",
                         collapsed: true,
                         items: [

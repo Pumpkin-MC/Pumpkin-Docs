@@ -7,7 +7,7 @@ Welcome to the **Admin Section** for Pumpkin server administrators. Pumpkin is a
 ## Key Features for Server Admins
 
 - **Extreme Multithreading**: Designed from the ground up for modern multi-core processors.
-- **WASM Plugin Architecture**: Secure, sandboxed plugin execution in Rust, Python, Kotlin, C#, Go, or C without JVM overhead.
+- **WASM Plugin Architecture**: Secure, sandboxed plugin execution in Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, or TypeScript without JVM overhead.
 - **Native Cross-Proxy Support**: Out-of-the-box support for Velocity, BungeeCord, and modern proxy forwarding.
 - **TOML-Based Configuration**: Clean, human-readable configuration files located in `pumpkin.toml` and feature-specific TOML configs.
 

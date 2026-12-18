@@ -304,6 +304,20 @@ export const zhCN = defineConfig({
                         ],
                     },
                     {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "快速入门",
+                                link: "/zh_cn/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "首个命令",
+                                link: "/zh_cn/plugin-dev/java/first-command",
+                            },
+                        ],
+                    },
+                    {
                         text: "Python",
                         collapsed: true,
                         items: [

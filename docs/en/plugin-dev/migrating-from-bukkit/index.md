@@ -8,7 +8,7 @@ The table below contrasts the legacy Bukkit/Paper paradigm with Pumpkin's modern
 
 | Concept | Bukkit / Spigot / Paper | Pumpkin |
 | :--- | :--- | :--- |
-| **Language Support** | Java / Kotlin / Scala (JVM) | Rust, Python, Kotlin, C#, Go, C |
+| **Language Support** | Java / Kotlin / Scala (JVM) | Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, TypeScript |
 | **Binary Output** | `.jar` Java Archive | `.wasm` WebAssembly Component |
 | **Plugin Descriptor** | `plugin.yml` file | Programmatic `PluginMetadata` struct |
 | **Lifecycle Hooks** | `onEnable()` / `onDisable()` | `on_load(context)` / `on_unload(context)` |
