@@ -27,10 +27,11 @@ By default, `await player.give(item)` returns a leftover `Item`, or `None`
 if the entire stack fit. The SDK copies items when handing them to
 inventories or menus, so you can reuse the original stack.
 
-Read a slot with `player.inventory[slot]` (`None` if empty). Use
-`inventory.count("diamond")` to count matching items,
-`await inventory.set(slot, item)` to replace a stack, or
-`await inventory.take(slot)` to remove and return it.
+Read a slot with `player.inventory[slot]` (`None` if empty). The returned
+item is detached from the slot. After editing it, call
+`await inventory.set(slot, item)` to apply your changes. Use
+`inventory.count("diamond")` to count matching items or
+`await inventory.take(slot)` to remove and return a stack.
 The player inventory also exposes `main_hand`, `off_hand`, `armor`, and
 `selected_slot`.
 

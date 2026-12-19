@@ -67,8 +67,10 @@ pass `permission=` instead of `default=`. Short permission names use the
 exact plugin name from `plugin.toml` as their namespace. To reference
 another plugin's permission, use its full `plugin-name:node`.
 
-Aliases belong on the root command and apply to the entire group. If you
-register a root handler, its permission also applies to the group.
+Aliases belong on the root command and apply to the entire group. A root
+handler's permission also applies to every subcommand, so registration
+rejects public subcommands under a restricted root. To keep a
+subcommand public, make the root public or omit the root handler.
 Subcommand permissions are checked on execution and for custom
 suggestions; a restricted subcommand can still appear in Minecraft's
 command tree.

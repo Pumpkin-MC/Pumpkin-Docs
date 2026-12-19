@@ -43,13 +43,15 @@ def sethome(player: Player):
 `ctx.config()` creates `config.json` on first load if it is missing.
 Pass `create=False` to use defaults in memory when the file is missing.
 For read-only loading, request `fs.read.data` instead of write access.
+Config fills in missing defaults, including nested keys, each time it loads.
 `ctx.storage()` defaults to `data.json` and writes only when you save.
+Storage uses defaults only when the file is missing. Once you save a
+deletion, reloading the file does not restore the deleted key.
 Use string keys and JSON values in both mappings.
 
 Call `save()` after changing values, or group synchronous changes in
 `with store.edit():` to save automatically and roll back in-memory changes
-if an exception occurs. `reload()` reads the file again and fills in
-missing defaults, including nested keys. Keep one mapping per file to
+if an exception occurs. `reload()` reads the file again. Keep one mapping per file to
 avoid overwriting changes from a second mapping.
 
 ## Scheduling tasks
