@@ -45,8 +45,9 @@ def reply_to_ping(event):
 ```
 
 Listeners are blocking by default. Assign fields directly or call
-`event.cancel()` on a cancellable event; the SDK passes edits back to
-Pumpkin when the callback finishes. You do not need to return the event.
+`event.cancel()` to stop a cancellable event. The SDK passes edits back to
+Pumpkin when the callback finishes. Not every event can be cancelled:
+check for a `cancelled` field in its event record. You do not need to return the event.
 Pumpkin determines which edits take effect. For a listener that only
 observes the event, pass `blocking=False`. Use `priority=` with a `Priority`
 value to change its priority from `Priority.NORMAL`.
@@ -54,6 +55,41 @@ value to change its priority from `Priority.NORMAL`.
 Use the event and its resources within the callback. For low-level fields
 or variants, `event.raw` exposes the generated binding. Use its getter and
 setter directly when editing raw data; avoid mixing raw and wrapper edits.
+
+## Protecting blocks
+
+Replace `main.py` with this example to prevent all block breaks handled by
+the listener:
+
+```python [main.py]
+from pumpkin_api.simple import listen
+
+
+def on_load():
+    listen(on_block_break)
+
+
+def on_block_break(event):
+    event.cancel()
+```
+
+To protect just part of a world, check `event.target_world` and
+`event.block_pos` before calling `cancel()`.
+
+## Finding event names and fields
+
+| Listener name | Common fields |
+| --- | --- |
+| `on_player_join` | `player`, `join_message` |
+| `on_player_chat` | `player`, `message`, `recipients`, `cancelled` |
+| `on_block_break` | `target_world`, `block_pos`, `player` (can be `None`), `cancelled` |
+| `on_inventory_click` | `window_type`, `slot`, `clicked_item`, `cancelled` |
+| `on_inventory_close` | `player`, `window_type` (no `cancelled` field) |
+
+For the full list, see the `event-type` enum and the corresponding
+`*-event` records in [the SDK's WIT event definitions](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/blob/432e61d3891e5d9845d92c3df173c2c1e28c3277/event.wit).
+WIT names use hyphens; Python uses underscores, for example `block-pos`
+becomes `event.block_pos`.
 
 ## Class-based plugins
 

@@ -33,7 +33,8 @@ item is detached from the slot. After editing it, call
 `inventory.count("diamond")` to count matching items or
 `await inventory.take(slot)` to remove and return a stack.
 The player inventory also exposes `main_hand`, `off_hand`, `armor`, and
-`selected_slot`.
+`selected_slot`. See [When to use `await`](./players-and-worlds#when-to-use-await)
+for the difference between reading an inventory slot and reading a menu slot.
 
 ## Opening a menu
 
@@ -57,8 +58,10 @@ items. Create a new menu for each open; opening it hands the menu to Pumpkin.
 To respond to clicks or closes, register `on_inventory_click` or
 `on_inventory_close` with [`listen`](./events). Click events provide a
 screen type (`event.window_type`) when available, a slot, and the
-clicked item (`event.clicked_item`) when present. They do not identify a
-specific menu instance, so the SDK does not route clicks to individual menus.
+clicked item (`event.clicked_item`) when present. Neither the wrapper nor
+`event.raw` identifies which menu instance was clicked. A screen type and
+slot number can match multiple menus, so they cannot reliably identify a
+button in a particular menu.
 
 ## Registering recipes
 

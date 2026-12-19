@@ -21,7 +21,26 @@ or `hello` in the server console. The SDK uses the function name as the
 command name here. To choose a different name, pass it first, as in
 `register_command("greet", hello)`.
 
+If a script command reports `An internal error occurred while running this command.`,
+check the server console or log for the traceback.
+
 ## Adding arguments
+
+Replace `main.py` with this standalone `/greet <name>` example:
+
+```python [main.py]
+from pumpkin_api.simple import register_command
+
+
+def on_load():
+    register_command(greet)
+
+
+def greet(sender, name: str):
+    sender.send_message(f"Hello, {name}!")
+```
+
+Build and install the plugin, then try `/greet Alex`.
 
 The first parameter is the sender. Annotate it as `Player` for a
 player-only command, leave it unannotated to accept players and the

@@ -25,10 +25,20 @@ async def restore(player: Player):
     player.play_sound(Sound.ENTITY_PLAYER_LEVELUP)
 ```
 
-Read or assign properties such as `player.health` directly. Use `await`
-inside an `async def` when an operation is asynchronous, as with
-`player.set_food()` or `player.teleport()`. Players also expose their
-current world, position, and [inventory](./items).
+Players also expose their current world, position, and [inventory](./items).
+
+## When to use `await`
+
+An SDK method declared with `async def` returns a coroutine when called.
+Use `await` to run it and get its result. Make the enclosing callback
+`async def` too. Properties and synchronous methods are used directly.
+
+| Operation | Use |
+| --- | --- |
+| Read a name or set health | `player.name`, `player.health = player.max_health` |
+| Set food | `await player.set_food(20)` |
+| Create and give an item | `item = await Item.create("diamond")`, then `await player.give(item)` |
+| Read an inventory slot or a menu slot | `player.inventory[slot]`, `await menu.get(slot)` |
 
 ## Changing a world and spawning entities
 
