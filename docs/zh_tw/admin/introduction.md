@@ -18,6 +18,7 @@
 探索以下管理指南：
 
 - [從 Bukkit / Paper / Spigot 伺服器遷移](./migrating-from-bukkit) — 伺服器管理、插件、世界儲存和效能方面的核心差異。
+- [啟動選項與世界轉換](./startup-options) — 啟動旗標、世界格式轉換、自動世界升級與崩潰報告。
 - [服主與託管服務商指南](./server-hosters) — 為 Pumpkin 適配託管面板、容器、連接埠分配及生命週期鉤子。
 - [將 Pumpkin 作為 systemd 服務執行](./systemd-service) — 適用於 Linux 伺服器的安全強化單元檔案：開機自動啟動、乾淨的 `SIGTERM` 關閉、自動重新啟動、記憶體上限和 `journalctl` 日誌記錄。
 - [伺服器資料檔案](./data-files) — `data/` 中用於管理員、白名單、封禁和玩家檔案快取的 JSON 檔案。

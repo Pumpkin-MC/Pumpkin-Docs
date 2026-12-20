@@ -38,7 +38,7 @@ type = "anvil"
 Pumpkin 是由 Rust 編譯而成的獨立原生執行檔（Linux/macOS 上為 `pumpkin`，Windows 上為 `pumpkin.exe`）：
 - **極簡基礎映像**：除非使用者明確安裝了可選的 [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) 相容層，否則容器內無需安裝 Java 執行環境（JRE/JDK）。極簡 Linux 映像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:master`）均可開箱即用。
 - **預編譯二進位檔案**：面向 `x86_64` 與 `aarch64`（Linux、Windows、macOS）的官方二進位檔案發佈在 [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) 和[下載頁面](https://pumpkinmc.org/download)。
-- **直接啟動**：直接在伺服器工作目錄中執行 `./pumpkin`。**請勿**傳遞 JVM 啟動引數（如 `-Xms`、`Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`），因為二進位程式會拒絕未知的命令列標誌。
+- **直接啟動**：直接在伺服器工作目錄中執行 `./pumpkin`。不需要傳遞 JVM 啟動引數（如 `-Xms`、`-Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`）；無法辨識的引數會被忽略並輸出警告。支援的啟動旗標請參見[啟動選項與世界轉換](./startup-options)。
 
 ---
 
@@ -116,6 +116,7 @@ secret = ""
 請確保容器防火牆規則允許存取以下出站 HTTPS（`443`）端點：
 - **Mojang / Xbox Live 身分驗證**：用於正版線上模式（online-mode）工作階段與材質皮膚驗證。
 - **Pumpkin 插件市集 (`https://market.pumpkinmc.org`)**：在啟動時用於驗證已簽章的市集 WASM 插件（`[plugins] verify_signatures = true`）。
+- **Pumpkin 更新檢查器 (`https://api.github.com`)**：當 `[update_checker] enabled = true` 時在啟動時查詢（參見[更新檢查器設定](../config/update-checker)）。
 - **Pumpkin 遙測 (`https://telemetry.pumpkinmc.org`)**：接收可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。 這是預設位址。升級後請檢查 `pumpkin.toml` 中的 `telemetry.endpoint`。若仍指向插件市集，請允許連線至設定中的主機，或將位址更新為 `https://telemetry.pumpkinmc.org/v1/heartbeat`。
 
 ---

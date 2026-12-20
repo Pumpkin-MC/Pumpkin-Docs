@@ -18,6 +18,7 @@ Welcome to the **Admin Section** for Pumpkin server administrators. Pumpkin is a
 Explore the following administration guides:
 
 - [Migrating from Bukkit / Paper / Spigot Server](./migrating-from-bukkit) — Key differences in server administration, plugins, world storage, and performance.
+- [Startup Options & World Conversion](./startup-options) — Startup flags, world format conversion, automatic world upgrades, and crash reports.
 - [Guide for Server Hosters](./server-hosters) — Adapting hosting panels, containers, port allocations, and lifecycle hooks for Pumpkin.
 - [Running Pumpkin as a systemd Service](./systemd-service) — A hardened unit file for Linux servers: auto-start, clean `SIGTERM` shutdown, restarts, memory cap and `journalctl` logging.
 - [Server Data Files](./data-files) — The JSON files for operators, the whitelist, bans and the profile cache in `data/`.

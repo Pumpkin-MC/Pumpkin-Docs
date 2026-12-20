@@ -46,6 +46,7 @@ export const enUS = defineConfig({
                 items: [
                     { text: "Overview", link: "/admin/introduction" },
                     { text: "Migrating from Bukkit", link: "/admin/migrating-from-bukkit" },
+                    { text: "Startup & World Conversion", link: "/admin/startup-options" },
                     { text: "Server Hosters Guide", link: "/admin/server-hosters" },
                     { text: "systemd Service", link: "/admin/systemd-service" },
                     { text: "Vine Behind nginx", link: "/admin/vine-behind-nginx" },
@@ -56,6 +57,7 @@ export const enUS = defineConfig({
                         items: [
                             { text: "Introduction", link: "/config/introduction" },
                             { text: "Basic", link: "/config/basic" },
+                            { text: "Java Edition", link: "/config/java" },
                             { text: "World", link: "/config/world" },
                             { text: "Chat & Anti-Spam", link: "/config/chat" },
                             { text: "Commands", link: "/config/commands" },
@@ -68,6 +70,7 @@ export const enUS = defineConfig({
                             { text: "Plugins", link: "/config/plugins" },
                             { text: "Server Links", link: "/config/server-links" },
                             { text: "Player Data", link: "/config/player-data" },
+                            { text: "Update Checker", link: "/config/update-checker" },
                             { text: "Logging", link: "/config/logging" },
                             { text: "Query", link: "/config/query" },
                             { text: "Management (MSMP)", link: "/config/management" },
