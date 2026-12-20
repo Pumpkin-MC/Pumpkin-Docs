@@ -1,8 +1,16 @@
-﻿# Yeni bir proje oluşturma
+# Yeni bir proje oluşturma
 
 Pumpkin eklentileri, [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) derleme sistemini kullanır.
 
-Bu eklenti için tam kod, [GitHub'da bir şablon](https://github.com/vyPal/Hello-Pumpkin) olarak bulunabilir.
+Bu eklenti için tam kod, [GitHub'da bir şablon](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm) olarak bulunabilir.
+
+## Toolchain'i kurma
+
+Bir eklentiyi derleyebilmemiz için `wasm32-wasip3` hedefinin kurulu olması gerekir. Hedefi şu komutla kurabilirsiniz:
+
+```bash
+rustup target add wasm32-wasip3
+```
 
 ## Yeni bir crate başlatma
 
@@ -12,12 +20,22 @@ Bu eklenti için tam kod, [GitHub'da bir şablon](https://github.com/vyPal/Hello
 cargo new <project-name> --lib
 ```
 
-Bu, içinde birkaç dosya bulunan bir klasör oluşturur. Klasör yapısı şöyle görünmelidir:
+Bunun ardından `.cargo` adlı yeni bir klasör oluşturup içine aşağıdaki içeriğe sahip bir `config.toml` dosyası ekleyeceğiz:
+
+```toml [config.toml]
+[build]
+target = "wasm32-wasip3"
+```
+
+Sonuçta yeni klasör yapınız şöyle görünmelidir:
 
 ```bash
-â”œâ”€â”€ Cargo.toml
-â””â”€â”€ src
-    â””â”€â”€ lib.rs
+├── .cargo/
+│   └── config.toml
+├── src/
+│   └── lib.rs
+├── Cargo.toml
+└── Cargo.lock
 ```
 
 ## Crate'i yapılandırma
@@ -27,11 +45,11 @@ Pumpkin eklentileri çalışma zamanında dinamik kütüphaneler olarak yüklend
 
 ```toml [Cargo.toml]
 [package]
-name = "hello-pumpkin"
+name = "hello-pumpkin-wasm"
 version = "0.1.0"
 edition = "2024"
 
-[lib] // [!code ++:3]
+[lib] // [!code ++:2]
 crate-type = ["cdylib"]
 
 [dependencies]
@@ -39,7 +57,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Sonra bazı temel bağımlılıklar eklememiz gerekiyor. Pumpkin hâlâ erken geliştirme aşamasında olduğu için iç crate'ler crates.io'da yayımlanmıyor; bu yüzden Cargo'ya bağımlılıkları doğrudan GitHub'dan indirmesini söylemeliyiz.
+Sonra [crates.io](https://crates.io) üzerinden bazı temel bağımlılıklar eklememiz gerekiyor:
 :::code-group
 
 ```toml [Cargo.toml]
@@ -52,23 +70,15 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:13]
-# This is the base crate with most high-level type definitions
-pumpkin = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin" } 
-# Other utilities used by Pumpkin (e.g. TextComponent, Vectors...)
-pumpkin-util = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin-util" }
-# Macros for easier plugin development
-pumpkin-api-macros = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin-api-macros" }
-
-# A rust asynchronous runtime
-tokio = "1.48"
-# Logging
-log = "0.4"
+// [!code ++:3]
+# Eklenti oluşturmayı kolaylaştıran ve WIT tanımlarını içeren API crate'i
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+tracing = "0.1"
 ```
 
 :::
 
-Daha iyi performance ve daha küçük dosya boyutları için Link-Time Optimization (LTO) etkinleştirmenizi öneririz.  
+Daha iyi performans ve daha küçük dosya boyutları için Link-Time Optimization (LTO) etkinleştirmenizi öneririz.
 Bunun derleme süresini artıracağını unutmayın.
 :::code-group
 

@@ -1,52 +1,51 @@
-# Einen Kommando-Handler schreiben
+# Einen Befehls‑Handler schreiben
 
-In Minecraft sind Befehle der Hauptweg, über den sowohl normale Spieler als auch Operatoren mit dem Spiel auf einer niedrigeren Ebene interagieren. Sie können für eine Vielzahl von Aufgaben genutzt werden – von einfachen Chat-Nachrichten bis hin zu komplexen Serververwaltungsaktionen. In diesem Tutorial erstellen wir einen einfachen Schere‑Stein‑Papier‑Befehl, mit dem Spieler gegen den Server antreten können.
+In Minecraft sind Befehle der Hauptweg, über den sowohl normale Spieler als auch Operatoren mit dem Spiel auf einer niedrigeren Ebene interagieren. Sie können für eine Vielzahl von Aufgaben genutzt werden – von einfachen Chat‑Nachrichten bis hin zu komplexen Serververwaltungsbefehlen. In diesem Tutorial erstellen wir einen einfachen Schere‑Stein‑Papier‑Befehl, mit dem Spieler gegen den Server antreten können.
 
-Pumpkin besitzt ein eigenes System zur Befehlsverarbeitung, das auf einem "Baum" basiert, welcher die genaue Struktur des Befehls und seiner Argumente beschreibt. Jeder Knoten im Baum repräsentiert einen Befehl oder ein Argument; der Baum wird traversiert, um den auszuführenden Befehl und seine Parameter zu bestimmen.
+Pumpkin besitzt ein eigenes System zur Befehlsverarbeitung, das auf einem „Baum“ basiert, der die genaue Struktur des Befehls und seiner Argumente beschreibt. Jeder Knoten im Baum repräsentiert einen Befehl oder ein Argument; der Baum wird traversiert, um den auszuführenden Befehl und seine Parameter zu bestimmen.
 
-Befehle in Pumpkin sind asynchron, das heißt, sie blockieren während ihrer Ausführung nicht den Haupt-Thread. Dadurch wird die Ressourcennutzung effizienter und die Spielerfahrung flüssiger.
-
-Wir möchten außerdem [ploxxxy](https://github.com/ploxxxy) für das ursprüngliche [Rock-Paper-Scissors Plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) danken, auf dem dieses Tutorial basiert.
+Wir möchten außerdem [ploxxxy](https://github.com/ploxxxy) für das ursprüngliche [Rock-Paper-Scissors‑Plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) danken, auf dem dieses Tutorial basiert.
 
 ## Grundlagen hinzufügen
 
-Jeder Befehl in Pumpkin wird als Struktur definiert, die das Trait `CommandExecutor` implementiert. Dieses Trait verlangt die Implementierung einer Methode `execute`, welche den Sender, den Server und die konsumierten Argumente entgegennimmt und `Result<(), CommandError>` zurückgibt. Definieren wir diese Struktur jetzt:
+Jeder Befehl in Pumpkin wird als Struktur definiert, die das Trait `CommandHandler` implementiert. Dieses Trait verlangt die Implementierung einer `async`‑Methode `handle`, die den Sender, den Server und die konsumierten Argumente entgegennimmt und `Result<i32, CommandError>` zurückgibt. Definieren wir diese Struktur jetzt:
 
 ```rust
-use pumpkin::{
-    command::{ // [!code ++:4]
-        args::ConsumedArgs, dispatcher::CommandError, tree::builder::literal, tree::CommandTree,
-        CommandExecutor, CommandSender,
-    },
-    plugin::{player::player_join::PlayerJoinEvent, Context, EventHandler, EventPriority},
-    server::Server,
+use pumpkin_plugin_api::{
+    Context, Plugin, PluginMetadata, Server,
+    command::{Command, CommandError, CommandNode, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
+    permission::{Permission, PermissionDefault},
+    text::{NamedColor, TextComponent},
 };
 
-struct RockPaperScissorsExecutor; // [!code ++]
-
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+struct RockPaperScissorsExecutor;
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async {
-            Ok(())
-        })
+        _sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        Ok(1)
     }
 }
 ```
 
-Dieser Code definiert eine leere Struktur `RockPaperScissorsExecutor`, die das Trait `CommandExecutor` implementiert. Die `execute`‑Methode liefert aktuell einfach `Ok(())` zurück.
+Dieser Code definiert eine leere Struktur `RockPaperScissorsExecutor`, die das Trait `CommandHandler` implementiert. Die Methode `handle` liefert aktuell einfach `Ok(1)` zurück.
+Die Imports enthalten bereits die Typen, die wir später in diesem Tutorial verwenden.
 
-## Hilfs-Enums hinzufügen
+## Hilfs‑Enums hinzufügen
 
-Um uns die Logik zu vereinfachen, definieren wir zwei Enums für mögliche Spielzüge und Spielausgänge sowie Hilfsfunktionen zur Zufallsauswahl und zur Auswertung des Ergebnisses. Füge diese deinem Plugin hinzu:
+Installiere zuerst die `rand`‑Crate mit
+
+```bash
+cargo add rand
+```
+
+Um uns die Logik zu vereinfachen, definieren wir außerdem zwei Enums für die möglichen Spielzüge und Spielausgänge sowie Hilfsfunktionen zur Zufallsauswahl und zur Auswertung des Ergebnisses. Füge diese deinem Plugin hinzu:
 
 ```rust
-use rand::{rng, Rng};
-
 #[derive(PartialEq, Debug, Clone, Copy)]
 enum Choice {
     Rock,
@@ -77,7 +76,7 @@ impl Choice {
 
 fn get_random_choice() -> Choice {
     let choices = [Choice::Rock, Choice::Paper, Choice::Scissors];
-    let index = rng().random_range(0..3);
+    let index = rand::random_range(0..3);
     choices[index]
 }
 ```
@@ -88,136 +87,126 @@ Nun müssen wir die Struktur `RockPaperScissorsExecutor` anpassen, damit sie ein
 struct RockPaperScissorsExecutor(Choice); // [!code ++]
 struct RockPaperScissorsExecutor; // [!code --]
 
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async move { // [!code ++:3]
-            let player_choice = self.0; 
-            let computer_choice = get_random_choice();
-            Ok(())
-        })
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        let player_choice = self.0; // [!code ++:3]
+        let computer_choice = get_random_choice();
+        Ok(1)
     }
 }
 ```
 
-Dieser Code erlaubt es uns später, die Spielerwahl zu übergeben und mit der Wahl des Servers zu vergleichen, um das Ergebnis zu bestimmen.
+Dieser Code erlaubt es uns später, die Spielerwahl zu übergeben und mit der Wahl des Servers zu vergleichen, um das Ergebnis des Spiels zu bestimmen.
 
-## Spiel-Logik implementieren
+## Spiel‑Logik implementieren
 
-Nun implementieren wir die eigentliche Spiel-Logik und zeigen das Ergebnis an den Spieler.
+Nun implementieren wir die eigentliche Spiel‑Logik und zeigen das Ergebnis den Spielern.
 
-Zuerst zeigen wir dem Spieler seine Wahl sowie die Wahl des Servers. Füge diesen Code hinzu:
+Zuerst zeigen wir dem Spieler seine Wahl sowie die Wahl des Servers. Füge diesen Code deinem Plugin hinzu:
 
 ```rust
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async move {
-            let player_choice = self.0;
-            let computer_choice = get_random_choice();
-            
-            sender // [!code ++:15]
-                .send_message(
-                    TextComponent::text("Du wählst: ")
-                        .add_text(format!("{:?}", player_choice))
-                        .color_named(NamedColor::Aqua),
-                )
-                .await;
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        let player_choice = self.0;
+        let computer_choice = get_random_choice();
 
-            sender
-                .send_message(
-                    TextComponent::text("Ich wähle: ")
-                        .add_text(format!("{:?}", computer_choice))
-                        .color_named(NamedColor::Gold),
-                )
-                .await;
-            
-            Ok(())
-        })
+        // [!code ++:9]
+        let you_chose = TextComponent::text("Du wählst: ")
+            .add_child(TextComponent::text(&format!("{:?}", player_choice)))
+            .color_named(NamedColor::Aqua);
+        sender.send_message(you_chose);
+
+        let i_chose = TextComponent::text("Ich wähle: ")
+            .add_child(TextComponent::text(&format!("{:?}", computer_choice)))
+            .color_named(NamedColor::Gold);
+        sender.send_message(i_chose);
     }
 }
 ```
 
-Als Nächstes berechnen wir das Ergebnis und zeigen es dem Spieler:
+Als Nächstes berechnen wir das Ergebnis und zeigen es dem Spieler. Füge diesen Code deinem Plugin hinzu:
 
 ```rust
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async move {
-            // Existierender Code
-            
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        // Existierender Code
 
-            match player_choice.beats(&computer_choice) { // [!code ++:19]
-                Outcome::Win => {
-                    sender
-                        .send_message(TextComponent::text("Du gewinnst!").color_named(NamedColor::Green))
-                        .await;
-                }
-                Outcome::Lose => {
-                    sender
-                        .send_message(TextComponent::text("Du verlierst!").color_named(NamedColor::Red))
-                        .await;
-                }
-                Outcome::Draw => {
-                    sender
-                        .send_message(
-                            TextComponent::text("Unentschieden!").color_named(NamedColor::Yellow),
-                        )
-                        .await;
-                }
-            }
-            
-            Ok(())
-        })
+        let message = match player_choice.beats(&computer_choice) { // [!code ++:6]
+            Outcome::Win => TextComponent::text("Du gewinnst!").color_named(NamedColor::Green),
+            Outcome::Lose => TextComponent::text("Du verlierst!").color_named(NamedColor::Red),
+            Outcome::Draw => TextComponent::text("Unentschieden!").color_named(NamedColor::Yellow),
+        };
+        sender.send_message(message);
+
+        Ok(1)
     }
 }
 ```
 
-Damit ist die Kernlogik abgeschlossen. Es fehlt nur noch die Registrierung des Befehls.
+Damit ist die Kernlogik abgeschlossen. Es fehlt nur noch eine letzte Sache.
 
 ## Befehlsbaum erstellen und registrieren
 
-Wie bereits erwähnt müssen wir einen Befehlsbaum erstellen und beim Server registrieren. Dadurch können Spieler unseren Plugin-Befehl ausführen.
+Wie bereits erwähnt müssen wir einen Befehlsbaum erstellen und beim Server registrieren. Dadurch können Spieler die Befehle unseres Plugins ausführen.
 
-Der Baum wird über `CommandTree::new()` initialisiert. Diese Funktion nimmt zwei Argumente: eine Liste aus Namen (der erste ist der Hauptname, die folgenden sind Aliasse) sowie eine Beschreibung des Befehls für das Hilfe-Menü. Anschließend fügen wir mit `.then()` "Äste" hinzu. Diese Methode akzeptiert ein "Blatt", das mit `literal()`, `argument()` oder `require()` erstellt werden kann.
+Einen Befehlsbaum zu bauen ist nicht schwer, aber man muss die genaue Struktur des Befehls und seiner Argumente kennen. In unserem Fall haben wir einen Befehl namens `rock-paper-scissors`, der ein erforderliches Argument entgegennimmt (die Wahl des Spielers).
 
-Für Schere‑Stein‑Papier erstellen wir drei getrennte Äste – jeweils ein `literal()` für die Spielerwahl. Danach registrieren wir den Baum mit einer `PermissionLvl` von `Zero`, sodass jeder den Befehl ausführen kann. Ergänze folgenden Code in deiner `on_load()` Methode:
+Der Baum wird über `Command::new()` initialisiert. Diese Funktion nimmt zwei Argumente: eine Liste aus Namen (der erste ist der Hauptname, die folgenden sind Aliasse) sowie eine Beschreibung des Befehls, die im Hilfe‑Menü angezeigt wird. Anschließend fügen wir mit der Methode `.then()` „Äste“ hinzu; sie gibt den Befehl zurück, sodass sich Aufrufe verketten lassen. Diese Methode akzeptiert ein „Blatt“, das mit `CommandNode::literal()` oder `CommandNode::argument()` erstellt werden kann.
+
+Für Schere‑Stein‑Papier erstellen wir drei getrennte Äste – jeweils mit einem `CommandNode::literal()` als Blatt für die Wahl des Spielers. Außerdem registrieren wir den Befehlsbaum beim Server mit der Berechtigung (`permission`) `hello-pumpkin:command.rockpaperscissors`; jeder, der diese Berechtigung hat, darf den Befehl ausführen. Ergänze folgenden Code in deiner `on_load()`‑Methode:
 
 ```rust
-use pumpkin_util::PermissionLvl; // [!code ++]
+struct HelloPlugin;
+impl Plugin for HelloPlugin {
+    fn new() -> Self {
+        HelloPlugin
+    }
 
-const NAMES: [&str; 2] = ["rps", "rockpaperscissors"]; // [!code ++:2]
-const DESCRIPTION: &str = "Spiele Schere Stein Papier mit dem Server.";
+    fn metadata(&self) -> PluginMetadata {
+        // Existierender Code
+    }
 
-#[plugin_method]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    server.init_log();
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+        // Existierender Code
 
-    log::info!("Hallo, Pumpkin!");
+        let command = Command::new( // [!code ++:21]
+            &["rps".to_string(), "rockpaperscissors".to_string()],
+            "Spiele Schere Stein Papier mit dem Server.",
+        )
+        .then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
+        .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
+        .then(
+            CommandNode::literal("scissors").execute(RockPaperScissorsExecutor(Choice::Scissors)),
+        );
 
-    server.register_event(Arc::new(MyJoinHandler), EventPriority::Lowest, true).await;
-    
-    let command = CommandTree::new(NAMES, DESCRIPTION) // [!code ++:6]
-        .then(literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
-        .then(literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
-        .then(literal("scissors").execute(RockPaperScissorsExecutor(Choice::Scissors)));
+        let permission = Permission {
+            node: "hello-pumpkin:command.rockpaperscissors".to_string(),
+            description: "Erlaubt dem Spieler, Schere Stein Papier zu spielen".to_string(),
+            default: PermissionDefault::Allow,
+            children: Vec::new(),
+        };
 
-    server.register_command(command, PermissionLvl::Zero).await;
-
-    Ok(())
+        context.register_permission(&permission)?;
+        context
+            .register_command(command, "hello-pumpkin:command.rockpaperscissors".to_string())
+            .await;
+        Ok(())
+    }
 }
 ```
 
