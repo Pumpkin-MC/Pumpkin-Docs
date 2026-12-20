@@ -34,7 +34,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 | **[資料提取器](/zh_tw/developer/extractor)** | 透過我們的 Fabric 模組提取硬編碼的原版 Minecraft 註冊表、邊界框和封包結構。 |
 | **[網路概述](/zh_tw/developer/networking/)** | 核心網路架構、傳輸方式和多版本支援。 |
 | **[Java 版網路](/zh_tw/developer/networking/java/overview)** | 協定狀態、[新增封包](/zh_tw/developer/networking/java/adding-packets)和[身分驗證](/zh_tw/developer/networking/java/authentication)。 |
-| **[基岩版網路](/zh_tw/developer/networking/bedrock/overview)** | RakNet/NetherNet 傳輸、[新增封包](/zh_tw/developer/networking/bedrock/adding-packets)、[身分驗證](/zh_tw/developer/networking/bedrock/authentication)和 [NetherNet](/zh_tw/developer/networking/bedrock/nethernet)。 |
+| **[基岩版網路](/zh_tw/developer/networking/bedrock/overview)** | NetherNet 傳輸、[新增封包](/zh_tw/developer/networking/bedrock/adding-packets)、[身分驗證](/zh_tw/developer/networking/bedrock/authentication)和 [NetherNet](/zh_tw/developer/networking/bedrock/nethernet)。 |
 | **[代理轉發](/zh_tw/developer/networking/proxy/)** | 為 [BungeeCord](/zh_tw/developer/networking/proxy/bungeecord)、[Velocity](/zh_tw/developer/networking/proxy/velocity) 和 [Vine](/zh_tw/developer/networking/proxy/vine) 提供安全的玩家資訊轉發。 |
 | **[Query 協定](/zh_tw/developer/networking/query)** | 面向外部監控機器人和伺服器列表的 GameSpy4 UDP 查詢實現。 |
 | **[方塊](/zh_tw/developer/blocks/)** | 方塊架構、方塊狀態、碰撞、屬性以及[新增方塊行為](/zh_tw/developer/blocks/adding-blocks)。 |

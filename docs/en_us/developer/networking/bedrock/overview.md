@@ -6,14 +6,11 @@ Bedrock protocol structures and wire codecs reside in `pumpkin-protocol::bedrock
 
 ---
 
-## Transport Layers: RakNet & NetherNet
+## Transport Layers: NetherNet
 
-Unlike Java Edition, which communicates exclusively over TCP streams, Bedrock Edition operates over UDP using two primary transport layers:
+Unlike Java Edition, which communicates exclusively over TCP streams, Bedrock Edition operates over UDP using the NetherNet transport layer:
 
-1. **RakNet (Port 19132)**:
-   - A reliable, sequenced UDP networking library originally developed by Jenkins Software.
-   - Provides connection handshakes, packet acknowledgment (ACK/NACK), MTU negotiation, and packet splitting for payloads larger than the network MTU.
-2. **NetherNet**:
+1. **NetherNet**:
    - Modern peer-to-peer and relayed transport protocol used by modern Bedrock versions.
    - Integrated in Pumpkin via `crates/pumpkin/src/net/bedrock/nethernet.rs`.
 

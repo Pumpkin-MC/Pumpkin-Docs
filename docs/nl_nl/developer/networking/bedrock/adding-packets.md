@@ -179,4 +179,4 @@ self.try_enqueue_client_packet(&CChunkRadiusUpdated {
 });
 ```
 
-Batched packets are automatically compressed, framed with `0xfe`, and transmitted over the RakNet/NetherNet socket.
+Batched packets are automatically compressed, framed with `0xfe`, and transmitted over the NetherNet socket.
