@@ -1,77 +1,77 @@
-# Entity Architecture & Hierarchy
+# エンティティのアーキテクチャと階層
 
-Entities in Minecraft represent all dynamic, living and non-living objects that exist within a world—ranging from dropped item stacks and arrows to zombies, villagers, and players.
+Minecraft のエンティティは、ドロップしたアイテムスタックや矢から、ゾンビ、村人、プレイヤーまで、ワールド内に存在するすべての動的な生物・非生物オブジェクトを表します。
 
-In Pumpkin, entity systems are implemented in [`crates/pumpkin/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity). The architecture leverages object-oriented trait composition on top of concurrency-safe, cache-friendly data structures.
+Pumpkin では、エンティティシステムは [`crates/pumpkin/src/entity/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity) に実装されています。アーキテクチャは、並行処理に安全でキャッシュに優しいデータ構造の上に、オブジェクト指向のトレイト合成を活用しています。
 
 ---
 
-## Entity Trait Hierarchy
+## エンティティのトレイト階層
 
-Pumpkin structures entities into an inheritance hierarchy using Rust traits:
+Pumpkin は Rust のトレイトを使ってエンティティを継承階層に構造化します:
 
-| Trait / Type | Parent Trait | Core Capabilities & State |
+| トレイト / 型 | 親トレイト | 主な機能と状態 |
 | :--- | :--- | :--- |
-| `Entity` | *(None / Base Struct)* | Entity ID, UUID, atomic position and velocity vectors, bounding box, pose |
-| `EntityBase` | *(Root Trait)* | Dynamic runtime downcasting (`get_living_entity`, etc.), world tick, damage, teleportation |
-| `LivingEntity` | `EntityBase` | Health, absorption, potion effects, equipment slots, attribute containers |
-| `Mob` | `LivingEntity` | AI goal selector, navigation, pathfinding, target tracking, death loot |
-| `Player` | `LivingEntity` | Network client session, inventory, crafting screens, hunger, advancements |
+| `Entity` | *（なし / ベース構造体）* | エンティティ ID、UUID、アトミックな位置・速度ベクトル、バウンディングボックス、ポーズ |
+| `EntityBase` | *（ルートトレイト）* | 動的な実行時ダウンキャスト（`get_living_entity` など）、ワールドティック、ダメージ、テレポート |
+| `LivingEntity` | `EntityBase` | 体力、吸収、ポーション効果、装備スロット、属性コンテナ |
+| `Mob` | `LivingEntity` | AI ゴールセレクター、ナビゲーション、経路探索、標的追跡、死亡時のドロップ |
+| `Player` | `LivingEntity` | ネットワーククライアントセッション、インベントリ、クラフト画面、満腹度、進捗 |
 
-### 1. `Entity` (Base Struct)
-Contains fundamental physics, geometry, and spatial state common to all entities:
-- **`entity_id`**: Fast 32-bit unique integer identifier used across network packets.
-- **`uuid`**: 128-bit persistent UUID.
-- **`position` & `velocity`**: Thread-safe vectors (`AtomicCell<Vector3<f64>>`) allowing concurrent reading without lock contention.
-- **`bounding_box`**: 3D axis-aligned bounding box (AABB) used for collision resolution and raycast targeting.
-- **`pose`**: Current pose (`Standing`, `Crouching`, `Sleeping`, `FallFlying`, etc.).
+### 1. `Entity`（ベース構造体）
+すべてのエンティティに共通する基本的な物理、幾何、空間状態を含みます:
+- **`entity_id`**: ネットワークパケット全体で使用される高速な 32 ビットの一意な整数識別子。
+- **`uuid`**: 128 ビットの永続 UUID。
+- **`position` & `velocity`**: ロック競合なしで並行読み取りを可能にするスレッドセーフなベクトル（`AtomicCell<Vector3<f64>>`）。
+- **`bounding_box`**: 衝突解決とレイキャストのターゲティングに使用される 3D 軸平行バウンディングボックス（AABB）。
+- **`pose`**: 現在のポーズ（`Standing`、`Crouching`、`Sleeping`、`FallFlying` など）。
 
-### 2. `EntityBase` (Foundation Trait)
-The root dynamic trait implemented by every entity in the server:
-- Supports safe runtime downcasting via helper methods (`get_living_entity()`, `get_mob()`, `get_player()`).
-- Provides hooks for world interaction: `tick()`, `damage()`, `teleport()`, `on_lightning_strike()`, `is_immune_to_explosion()`.
+### 2. `EntityBase`（基盤トレイト）
+サーバー内のすべてのエンティティが実装するルートの動的トレイト:
+- ヘルパーメソッド（`get_living_entity()`、`get_mob()`、`get_player()`）による安全な実行時ダウンキャストをサポートします。
+- ワールドとの相互作用のためのフックを提供します: `tick()`、`damage()`、`teleport()`、`on_lightning_strike()`、`is_immune_to_explosion()`。
 
-### 3. `LivingEntity` (Biological Trait)
-Extends `EntityBase` for entities with health, combat, and animation states:
-- Manages health bars, absorption, invulnerability ticks, and fall damage.
-- Tracks active potion effects (`crates/pumpkin/src/entity/effect/`).
-- Handles equipment slots (`MainHand`, `OffHand`, `Helmet`, `Chestplate`, `Leggings`, `Boots`).
-- Encapsulates attribute containers (max health, movement speed, knockback resistance).
+### 3. `LivingEntity`（生物トレイト）
+体力、戦闘、アニメーション状態を持つエンティティ向けに `EntityBase` を拡張します:
+- 体力バー、吸収、無敵ティック、落下ダメージを管理します。
+- アクティブなポーション効果を追跡します（`crates/pumpkin/src/entity/effect/`）。
+- 装備スロット（`MainHand`、`OffHand`、`Helmet`、`Chestplate`、`Leggings`、`Boots`）を処理します。
+- 属性コンテナ（最大体力、移動速度、ノックバック耐性）をカプセル化します。
 
-### 4. `Mob` (AI Trait)
-Extends `LivingEntity` for computer-controlled mobs:
-- Manages AI goal selectors (attacking, wandering, fleeing, looking around).
-- Controls navigation and pathfinding over blocks.
-- Spawns configured loot tables upon death.
+### 4. `Mob`（AI トレイト）
+コンピューター制御の Mob 向けに `LivingEntity` を拡張します:
+- AI ゴールセレクター（攻撃、徘徊、逃走、周囲を見回す）を管理します。
+- ブロック上のナビゲーションと経路探索を制御します。
+- 死亡時に設定されたルートテーブルをスポーンさせます。
 
-### 5. `Player` (Human Client)
-Represents a human player connected through a game client:
-- Links to network socket handlers (`JavaClient` or `BedrockClient`).
-- Manages container screen handlers, ender chests, player inventory, and crafting.
-- Tracks hunger, saturation, exhaustion, experience levels, and advancement criteria.
-
----
-
-## Physics & Movement Simulation
-
-On every server tick, Pumpkin simulates entity physics through a deterministic sequence:
-
-1. **Apply Velocity & Gravity**: Evaluates current velocity and adds downward gravitational acceleration unless `has_gravity()` is false or the entity is flying.
-2. **Resolve Block Collisions**: Checks the entity's 3D axis-aligned bounding box (`bounding_box`) against solid block voxels in the surrounding chunk; velocity along colliding axes is dampened or zeroed.
-3. **Apply Fluid Drag & Buoyancy**: Evaluates whether the entity intersects water or lava fluids, applying drag coefficients and buoyant upward force.
-4. **Synchronize & Broadcast**: Persists the updated coordinates in atomic position cells and broadcasts relative delta movement packets to observing players.
-5. **Void Death**: Non-player entities falling below $Y = -128$ are automatically despawned.
+### 5. `Player`（人間クライアント）
+ゲームクライアント経由で接続する人間のプレイヤーを表します:
+- ネットワークソケットハンドラー（`JavaClient` または `BedrockClient`）と連携します。
+- コンテナ画面ハンドラー、エンダーチェスト、プレイヤーインベントリ、クラフトを管理します。
+- 満腹度、飽和度、疲労、経験値レベル、進捗の条件を追跡します。
 
 ---
 
-## Combat & Damage System
+## 物理と移動のシミュレーション
 
-Damage calculations reside in [`crates/pumpkin/src/entity/combat.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/combat.rs):
+サーバーティックごとに、Pumpkin は決定的な順序でエンティティの物理をシミュレーションします:
 
-1. **Damage Types**: Damage is categorized by `DamageType` (e.g., `GENERIC`, `PLAYER_ATTACK`, `FALL`, `FIRE`, `MAGIC`, `EXPLOSION`, `LIGHTNING_BOLT`).
-2. **Damage Scaling**:
-   - Armor defense points mitigate incoming physical damage according to the vanilla formula:
+1. **速度と重力の適用**: 現在の速度を評価し、`has_gravity()` が false でなく、かつエンティティが飛行していない限り、下向きの重力加速度を加えます。
+2. **ブロック衝突の解決**: エンティティの 3D 軸平行バウンディングボックス（`bounding_box`）を周囲のチャンクの固体ブロックボクセルと照合します。衝突した軸方向の速度は減衰またはゼロにされます。
+3. **流体抵抗と浮力の適用**: エンティティが水または溶岩の流体と交差するかを評価し、抵抗係数と上向きの浮力を適用します。
+4. **同期とブロードキャスト**: 更新された座標をアトミックな位置セルに保存し、観測しているプレイヤーに相対デルタ移動パケットをブロードキャストします。
+5. **奈落での死亡**: プレイヤー以外のエンティティは $Y = -128$ より下に落ちると自動的にデスポーンします。
+
+---
+
+## 戦闘とダメージシステム
+
+ダメージ計算は [`crates/pumpkin/src/entity/combat.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/combat.rs) にあります:
+
+1. **ダメージの種類**: ダメージは `DamageType` によって分類されます（例: `GENERIC`、`PLAYER_ATTACK`、`FALL`、`FIRE`、`MAGIC`、`EXPLOSION`、`LIGHTNING_BOLT`）。
+2. **ダメージのスケーリング**:
+   - 防具の防御ポイントは、バニラの計算式に従って受ける物理ダメージを軽減します:
      $$\text{damage} = \text{damage} \times \left(1 - \frac{\min(20, \max(\text{armor} / 5, \text{armor} - \frac{\text{damage}}{2 + \text{toughness} / 4}))}{25}\right)$$
-   - Resistance status effects and Protection enchantments apply secondary reductions.
-3. **Knockback**: When damage is dealt, a directional impulse vector is added to the victim's velocity, modulated by their knockback resistance attribute.
-4. **Hurt Animations**: Triggers hurt sounds and broadcasts red-tint flash metadata to all observers.
+   - 耐性のステータス効果とダメージ軽減のエンチャントは二次的な軽減を適用します。
+3. **ノックバック**: ダメージが与えられると、方向を持つ衝撃ベクトルが被害者の速度に加えられ、ノックバック耐性の属性によって調整されます。
+4. **被弾アニメーション**: 被弾音をトリガーし、赤く点滅するメタデータをすべての観測者にブロードキャストします。

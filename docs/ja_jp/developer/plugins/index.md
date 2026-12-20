@@ -1,56 +1,56 @@
-# Plugin Engine Architecture
+# プラグインエンジンのアーキテクチャ
 
-Pumpkin features a modular, multi-runtime plugin engine designed for performance, safety, and cross-language interoperability.
+Pumpkin は、パフォーマンス、安全性、言語間の相互運用性を重視して設計された、モジュール式のマルチランタイムプラグインエンジンを備えています。
 
-Unlike traditional Minecraft servers that rely on a single JVM class loader, Pumpkin isolates plugin execution through dedicated loaders supporting both **native high-performance Rust binaries** and **sandboxed WebAssembly components** compiled from Rust, Python, C#, C, Go, or Kotlin.
+単一の JVM クラスローダーに依存する従来の Minecraft サーバーとは異なり、Pumpkin は **ネイティブの高性能 Rust バイナリ** と、Rust、Java、Python、C#、C、Go、Kotlin、D、Zig、TypeScript からコンパイルされた **サンドボックス化された WebAssembly コンポーネント** の両方をサポートする専用ローダーを通じてプラグイン実行を分離します。
 
 ---
 
-## Architectural Overview
+## アーキテクチャの概要
 
-### Architectural Breakdown
+### アーキテクチャの内訳
 
-| Subsystem | Primary Crate | Responsibility |
+| サブシステム | 主要クレート | 役割 |
 | :--- | :--- | :--- |
-| **Plugin Manager** | `crates/pumpkin/src/plugin` | Lifecycle orchestration (load, enable, disable), event dispatching, and loader registration |
-| **Native Loader** | `crates/pumpkin/src/plugin/loader/native` | Direct dynamic library loading (`.so`, `.dll`, `.dylib`) for zero-overhead Rust extensions |
-| **WASM Loader** | `crates/pumpkin/src/plugin/loader/wasm` | Wasmtime execution engine for sandboxed components compiled from Rust, Python, Go, C#, C, and Kotlin |
-| **Interface Specifications** | `crates/pumpkin-plugin-wit` | WebAssembly Interface Types (WIT) defining typed functions, types, and host imports |
-| **Security & Verification** | `crates/pumpkin/src/plugin/loader/wasm/sign` | Cryptographic signature verification via W3C wasmsign2 / Ed25519 public keys |
+| **プラグインマネージャー** | `crates/pumpkin/src/plugin` | ライフサイクルの統括（ロード、有効化、無効化）、イベントディスパッチ、ローダーの登録 |
+| **ネイティブローダー** | `crates/pumpkin/src/plugin/loader/native` | ゼロオーバーヘッドの Rust 拡張向けに動的ライブラリ（`.so`、`.dll`、`.dylib`）を直接読み込む |
+| **WASM ローダー** | `crates/pumpkin/src/plugin/loader/wasm` | Rust、Java、Python、Go、C#、C、Kotlin、D、Zig、TypeScript からコンパイルされたサンドボックス化コンポーネント向けの Wasmtime 実行エンジン |
+| **インターフェース仕様** | `crates/pumpkin-plugin-wit` | 型付き関数、型、ホストインポートを定義する WebAssembly Interface Types（WIT） |
+| **セキュリティと検証** | `crates/pumpkin/src/plugin/loader/wasm/sign` | W3C wasmsign2 / Ed25519 公開鍵による暗号学的署名検証 |
 
 ---
 
-## The Dual Execution Model
+## デュアル実行モデル
 
-| Feature | Native Plugins | WebAssembly (Wasmtime) Plugins |
+| 機能 | ネイティブプラグイン | WebAssembly（Wasmtime）プラグイン |
 | :--- | :--- | :--- |
-| **File Extension** | `.so` (Linux), `.dll` (Windows), `.dylib` (macOS) | `.wasm` (Component Model) |
-| **Languages** | Rust (compiled dynamically) | Rust, Python, C#, C, Go, Kotlin |
-| **Performance** | Native CPU execution (zero overhead) | JIT-compiled with near-native speed |
-| **Sandboxing** | None (runs in host address space) | Memory-isolated sandboxed execution |
-| **Security & Signing** | OS-level permissions | Cryptographic W3C Wasm-Sign verification |
-| **Hot Unloading** | Limited (OS shared library constraints) | Fully supported memory reclamation |
+| **ファイル拡張子** | `.so`（Linux）、`.dll`（Windows）、`.dylib`（macOS） | `.wasm`（Component Model） |
+| **言語** | Rust（動的コンパイル） | Rust、Java、Python、C#、C、Go、Kotlin、D、Zig、TypeScript |
+| **パフォーマンス** | ネイティブ CPU 実行（ゼロオーバーヘッド） | JIT コンパイルによるネイティブに近い速度 |
+| **サンドボックス化** | なし（ホストのアドレス空間で実行） | メモリ分離されたサンドボックス実行 |
+| **セキュリティと署名** | OS レベルの権限 | W3C Wasm-Sign による暗号学的検証 |
+| **ホットアンロード** | 制限あり（OS の共有ライブラリ制約） | メモリの再利用を完全にサポート |
 
 ---
 
-## Event Lifecycle & Dispatching
+## イベントライフサイクルとディスパッチ
 
-Plugins interact with Pumpkin primarily through events:
+プラグインは主にイベントを通じて Pumpkin とやり取りします:
 
-1. **Event Dispatch**:
-   - `server.plugin_manager.fire_blocking(&server, &mut event)`: Dispatches events synchronously on the executing thread (e.g., cancelling player block placement or modifying packet payloads).
-   - Asynchronous events run on non-blocking Tokio tasks.
-2. **Cancellable Events**:
-   - Handlers can set `event.cancelled = true` to abort the default game logic (such as cancelling player movement, interactions, or packet processing).
+1. **イベントディスパッチ**:
+   - `server.plugin_manager.fire_blocking(&server, &mut event)`: 実行スレッド上で同期的にイベントをディスパッチします（例: プレイヤーのブロック設置のキャンセルやパケットペイロードの変更）。
+   - 非同期イベントはノンブロッキングな Tokio タスクで実行されます。
+2. **キャンセル可能なイベント**:
+   - ハンドラーは `event.cancelled = true` を設定して、デフォルトのゲームロジック（プレイヤーの移動、インタラクション、パケット処理のキャンセルなど）を中止できます。
 
 ---
 
-## Plugin Engine Documentation
+## プラグインエンジンのドキュメント
 
-Explore the internal mechanics of Pumpkin's plugin system:
+Pumpkin のプラグインシステムの内部メカニズムを参照してください:
 
-- **[Adding a Plugin Loader](/developer/plugins/loaders)**: Step-by-step guide on implementing the `PluginLoader` trait for new scripting languages and runtimes.
-- **[WASM Signing & Verification](/developer/plugins/wasm-signing)**: Detailed specification of Ed25519 cryptographic signing, W3C `wasmsign2` custom sections, and marketplace license verification.
+- **[プラグインローダーの追加](/developer/plugins/loaders)**: 新しいスクリプト言語とランタイム向けに `PluginLoader` トレイトを実装する手順のガイド。
+- **[WASM 署名と検証](/developer/plugins/wasm-signing)**: Ed25519 暗号学的署名、W3C `wasmsign2` カスタムセクション、マーケットプレイスのライセンス検証の詳細仕様。
 
 > [!NOTE]
-> Looking to develop third-party plugins rather than working on Pumpkin's internal plugin engine? Check out the **[Plugin Development Guide](/plugin-dev/introduction)**.
+> Pumpkin の内部プラグインエンジンではなく、サードパーティプラグインを開発したい場合は、**[プラグイン開発ガイド](/plugin-dev/introduction)** を参照してください。

@@ -1,34 +1,34 @@
-# Argument Types & Suggestions
+# 引数の型とサジェスション
 
-Pumpkin provides a comprehensive suite of type-safe command arguments through `pumpkin-command` and the main `pumpkin` server crate. Arguments deserialize raw token streams into structured Rust types, validate ranges, and furnish tab-completion suggestions to clients.
+Pumpkin は `pumpkin-command` とメインの `pumpkin` サーバークレートを通じて、型安全なコマンド引数の包括的なスイートを提供します。引数は生のトークンストリームを構造化された Rust 型にデシリアライズし、範囲を検証し、クライアントにタブ補完の候補を提供します。
 
 ---
 
-## Standard Argument Types
+## 標準の引数型
 
-Argument parsers implement the [`ArgumentType<S>`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/argument_types/argument_type.rs) trait. The following built-in types are available for command builders:
+引数パーサーは [`ArgumentType<S>`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/argument_types/argument_type.rs) トレイトを実装します。コマンドビルダーで利用できる組み込み型は次のとおりです:
 
-### 1. Primitive & Scalar Types
+### 1. プリミティブとスカラー型
 
-| Argument Type | Import Path | Deserialized Type | Description |
+| 引数の型 | インポートパス | デシリアライズ後の型 | 説明 |
 | :--- | :--- | :--- | :--- |
-| **`IntegerArgumentType`** | `...::core::integer` | `i32` | Standard 32-bit integer with optional `[min, max]` bounds. |
-| **`FloatArgumentType`** | `...::core::float` | `f32` | 32-bit floating point number with bounds. |
-| **`DoubleArgumentType`** | `...::core::double` | `f64` | 64-bit floating point number with bounds. |
-| **`LongArgumentType`** | `...::core::long` | `i64` | 64-bit integer with bounds. |
-| **`BoolArgumentType`** | `...::core::bool` | `bool` | Boolean value (`true` or `false`). |
-| **`StringArgumentType`** | `...::core::string` | `String` | String tokens based on quoting rules. |
+| **`IntegerArgumentType`** | `...::core::integer` | `i32` | オプションの `[min, max]` 範囲を持つ標準的な 32 ビット整数。 |
+| **`FloatArgumentType`** | `...::core::float` | `f32` | 範囲を持つ 32 ビット浮動小数点数。 |
+| **`DoubleArgumentType`** | `...::core::double` | `f64` | 範囲を持つ 64 ビット浮動小数点数。 |
+| **`LongArgumentType`** | `...::core::long` | `i64` | 範囲を持つ 64 ビット整数。 |
+| **`BoolArgumentType`** | `...::core::bool` | `bool` | 真偽値（`true` または `false`）。 |
+| **`StringArgumentType`** | `...::core::string` | `String` | 引用ルールに基づく文字列トークン。 |
 
-#### String Argument Behaviors
-- **`StringArgumentType::Word`**: Parses a single word without whitespace.
-- **`StringArgumentType::Quotable`**: Parses either a single word or a quoted phrase (`"hello world"`).
-- **`StringArgumentType::Greedy`**: Consumes all remaining characters in the input stream (ideal for chat/broadcast commands like `/say` and `/me`).
+#### 文字列引数の挙動
+- **`StringArgumentType::Word`**: 空白を含まない単一の単語を解析します。
+- **`StringArgumentType::Quotable`**: 単一の単語、または引用符で囲まれたフレーズ（`"hello world"`）を解析します。
+- **`StringArgumentType::Greedy`**: 入力ストリームの残りの文字をすべて消費します（`/say` や `/me` のようなチャット／ブロードキャストコマンドに最適）。
 
 ---
 
-## Coordinate Argument Types
+## 座標引数型
 
-Minecraft coordinates support absolute positions, relative offsets (`~`), and local caret directions (`^`):
+Minecraft の座標は、絶対位置、相対オフセット（`~`）、ローカルのキャレット方向（`^`）をサポートします:
 
 ```rust
 use crate::command::argument_builder::argument;
@@ -42,8 +42,8 @@ argument("pos", BlockPosArgumentType)
 argument("location", Vec3ArgumentType)
 ```
 
-### Retrieving Parsed Coordinates
-Inside an executor, coordinate arguments resolve relative offsets against the sender's current position and orientation in the [`CommandSource`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/context/command_source.rs):
+### 解析された座標の取得
+エグゼキューター内では、座標引数は [`CommandSource`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/context/command_source.rs) 内の送信者の現在位置と向きに対して相対オフセットを解決します:
 
 ```rust
 // Extracts centered f64 coordinates (handling ~ and ^ relative to sender)
@@ -55,11 +55,11 @@ let block_pos: BlockPos = BlockPosArgumentType::get_block_pos(context, "pos")?;
 
 ---
 
-## Entity Selectors (`EntityArgumentType`)
+## エンティティセレクター (`EntityArgumentType`)
 
-Entity selectors allow players and command blocks to target entities using player names, UUIDs, or vanilla target selectors (`@p`, `@r`, `@a`, `@e`, `@s`).
+エンティティセレクターを使うと、プレイヤーやコマンドブロックはプレイヤー名、UUID、またはバニラのターゲットセレクター（`@p`、`@r`、`@a`、`@e`、`@s`）を使ってエンティティを対象にできます。
 
-In Pumpkin, entity selectors are accessed via [`EntityArgumentType`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/argument_types/entity.rs):
+Pumpkin では、エンティティセレクターは [`EntityArgumentType`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/command/argument_types/entity.rs) を通じてアクセスします:
 
 ```rust
 pub enum EntityArgumentType {
@@ -74,7 +74,7 @@ pub enum EntityArgumentType {
 }
 ```
 
-### Resolution in Executors
+### エグゼキューターでの解決
 
 ```rust
 // 1. Target single player
@@ -90,32 +90,32 @@ let entity: Arc<dyn EntityBase> = EntityArgumentType::get_entity(context, "targe
 let entities: Vec<Arc<dyn EntityBase>> = EntityArgumentType::get_entities(context, "targets")?;
 ```
 
-### Supported Selector Syntaxes
-Pumpkin's entity selector parser (`crates/pumpkin/src/command/argument_types/entity_selector/`) parses and validates:
-- `@p`: Nearest player relative to execution coordinates.
-- `@r`: Random player.
-- `@a`: All online players.
-- `@e`: All entities in loaded world chunks.
-- `@s`: Executing entity (`context.source.entity`).
-- **Bracket Arguments**: Filter queries like `@e[type=zombie,distance=..10,limit=5,sort=nearest]`.
+### サポートされるセレクター構文
+Pumpkin のエンティティセレクターパーサー（`crates/pumpkin/src/command/argument_types/entity_selector/`）は次を解析・検証します:
+- `@p`: 実行座標に最も近いプレイヤー。
+- `@r`: ランダムなプレイヤー。
+- `@a`: オンラインのすべてのプレイヤー。
+- `@e`: 読み込まれたワールドチャンク内のすべてのエンティティ。
+- `@s`: 実行しているエンティティ（`context.source.entity`）。
+- **角括弧内の引数**: `@e[type=zombie,distance=..10,limit=5,sort=nearest]` のようなフィルタークエリ。
 
 ---
 
-## Registry & Game Mechanic Types
+## レジストリとゲームメカニクスの型
 
-Pumpkin provides specialized argument parsers for Minecraft data types:
+Pumpkin は Minecraft のデータ型向けに特化した引数パーサーを提供します:
 
-- **`GameModeArgumentType`**: Resolves `survival`, `creative`, `adventure`, `spectator` or numeric IDs `0`–`3`.
-- **`BlockArgumentType`**: Parses block identifiers and block states (e.g., `minecraft:chest[facing=north]`).
-- **`ItemArgumentType`**: Parses item identifiers and optional data components (e.g., `minecraft:diamond_sword`).
-- **`NbtArgumentType`**: Parses SNBT (Stringified NBT) tags into Pumpkin's NBT representation.
-- **`TimeArgumentType`**: Parses durations with suffixes (e.g., `10s`, `20t`, `1d`).
+- **`GameModeArgumentType`**: `survival`、`creative`、`adventure`、`spectator`、または数値 ID の `0`〜`3` を解決します。
+- **`BlockArgumentType`**: ブロック識別子とブロック状態を解析します（例: `minecraft:chest[facing=north]`）。
+- **`ItemArgumentType`**: アイテム識別子とオプションのデータコンポーネントを解析します（例: `minecraft:diamond_sword`）。
+- **`NbtArgumentType`**: SNBT（Stringified NBT）タグを Pumpkin の NBT 表現に解析します。
+- **`TimeArgumentType`**: 接尾辞付きの時間指定を解析します（例: `10s`、`20t`、`1d`）。
 
 ---
 
-## Suggestion Providers & Tab Completion
+## サジェスションプロバイダーとタブ補完
 
-Arguments can supply dynamic tab-completion candidates to connected players using the [`SuggestionProvider`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/suggestion/mod.rs) trait:
+引数は [`SuggestionProvider`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/suggestion/mod.rs) トレイトを使って、接続中のプレイヤーに動的なタブ補完の候補を提供できます:
 
 ```rust
 use crate::command::context::command_context::CommandContext;
@@ -145,8 +145,8 @@ impl SuggestionProvider for CustomSuggestionProvider {
 }
 ```
 
-### Attaching Suggestions to Arguments
-Use the `.suggests(...)` method on `RequiredArgumentBuilder`:
+### 引数にサジェスションを関連付ける
+`RequiredArgumentBuilder` の `.suggests(...)` メソッドを使用します:
 
 ```rust
 argument("code", StringArgumentType::Word)
@@ -154,6 +154,6 @@ argument("code", StringArgumentType::Word)
     .executes(MyExecutor)
 ```
 
-### Client Completion Protocol
-- **Java Edition**: When a player presses `Tab`, the client transmits a `ServerboundCommandSuggestion` packet. Pumpkin matches the cursor position within the `CommandDispatcher`, executes the target node's `SuggestionProvider`, and responds with `ClientboundCommandSuggestions` containing completion ranges and tooltip tooltips.
-- **Bedrock Edition**: Suggestion options for literals and enums are serialized ahead of time in the `CAvailableCommands` packet as dynamic enum value tables.
+### クライアントの補完プロトコル
+- **Java Edition**: プレイヤーが `Tab` を押すと、クライアントは `ServerboundCommandSuggestion` パケットを送信します。Pumpkin は `CommandDispatcher` 内でカーソル位置を照合し、対象ノードの `SuggestionProvider` を実行して、補完範囲とツールチップを含む `ClientboundCommandSuggestions` で応答します。
+- **Bedrock Edition**: リテラルと列挙の候補オプションは、`CAvailableCommands` パケット内で動的な列挙値テーブルとしてあらかじめシリアライズされます。

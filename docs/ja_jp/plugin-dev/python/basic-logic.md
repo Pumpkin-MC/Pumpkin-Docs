@@ -1,10 +1,10 @@
-# Basic Logic
+# 基本ロジック
 
-This section covers the basic structure of a Pumpkin plugin in Python.
+このセクションでは、Python で書く Pumpkin プラグインの基本的な構造について説明します。
 
-## Plugin Class
+## プラグインクラス
 
-Every Python plugin must inherit from the `Plugin` class. This class provides the base structure and methods needed for the server to interact with your plugin.
+すべての Python プラグインは `Plugin` クラスを継承する必要があります。このクラスは、サーバーがプラグインと対話するために必要な基本構造とメソッドを提供します。
 
 ```python
 from pumpkin_api import Plugin, PluginMetadata, context
@@ -23,16 +23,16 @@ class MyPlugin(Plugin):
         pass
 ```
 
-## Plugin Metadata
+## プラグインメタデータ
 
-The `metadata` method must return a `PluginMetadata` object, which contains information about your plugin.
+`metadata` メソッドは、プラグインに関する情報を含む `PluginMetadata` オブジェクトを返す必要があります。
 
-- `name`: The name of your plugin.
-- `version`: The version of your plugin.
-- `authors`: A list of authors.
-- `description`: A short description of what your plugin does.
+- `name`: プラグインの名前。
+- `version`: プラグインのバージョン。
+- `authors`: 作者のリスト。
+- `description`: プラグインが何をするかの短い説明。
 
-## Loading and Unloading
+## 読み込みとアンロード
 
-- `on_load`: This method is called when the server loads your plugin. You should use this to register events, commands, and perform any initialization.
-- `on_unload`: This method is called when the server unloads your plugin. Use this for cleanup if necessary.
+- `on_load`: このメソッドはサーバーがプラグインを読み込むときに呼び出されます。イベントやコマンドの登録、初期化に使用してください。
+- `on_unload`: このメソッドはサーバーがプラグインをアンロードするときに呼び出されます。必要に応じてクリーンアップに使用してください。

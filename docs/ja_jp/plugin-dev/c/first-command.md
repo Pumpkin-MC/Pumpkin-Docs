@@ -1,16 +1,16 @@
-# Creating Your First Command
+# 最初のコマンドを作成する
 
-Writing commands in C for Pumpkin is low-overhead, fast, and uses C WIT bindings.
+Pumpkin 用の C でコマンドを書くことは、オーバーヘッドが小さく、高速で、C の WIT バインディングを使用します。
 
 ---
 
-## 1. Quick Example
+## 1. クイック例
 
-Here is a complete C plugin file (`main.c`) that registers a `/hello` command with permission checks and sends a response back to the player.
+権限チェック付きで `/hello` コマンドを登録し、プレイヤーに応答を送信する、完全な C プラグインファイル（`main.c`）の例です。
 
 ```c [main.c]
 #include <stdio.h>
-#include "pumpkin.h"
+#include "pumpkin_api.h"
 
 void plugin_on_load(pumpkin_context_t ctx) {
     // 1. Register permission node
@@ -45,20 +45,20 @@ pumpkin_metadata_t plugin_get_metadata() {
 
 ---
 
-## 2. In-Game Preview
+## 2. ゲーム内プレビュー
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+登録されると、コマンドは Minecraft 内でクライアント側の自動補完、構文検証、色付けを自動的に取得します:
 
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
+<img src="/assets/first_command_preview.png" alt="ゲーム内コマンド自動補完プレビュー" width="500"/>
 
 ---
 
-## 3. How It Works
+## 3. 仕組み
 
-::: details Step-by-Step Breakdown
+::: details ステップごとの詳細
 
-### Step 1: Define the Permission Struct
-Populate a `pumpkin_permission_t` struct and call `pumpkin_register_permission`:
+### ステップ 1: 権限構造体を定義する
+`pumpkin_permission_t` 構造体を設定し、`pumpkin_register_permission` を呼び出します:
 ```c
 pumpkin_permission_t perm = {
     .node = "my_c_plugin:hello",
@@ -68,15 +68,15 @@ pumpkin_permission_t perm = {
 pumpkin_register_permission(ctx, &perm);
 ```
 
-### Step 2: Build the Command Tree
-Create the command tree by passing name array and description:
+### ステップ 2: コマンドツリーを構築する
+名前配列と説明を渡してコマンドツリーを作成します:
 ```c
 const char* names[] = {"hello", "hi"};
 pumpkin_command_t cmd = pumpkin_command_new(names, 2, "Greets the player");
 ```
 
-### Step 3: Register Command & Handle Execution
-Pass the command handle to `pumpkin_register_command` and handle responses inside `plugin_handle_command`:
+### ステップ 3: コマンドを登録して実行を処理する
+コマンドハンドルを `pumpkin_register_command` に渡し、`plugin_handle_command` 内で応答を処理します:
 ```c
 pumpkin_register_command(ctx, cmd, "my_c_plugin:hello");
 ```
@@ -85,6 +85,6 @@ pumpkin_register_command(ctx, cmd, "my_c_plugin:hello");
 
 ---
 
-## Next Steps
+## 次のステップ
 
-- Check out the [C Quick Start Guide](./quick-start) to set up your compiler toolchain.
+- コンパイラツールチェーンをセットアップするには、[C クイックスタートガイド](./quick-start)を確認してください。

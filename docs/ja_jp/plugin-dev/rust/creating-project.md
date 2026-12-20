@@ -1,35 +1,33 @@
-# Creating a new project
+# 新しいプロジェクトの作成
 
-Pumpkin plugins use the [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) build system.
+Pumpkin プラグインは [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) ビルドシステムを使用します。
 
-The complete code for this plugin can be found as a [template on GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
+このプラグインの完全なコードは、[GitHub のテンプレート](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm) として公開されています。
 
-## Installing the toolchain
+## ツールチェーンのインストール
 
-Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
-by running:
+プラグインをコンパイルする前に、`wasm32-wasip3` ターゲットをインストールする必要があります。次のコマンドでインストールできます:
 
 ```bash
 rustup target add wasm32-wasip3
 ```
 
-## Initializing a new crate
+## 新しいクレートの初期化
 
-First we need to create a new project folder. You can do this by running this command in the folder you created:
+まず新しいプロジェクトフォルダーを作成します。作成したフォルダーで次のコマンドを実行してください:
 
 ```bash
 cargo new <project-name> --lib
 ```
 
-After adding this, we want to create a new directory called `.cargo` and add in a `config.toml` file with the following
-contents
+次に、`.cargo` という新しいディレクトリを作成し、その中に次の内容で `config.toml` ファイルを追加します
 
 ```toml [config.toml]
 [build]
 target = "wasm32-wasip3"
 ```
 
-Altogether your new folder structure should look like this:
+全体として、新しいフォルダー構成は次のようになります:
 
 ```bash
 ├── .cargo/
@@ -40,9 +38,9 @@ Altogether your new folder structure should look like this:
 └── Cargo.lock
 ```
 
-## Configuring the crate
+## クレートの設定
 
-Since Pumpkin plugins are loaded at runtime as dynamic libraries, we need to tell Cargo to build this crate as one.
+Pumpkin プラグインは実行時に動的ライブラリとして読み込まれるため、このクレートをそのようにビルドするよう Cargo に指示する必要があります。
 :::code-group
 
 ```toml [Cargo.toml]
@@ -59,7 +57,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Next we need to add some basic dependencies from [crates.io](https://crates.io):
+次に、[crates.io](https://crates.io) から基本的な依存関係をいくつか追加します:
 :::code-group
 
 ```toml [Cargo.toml]
@@ -80,8 +78,8 @@ tracing = "0.1"
 
 :::
 
-For improved performance and smaller file sizes, we recommend enabling Link-Time Optimization (LTO).  
-Be aware that this will increase compilation time.
+パフォーマンスの向上とファイルサイズの縮小のため、リンク時最適化 (LTO) を有効にすることをおすすめします。
+ただし、コンパイル時間が長くなる点に注意してください。
 :::code-group
 
 ```toml [Cargo.toml]
@@ -90,4 +88,4 @@ lto = true
 ```
 
 :::
-<small>Enables LTO only for release builds.</small>
+<small>LTO はリリースビルドのみで有効になります。</small>

@@ -1,27 +1,31 @@
-# Quick Start
+# クイックスタート
 
-This guide will help you get started with writing Pumpkin server plugins using C.
+このガイドでは、C または C++ を使用して Pumpkin サーバープラグインを書き始める方法を説明します。
 
-## Prerequisites
+## 前提条件
 
-Before you start, ensure you have the following installed:
-- [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases) (for compiling C to WASI)
-- `git` (to clone the API)
+開始する前に、以下がインストールされていることを確認してください:
+- [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases)（バージョン 31 以降を推奨。`wasm32-wasip3-clang` を提供）
+- `curl` と `tar`（または手動ダウンロードツール）
 
-## Setting up the project
+## プロジェクトのセットアップ
 
-First, clone the Pumpkin C API repository with submodules:
+1. [CI リリース](https://github.com/Pumpkin-MC/pumpkin-api-c/releases/tag/CI)から C バインディングパッケージの最新バージョンをダウンロードします:
 
 ```bash
-git clone --recursive https://github.com/Pumpkin-MC/pumpkin-api-c.git
-cd pumpkin-api-c
+# Download and extract the archive (replace <hash> with the current commit hash)
+curl -OL https://github.com/Pumpkin-MC/pumpkin-api-c/releases/download/CI/pumpkin-api-c-<hash>.tar.xz
+tar -xJvf pumpkin-api-c-<hash>.tar.xz
+mv pumpkin-api-c-<hash> pumpkin-api
 ```
 
-## Creating your first plugin
+このフォルダーには `pumpkin-api/include` ヘッダーと、ビルド済みのスタティックライブラリ `pumpkin-api/lib/libpumpkin-api.a` が用意されています。
 
-Create a file named `main.c` in the root of the repository and add the following content:
+## 最初のプラグインを作成する
 
-```c
+`pumpkin-api` ディレクトリの隣に `main.c` という名前のファイルを作成します:
+
+```c [main.c]
 #include "pumpkin_api.h"
 #include <stdio.h>
 
@@ -33,7 +37,8 @@ pumpkin_metadata_t get_meta(void) {
         .authors = authors,
         .authors_count = 1,
         .description = "A simple C plugin for Pumpkin",
-        .dependencies_count = 0
+        .dependencies_count = 0,
+        .permissions_count = 0
     };
 }
 
@@ -47,18 +52,17 @@ REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
 }))
 ```
 
-## Building the plugin
+## プラグインをビルドする
 
-To build your plugin into a WebAssembly component, use the `clang` compiler from your `wasi-sdk` installation. 
-
-Replace `/path/to/wasi-sdk` with the actual path to your WASI SDK.
+`wasi-sdk` の `wasm32-wasip3-clang` を使用してプラグインを WebAssembly にコンパイルします。`/path/to/wasi-sdk` を実際のインストールパスに置き換えてください:
 
 ```bash
-/path/to/wasi-sdk/bin/clang -O3 \
-    -Iinclude -Isrc/gen \
-    src/gen/plugin.c src/pumpkin_api.c main.c \
+/path/to/wasi-sdk/bin/wasm32-wasip3-clang -Oz \
+    -Ipumpkin-api/include \
+    pumpkin-api/lib/libpumpkin-api.a \
+    main.c \
     -o my_plugin.wasm \
     -mexec-model=reactor
 ```
 
-This will generate a `my_plugin.wasm` file that you can place in the `plugins` folder of your Pumpkin server.
+これにより `my_plugin.wasm` が生成されます。このファイルを Pumpkin サーバーの `plugins/` ディレクトリに配置し、サーバーを起動します。

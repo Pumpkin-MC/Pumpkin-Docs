@@ -4,40 +4,40 @@ import ZigRuntime from '../../../.vitepress/components/ZigRuntime.vue'
 
 # プラグインの実行の仕組み
 
-## Pumpkin は Preview 3 を使うのに、なぜ Preview 1 アダプターが必要なのか？ {#adapter}
+## Pumpkin は Preview 3 を使うのに、なぜ Preview 1 アダプターが必要なのでしょうか？ {#adapter}
 
-スポーン地点をファイルから読む Zig コードがあるとします。Zig 0.17.1 で `wasm32-wasi` 向けにビルドすると、標準ライブラリは `wasi_snapshot_preview1` の `fd_read` を要求することがあります。Pumpkin は API v0.2 のプラグインに WASI Preview 3 経由でファイル操作を提供します。ターゲットを選ぶだけではこのインポートを解決できません。
+スポーン地点の一覧をファイルから読み取る Zig コードがすでにあるとします。Zig 0.17.1 で `wasm32-wasi` 向けにコンパイルすると、標準ライブラリが `wasi_snapshot_preview1` の `fd_read` を要求することがあります。Pumpkin は v0.2 プラグインに WASI Preview 3 経由でファイルアクセスを提供します。ターゲットを変えるだけでは、このインポートは未解決のままです。
 
-既存のコードを使い続け、`.wasm` ファイル一つで配布できるように、アダプターをプラグインに組み込みました。ビルド時に `addPlugin` が [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) を使って Preview 1 のインポートを小さな WAT モジュールに接続します。その先の Zig コードがファイル記述子に対応する P3 リソースを探し、ストリームから読み取ります。
+そのコードを残し、`.wasm` ファイル 1 つで配布できるよう、アダプターをプラグインの中に置きました。ビルド時に `addPlugin` が [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) を使って Preview 1 のインポートを小さな WAT モジュールに接続します。その Zig 実装は、記述子に対応する P3 ファイルリソースを探し、そのストリームから読み取ります。サーバーは P3 ファイルシステムインターフェースを提供するだけで済みます。
 
-<ZigRuntime diagram="build" standard="Zig 標準ライブラリ" direct="非同期の読み込み" />
+<ZigRuntime diagram="build" standard="Zig 標準ライブラリ" direct="非同期ファイルの読み取り" />
 
-`fd_read` は引き続き読み込みの完了を待ちます。その間に Pumpkin が別のイベントを処理できるようにするには、予約したタスク内で [`pumpkin.files.readAsync`](./files) を `tasks.then` に渡します。この経路は P3 ストリームを直接使います。`player.hasPermission` のようなゲームの操作は Pumpkin 独自の WIT インターフェースを使うので、アダプターを通りません。
+アダプターは呼び出しを同期のままにします。`fd_read` は読み取りが終わるまで待ちます。ファイルの読み込み中に Pumpkin へほかのイベントを処理させたい場合は、予約したタスク内で [`pumpkin.files.readAsync` リクエスト](./files)を `tasks.then` で開始してください。この経路は P3 ストリームを直接使います。`player.hasPermission` のようなゲームの呼び出しは Pumpkin 独自の WIT インターフェースを使い、Preview 1 アダプターを通りません。
 
-### サーバーから見えるインターフェースは？
+### サーバーからは何が見えますか？
 
 ```sh
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-サーバーにコピーしたファイルで確認してください。使った機能に応じて `pumpkin:plugin/…@0.2.0` や `wasi:…@0.3.0` が表示されます。内部モジュールに `wasi_snapshot_preview1` が残るのは正常です。コンポーネントとして読めない場合は `zig-out/` にある `addPlugin` の出力を確認してください。
+実際に配置するファイルに対して実行してください。`pumpkin:plugin/…@0.2.0` と `wasi:…@0.3.0` を探してください。正確なインポートは使用するコードによって異なります。コアモジュール内に `wasi_snapshot_preview1` が見えるのは正常です。コマンドがコンポーネントを読めない場合は、`addPlugin` の出力をコピーしたか確認してください。`zig build-exe` だけではパッケージ化が行われません。
 
-## コールバックはいつ動くか {#task}
+## コールバックはいつ実行されますか？ {#task}
 
-サーバーには何種類のエンチャントがあるでしょうか。プラグインのロードから1ティック後、Pumpkin は予約された `inspect` を呼びます。この関数はエンチャント ID の一覧を要求し、`tasks.then` で `report` を登録します。`report` は Minecraft のバージョンと ID の数をログに出力します。両方の関数を[サンプル](./async)で確認できます。
+このサーバーにはエンチャントがいくつあるでしょうか。プラグインの読み込みから 1 ティック後、Pumpkin は `inspect` という予約された関数を実行します。この関数はエンチャント ID の一覧を要求し、`tasks.then` で `report` を登録します。2 番目の関数は Minecraft のバージョンと ID の数を出力します。どちらの名前も[サンプルコード](./async)から来ています。
 
 <ZigRuntime diagram="task" />
 
-`inspect` が戻ったときに一覧が届いていれば、同じティック内で `report` を実行できます。まだなら SDK は `WAIT` と監視対象のハンドル集合を返します。一覧が届くと Pumpkin は再び SDK を呼びます。SDK はタスクの一時メモリを復元し、ID と保存しておいたバージョン文字列を `report` に渡します。`inspect` のローカル変数はもう使えません。
+`inspect` が戻ったときに一覧が準備できていれば、SDK は同じティック内で `report` を実行できます。そうでなければ `WAIT` を返し、監視するハンドルを Pumpkin に伝えます。一覧が届くと、Pumpkin は SDK を呼び出し戻します。SDK はタスクの一時メモリを復元し、ID と保存されたバージョン文字列を `report` に渡します。`inspect` のスタック上のローカル変数はすでに存在しません。
 
 ## `.blocking` {#events}
 
-プレイヤーがダイヤモンド鉱石を採掘しています。[`.block_break` ハンドラー](./events)で `ev.cancelled = true` にすると鉱石が残ります。`ev.should_drop = false` にするとブロックは壊れますがアイテムは落ちません。通常はハンドラーが戻ると SDK が変更の有無にかかわらず全フィールドを書き戻します。`.blocking = false` ではこの処理を省きます。次のティックには `ev` は無効で、破壊を止めるには遅すぎます。
+次に、プレイヤーがダイヤモンド鉱石を掘っている状況を考えます。[`.block_break` ハンドラー](./events)で `ev.cancelled = true` を設定するとブロックがその場に残り、`ev.should_drop = false` を設定するとアイテムを落とさずに破壊されます。デフォルトでは、SDK はハンドラーが戻ったときに、何も変わっていなくてもレコード全体を書き戻します。`.blocking = false` の場合はこの手順をスキップします。次のティックのタスクでは破壊を止めるには遅すぎ、`ev` ポインターもすでに無効になっています。
 
 ## `onUnload` {#unload}
 
-宣言したコマンドとイベントは `onLoad` の前に登録されます。終了時はまず `onUnload` が実行され、その後 SDK が HTTP とネットワークのリソースを解放し、保存を試み、タスクをキャンセルします。次のティックに予約した保存は実行されない場合があります。[`save(key)`](./player-data) のエラーをその場で確認してください。
+宣言したコマンドとイベントは `onLoad` の前に登録されます。シャットダウン時には、まず `onUnload` が実行されます。その後 SDK が HTTP をクリーンアップし、ネットワークリソースを閉じ、ストアをフラッシュし、ヘルパータスクをキャンセルします。`onUnload` 内で予約した遅延保存は、実行されないことがあります。書き込みの失敗を報告する必要がある場合は、その場で [`save(key)`](./player-data) を呼び出し、そのエラーを処理してください。
 
-実装を追う場合は以下を参照してください。
+SDK 内の呼び出しを追うには、ここから始めてください。
 
 [`addPlugin`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/build.zig) · [`register`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/src/pumpkin.zig) · [`tasks.zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/src/api/tasks.zig) · [`preview1.zig`](https://github.com/MegalithOfficial/zig-wasi-p3/blob/d58e98a14e5da1e9797aed5690735281335b8aaf/src/runtime/preview1.zig)

@@ -1,46 +1,46 @@
-# BungeeCord Forwarding
+# BungeeCord 転送
 
-Pumpkin provides native support for BungeeCord and Waterfall proxy networks, including **BungeeGuard** authentication token verification.
+Pumpkin は BungeeCord および Waterfall プロキシネットワークをネイティブにサポートし、**BungeeGuard** 認証トークンの検証も含みます。
 
-Implementation is located in [`crates/pumpkin/src/net/proxy/bungeecord.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/bungeecord.rs).
+実装は [`crates/pumpkin/src/net/proxy/bungeecord.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/bungeecord.rs) にあります。
 
 ---
 
-## How BungeeCord Forwarding Operates
+## BungeeCord 転送の仕組み
 
-Unlike modern protocols that use custom login channels, BungeeCord operates by encoding client metadata directly into the `server_address` field of the initial `SHandshake` packet.
+カスタムのログインチャネルを使用するモダンなプロトコルとは異なり、BungeeCord は初期の `SHandshake` パケットの `server_address` フィールドにクライアントのメタデータを直接エンコードして動作します。
 
-The string uses null character (`\0`) delimiters:
+この文字列はヌル文字（`\0`）で区切られます:
 
 ```text
 [original_host]\0[player_ip:port]\0[player_uuid]\0[properties_json]
 ```
 
-1. **`original_host`**: The domain name the player originally typed into their client.
-2. **`player_ip:port`**: The genuine IP address and ephemeral source port of the client.
-3. **`player_uuid`**: The player's Mojang UUID (32 hex characters without hyphens or 36 characters with hyphens).
-4. **`properties_json`**: A JSON array containing skin textures, cape textures, and Mojang cryptographic signatures.
+1. **`original_host`**: プレイヤーがクライアントに最初に入力したドメイン名。
+2. **`player_ip:port`**: クライアントの実際の IP アドレスと一時的な送信元ポート。
+3. **`player_uuid`**: プレイヤーの Mojang UUID（ハイフンなしの 32 桁の 16 進数、またはハイフン付きの 36 文字）。
+4. **`properties_json`**: スキンテクスチャ、ケープテクスチャ、Mojang の暗号学的署名を含む JSON 配列。
 
 ---
 
-## The Security Risk: Proxy Bypasses
+## セキュリティリスク: プロキシバイパス
 
-Because BungeeCord's handshake string is unauthenticated plain text, an attacker could connect directly to an exposed backend port, inject an arbitrary UUID and operator username, and gain full server control.
+BungeeCord のハンドシェイク文字列は認証されていないプレーンテキストであるため、攻撃者は公開されたバックエンドポートに直接接続し、任意の UUID とオペレーターのユーザー名を注入して、サーバー全体の制御を獲得できます。
 
-Traditionally, this required strict Linux firewall rules (`iptables` / `ufw`) to restrict port access exclusively to the proxy IP.
+従来、これには厳格な Linux ファイアウォールルール（`iptables` / `ufw`）を使用して、ポートへのアクセスをプロキシの IP のみに制限する必要がありました。
 
 ---
 
-## BungeeGuard Protection
+## BungeeGuard による保護
 
-To eliminate proxy bypasses without relying solely on network firewalls, Pumpkin integrates **BungeeGuard** token verification:
+ネットワークファイアウォールだけに頼らずプロキシバイパスを排除するため、Pumpkin は **BungeeGuard** トークン検証を統合しています:
 
-1. The BungeeCord proxy injects a shared secret into the player's profile properties under the key `bungeeguard-token`.
-2. When Pumpkin processes the handshake in `bungeecord_login`:
-   - It checks whether `secret` is configured in `pumpkin.toml`.
-   - It inspects the forwarded properties for `bungeeguard-token`.
-   - If the token matches, Pumpkin **strips the secret property** from the player's profile (so other plugins cannot read it) and completes the login.
-   - If the token is missing or incorrect, Pumpkin rejects the connection with `BungeeCordError::MissingToken` or `BungeeCordError::InvalidToken`.
+1. BungeeCord プロキシはプレイヤーのプロファイルプロパティに、キー `bungeeguard-token` として共有シークレットを注入します。
+2. Pumpkin が `bungeecord_login` でハンドシェイクを処理すると:
+   - `pumpkin.toml` で `secret` が設定されているかを確認します。
+   - 転送されたプロパティに `bungeeguard-token` があるか検査します。
+   - トークンが一致する場合、Pumpkin はプレイヤーのプロファイルからシークレットプロパティを**除去**し（他のプラグインが読み取れないようにするため）、ログインを完了します。
+   - トークンが存在しない、または正しくない場合、Pumpkin は `BungeeCordError::MissingToken` または `BungeeCordError::InvalidToken` で接続を拒否します。
 
 ```rust
 // In crates/pumpkin/src/net/proxy/bungeecord.rs
@@ -58,9 +58,9 @@ if !secret.is_empty() {
 
 ---
 
-## Configuration in `pumpkin.toml`
+## `pumpkin.toml` での設定
 
-To enable BungeeCord forwarding with BungeeGuard:
+BungeeGuard を使用した BungeeCord 転送を有効にするには:
 
 ```toml
 [networking.proxy]

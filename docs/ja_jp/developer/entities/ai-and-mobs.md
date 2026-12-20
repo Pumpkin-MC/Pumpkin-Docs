@@ -1,34 +1,34 @@
-# Mob AI & Goal System
+# Mob の AI とゴールシステム
 
-Pumpkin implements a modular, priority-driven Artificial Intelligence (AI) goal system for computer-controlled mobs, located in [`crates/pumpkin/src/entity/ai/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/ai) and [`crates/pumpkin/src/entity/mob/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/mob).
+Pumpkin は、コンピューター制御の Mob 向けに、モジュール式で優先度駆動の人工知能（AI）ゴールシステムを実装しています。これは [`crates/pumpkin/src/entity/ai/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/ai) と [`crates/pumpkin/src/entity/mob/`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/entity/mob) にあります。
 
 ---
 
-## The Goal System Architecture
+## ゴールシステムのアーキテクチャ
 
-Mob behaviors are decomposed into independent modular tasks called **Goals**. Each mob possesses a **GoalSelector** that maintains an ordered collection of goals evaluated on every server tick.
- 
-### Goal Priority Hierarchy
- 
-Goals are assigned an integer priority (where lower numbers represent higher precedence). During each tick, higher-priority actions preempt lower-priority background tasks:
- 
-| Priority | Goal Type | Evaluation Condition | Behavior |
+Mob の挙動は、**ゴール** と呼ばれる独立したモジュール式のタスクに分解されます。各 Mob は **GoalSelector** を持ち、サーバーティックごとに評価されるゴールの順序付きコレクションを維持します。
+
+### ゴールの優先度階層
+
+ゴールには整数の優先度が割り当てられます（数値が小さいほど優先度が高い）。各ティック中に、優先度の高いアクションが優先度の低いバックグラウンドタスクを先取りします:
+
+| 優先度 | ゴールの種類 | 評価条件 | 挙動 |
 | :--- | :--- | :--- | :--- |
-| **1 (Highest)** | `SwimGoal` | Entity is submerged in water | Jump repeatedly to swim to the water surface and avoid drowning. |
-| **2** | `MeleeAttackGoal` | Valid hostile target in sight/range | Navigate towards target entity and execute melee attacks. |
-| **3** | `WanderAroundGoal` | No active combat target | Pick a random nearby navigable voxel and walk to it. |
-| **4 (Lowest)** | `LookAtEntityGoal` | Player or mob within observation radius | Rotate head and body pitch/yaw towards the target entity. |
- 
-### Execution Flow
- 
-1. **Evaluation**: On every game tick, `GoalSelector::tick()` iterates through registered goals in order of priority.
-2. **Activation**: If an inactive goal satisfies `can_start()`, it is activated via `start()`.
-3. **Execution**: Active goals run their per-tick logic in `tick()`.
-4. **Preemption & Termination**: If `should_continue()` returns `false`, or a mutually exclusive goal with higher priority activates, `stop()` is called and the goal resets.
+| **1（最高）** | `SwimGoal` | エンティティが水中にある | 水面へ泳ぎ出し、溺死を避けるために繰り返しジャンプします。 |
+| **2** | `MeleeAttackGoal` | 視界または範囲内に有効な敵対ターゲットがいる | ターゲットのエンティティへ近づき、近接攻撃を実行します。 |
+| **3** | `WanderAroundGoal` | アクティブな戦闘ターゲットがいない | 近くのランダムな移動可能なボクセルを選び、そこまで歩きます。 |
+| **4（最低）** | `LookAtEntityGoal` | 観測半径内にプレイヤーまたは Mob がいる | 頭と体のピッチ／ヨーをターゲットのエンティティに向けます。 |
 
-### The `Goal` Lifecycle
+### 実行フロー
 
-Every AI behavior implements the `Goal` trait:
+1. **評価**: 各ゲームティックで、`GoalSelector::tick()` が登録済みのゴールを優先度順に反復します。
+2. **起動**: 非アクティブなゴールが `can_start()` を満たす場合、`start()` を介してアクティブ化されます。
+3. **実行**: アクティブなゴールは `tick()` で毎ティックのロジックを実行します。
+4. **先取りと終了**: `should_continue()` が `false` を返した場合、またはより優先度の高い相互排他的なゴールがアクティブ化された場合、`stop()` が呼ばれ、ゴールがリセットされます。
+
+### `Goal` のライフサイクル
+
+すべての AI 挙動は `Goal` トレイトを実装します:
 
 ```rust
 pub trait Goal: Send + Sync {
@@ -53,38 +53,38 @@ pub trait Goal: Send + Sync {
 
 ---
 
-## Standard Built-in Goals
+## 標準の組み込みゴール
 
-Pumpkin provides standard vanilla AI behaviors in `crates/pumpkin/src/entity/ai/`:
+Pumpkin は `crates/pumpkin/src/entity/ai/` にバニラの標準的な AI 挙動を提供します:
 
-| Goal | Description | Target Mobs |
+| ゴール | 説明 | 対象 Mob |
 | :--- | :--- | :--- |
-| **`SwimGoal`** | Jumps repeatedly while submerged in water to prevent drowning. | Almost all land mobs |
-| **`MeleeAttackGoal`** | Navigates towards an attack target and executes a strike when within reach. | Zombies, Spiders, Iron Golems |
-| **`RangedAttackGoal`** | Stays at range and shoots projectiles (arrows, snowballs). | Skeletons, Pillagers, Blazes |
-| **`FleeSunGoal`** | Seeks shade or water during daytime to prevent combustion. | Zombies, Skeletons |
-| **`PanicGoal`** | Sprints in random directions when taking damage. | Cows, Pigs, Sheep, Chickens |
-| **`WanderAroundGoal`** | Selects random accessible coordinates nearby when idle. | Passive & neutral mobs |
-| **`LookAtEntityGoal`** | Rotates head to face nearby players within sensory range. | Villagers, Mobs |
+| **`SwimGoal`** | 水中にいる間、溺死を防ぐために繰り返しジャンプします。 | ほぼすべての陸上 Mob |
+| **`MeleeAttackGoal`** | 攻撃ターゲットへ近づき、届く範囲内で攻撃を実行します。 | ゾンビ、クモ、アイアンゴーレム |
+| **`RangedAttackGoal`** | 距離を保ち、発射物（矢、雪玉）を撃ちます。 | スケルトン、ピリジャー、ブレイズ |
+| **`FleeSunGoal`** | 日中、燃焼を防ぐために日陰や水を探します。 | ゾンビ、スケルトン |
+| **`PanicGoal`** | ダメージを受けるとランダムな方向へ全力で走ります。 | 牛、豚、羊、鶏 |
+| **`WanderAroundGoal`** | 待機中に近くのランダムな到達可能な座標を選択します。 | 受動的・中立的な Mob |
+| **`LookAtEntityGoal`** | 知覚範囲内の近くのプレイヤーに顔を向けるため頭を回転させます。 | 村人、Mob |
 
 ---
 
-## Navigation & Pathfinding
+## ナビゲーションと経路探索
 
-Mobs navigate the block world using Pumpkin's 3D grid pathfinder:
+Mob は Pumpkin の 3D グリッド経路探索を使ってブロックの世界を移動します:
 
-1. **Path Calculation**: Resolves a path from the mob's origin to target coordinates using an A* algorithm optimized for Minecraft block geometries.
-2. **Obstacle Avoidance**:
-   - Avoids hazardous blocks (lava, fire, sweet berry bushes).
-   - Prevents walking off ledges higher than the mob's fall threshold.
-   - Computes jumping steps over 1-block obstacles.
-3. **Waypoint Steering**: The navigation engine updates the mob's velocity vectors per tick to smoothly guide the entity along waypoints.
+1. **経路の計算**: Minecraft のブロック形状に最適化された A* アルゴリズムを使用して、Mob の現在地から対象座標までの経路を解決します。
+2. **障害物の回避**:
+   - 危険なブロック（溶岩、火、スイートベリーの茂み）を避けます。
+   - Mob の落下しきい値より高い崖から歩いて落ちることを防ぎます。
+   - 1 ブロックの障害物を越えるためのジャンプステップを計算します。
+3. **ウェイポイント追従**: ナビゲーションエンジンは毎ティック Mob の速度ベクトルを更新し、ウェイポイントに沿ってエンティティを滑らかに誘導します。
 
 ---
 
-## Entity Attributes System
+## エンティティ属性システム
 
-Mob capabilities and stats are governed by the **Attributes** system in [`crates/pumpkin/src/entity/attributes.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/attributes.rs):
+Mob の能力とステータスは [`crates/pumpkin/src/entity/attributes.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/entity/attributes.rs) の **属性** システムによって規定されます:
 
 ```rust
 use pumpkin_data::entity::attribute::EntityAttribute;
@@ -97,15 +97,15 @@ EntityAttribute::GENERIC_FOLLOW_RANGE;        // Sensory detection range in bloc
 EntityAttribute::GENERIC_KNOCKBACK_RESISTANCE; // Resistance against knockback (0.0 to 1.0)
 ```
 
-### Modifiers
-Attributes support dynamic modifiers with additive or multiplicative calculations (e.g., speed bonuses from Swiftness potions or armor attribute boosts).
+### 修飾子
+属性は加算または乗算の計算を伴う動的な修飾子をサポートします（例: 移動速度上昇のポーションによる速度ボーナス、防具の属性強化）。
 
 ---
 
-## Ageable & Passive Entities
+## 成長可能・受動的エンティティ
 
-Passive animals (cows, sheep, pigs) implement the `Ageable` trait:
+受動的な動物（牛、羊、豚）は `Ageable` トレイトを実装します:
 
-- **Baby State**: Renders with smaller collision boxes and oversized heads.
-- **Growing Age**: A negative tick timer counting upward to `0`. When it reaches `0`, the entity matures into an adult.
-- **Breeding Cooldown**: Positive tick timer tracking cooldowns between successful matings.
+- **幼体状態**: より小さい衝突判定と大きすぎる頭で描画されます。
+- **成長年齢**: `0` に向かって増加する負のティックタイマー。`0` に達すると、エンティティは大人に成長します。
+- **繁殖クールダウン**: 成功した交配の間のクールダウンを記録する正のティックタイマー。

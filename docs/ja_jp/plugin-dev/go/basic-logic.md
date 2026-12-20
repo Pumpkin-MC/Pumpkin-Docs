@@ -1,8 +1,8 @@
-# Writing the basic logic
+# 基本ロジックを書く
 
-## Plugin Entry Point
+## プラグインのエントリポイント
 
-In Go, your plugin must implement the `api.Plugin` interface and register itself in the `init()` function. You also need to import `wit_exports` for WebAssembly compatibility.
+Go では、プラグインは `api.Plugin` インターフェースを実装し、`init()` 関数で自身を登録する必要があります。また、WebAssembly 互換性のために `wit_exports` をインポートする必要があります。
 
 :::code-group
 
@@ -41,20 +41,20 @@ func main() {}
 
 :::
 
-## Compiling the plugin
+## プラグインをコンパイルする
 
-To compile your plugin to WebAssembly, you must use **TinyGo**. The standard Go compiler does not yet support the specific WASI targets required by Pumpkin in the same way.
+プラグインを WebAssembly にコンパイルするには、**TinyGo** を使用する必要があります。標準の Go コンパイラーは、Pumpkin が必要とする特定の WASI ターゲットをまだ同じようにはサポートしていません。
 
-Run the following command in your project folder:
+プロジェクトフォルダーで次のコマンドを実行します:
 
 ```bash
 tinygo build -o my_plugin.wasm -target=wasi main.go
 ```
 
-This will generate a `my_plugin.wasm` file that can be loaded by Pumpkin.
+これにより、Pumpkin が読み込める `my_plugin.wasm` ファイルが生成されます。
 
-## Testing the plugin
+## プラグインをテストする
 
-Installing a plugin is as simple as putting the plugin binary (`.wasm`) into the `plugins/` folder of your Pumpkin server!
+プラグインのインストールは、プラグインのバイナリ（`.wasm`）を Pumpkin サーバーの `plugins/` フォルダーに置くだけです。
 
-When you start up the server and run the `/plugins` command, you should see your plugin listed.
+サーバーを起動して `/plugins` コマンドを実行すると、プラグインが一覧に表示されるはずです。

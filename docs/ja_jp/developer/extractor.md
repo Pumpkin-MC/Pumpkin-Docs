@@ -1,34 +1,34 @@
-# Vanilla Data Extractor
+# バニラデータエクストラクター
 
-The [Pumpkin Extractor](https://github.com/Pumpkin-MC/Extractor) is a dedicated Fabric mod written in Kotlin that introspects a running vanilla Minecraft server or client to dump authoritative game registries and runtime metadata into structured JSON files.
+[Pumpkin Extractor](https://github.com/Pumpkin-MC/Extractor) は Kotlin で書かれた専用の Fabric mod で、実行中のバニラ Minecraft サーバーまたはクライアントを内省し、権威あるゲームレジストリとランタイムメタデータを構造化された JSON ファイルにダンプします。
 
-These JSON dumps are consumed by [`pumpkin-codegen`](/developer/codegen) to generate strongly-typed Rust code in `pumpkin-data` and `pumpkin-world`.
+これらの JSON ダンプは [`pumpkin-codegen`](/developer/codegen) によって消費され、`pumpkin-data` と `pumpkin-world` に強く型付けされた Rust コードを生成します。
 
 ---
 
-## Datapacks vs. Extractor: Our Data Philosophy
+## データパックとエクストラクター: 私たちのデータ哲学
 
-Before creating a new extractor, it is crucial to understand Pumpkin's data hierarchy:
+新しいエクストラクターを作成する前に、Pumpkin のデータ階層を理解することが重要です:
 
 > [!IMPORTANT]
-> **We preferably use vanilla datapacks whenever possible.**
-> If vanilla Minecraft already exposes a registry or system through official datapack JSON files, we consume the datapack directly rather than writing custom extractor code.
+> **可能な限りバニラのデータパックを優先的に使用します。**
+> バニラ Minecraft が公式のデータパック JSON ファイルを通じてレジストリやシステムをすでに公開している場合は、独自のエクストラクターコードを書くのではなく、そのデータパックを直接消費します。
 
-### When to Use Datapacks vs. When to Use the Extractor
+### データパックを使う場合とエクストラクターを使う場合
 
-| Source | When to Use | Examples |
+| ソース | 使用する場合 | 例 |
 | :--- | :--- | :--- |
-| **Vanilla Datapacks** *(Preferred)* | Any data officially serialized as JSON by Mojang in `data/minecraft/`. | Recipes, tags (`blocks`, `items`, `fluids`), biomes, dimension types, damage types, trim materials, worldgen noise parameters. |
-| **Fabric Extractor** *(Only when necessary)* | Game data **hardcoded in Java bytecode** that cannot be exported from raw datapack files. | Block collision shapes, AABB bounding boxes, block hardness, packet ID-to-state mappings, entity tracked data IDs, fuel burn durations, composter chances, and flower pot conversion tables. |
+| **バニラのデータパック**（*推奨*） | Mojang によって `data/minecraft/` の JSON として公式にシリアライズされているあらゆるデータ。 | レシピ、タグ（`blocks`、`items`、`fluids`）、バイオーム、ディメンションタイプ、ダメージタイプ、トリム素材、ワールド生成のノイズパラメータ。 |
+| **Fabric エクストラクター**（*必要な場合のみ*） | 生のデータパックファイルからエクスポートできず、**Java バイトコードにハードコード**されているゲームデータ。 | ブロックの衝突シェイプ、AABB バウンディングボックス、ブロックの硬さ、パケット ID と状態のマッピング、エンティティの追跡データ ID、燃料の燃焼時間、コンポスターの確率、フラワーポットの変換テーブル。 |
 
 ---
 
-## Extractor Mod Architecture
+## エクストラクター Mod のアーキテクチャ
 
-The Extractor runs on top of the Fabric loader using official Fabric Yarn mappings:
+エクストラクターは公式の Fabric Yarn マッピングを使用して Fabric ローダー上で動作します:
 
-- **Mod Entry Point (`src/main/kotlin/de/snowii/extractor/Extractor.kt`)**: Registers with Fabric's `ServerLifecycleEvents.SERVER_STARTED` event. When the headless server finishes booting, it invokes all registered extractors and dumps files to `run/pumpkin_extractor_output/`.
-- **Extractor Interface**: Every data extractor implements the `Extractor.Extractor` interface:
+- **Mod エントリーポイント（`src/main/kotlin/de/snowii/extractor/Extractor.kt`）**: Fabric の `ServerLifecycleEvents.SERVER_STARTED` イベントに登録します。ヘッドレスサーバーの起動が完了すると、登録済みのすべてのエクストラクターを呼び出し、`run/pumpkin_extractor_output/` にファイルをダンプします。
+- **エクストラクターインターフェース**: すべてのデータエクストラクターは `Extractor.Extractor` インターフェースを実装します:
   ```kotlin
   interface Extractor {
       fun fileName(): String
@@ -40,26 +40,26 @@ The Extractor runs on top of the Fabric loader using official Fabric Yarn mappin
       fun isTest(): Boolean = false
   }
   ```
-- **Output Directory**: JSON files are saved to `pumpkin_extractor_output/` encoded in UTF-8 without HTML escaping.
+- **出力ディレクトリ**: JSON ファイルは UTF-8 でエンコードされ、HTML エスケープなしで `pumpkin_extractor_output/` に保存されます。
 
 ---
 
-## How to Add a New Extractor
+## 新しいエクストラクターの追加方法
 
-Follow this step-by-step workflow when you need to extract new hardcoded vanilla mechanics:
+ハードコードされた新しいバニラのメカニクスを抽出する必要がある場合は、次のステップバイステップのワークフローに従ってください:
 
-### Step 1: Verify the Data Cannot Be Sourced from Datapacks
-Inspect the official Minecraft client/server JAR or Mojang's data reports:
-- Check `data/minecraft/` for existing registries, tags, or JSON definitions.
-- If the data is present in the datapack, add it directly to `Pumpkin/assets/datapacks/` instead of writing an extractor.
+### ステップ 1: データがデータパックから取得できないことを確認する
+公式の Minecraft クライアント/サーバー JAR または Mojang のデータレポートを確認してください:
+- 既存のレジストリ、タグ、JSON 定義がないか `data/minecraft/` を確認します。
+- データがデータパックに存在する場合は、エクストラクターを書かずに `Pumpkin/assets/datapacks/` に直接追加してください。
 
-### Step 2: Create the Extractor Class
-If the data is hardcoded in Java methods, create a new Kotlin class in:
+### ステップ 2: エクストラクタークラスを作成する
+データが Java のメソッドにハードコードされている場合は、次の場所に新しい Kotlin クラスを作成します:
 ```text
 src/main/kotlin/de/snowii/extractor/extractors/<ExtractorName>.kt
 ```
 
-Implement the `Extractor.Extractor` interface:
+`Extractor.Extractor` インターフェースを実装します:
 
 ```kotlin
 package de.snowii.extractor.extractors
@@ -93,8 +93,8 @@ class Fuels : Extractor.Extractor {
 }
 ```
 
-### Step 3: Register the Extractor
-Open `src/main/kotlin/de/snowii/extractor/Extractor.kt` and add an instance of your class to the `extractors` array:
+### ステップ 3: エクストラクターを登録する
+`src/main/kotlin/de/snowii/extractor/Extractor.kt` を開き、`extractors` 配列にクラスのインスタンスを追加します:
 
 ```kotlin
 val extractors = arrayOf(
@@ -106,39 +106,39 @@ val extractors = arrayOf(
 )
 ```
 
-### Step 4: Run the Extractor
-Execute the headless server task in the Extractor repository:
+### ステップ 4: エクストラクターを実行する
+エクストラクターリポジトリでヘッドレスサーバーのタスクを実行します:
 
 ```bash
 ./gradlew runServer
 ```
 
-Once the extraction finishes, locate your new JSON file in:
+抽出が完了したら、新しい JSON ファイルは次の場所に生成されています:
 ```text
 run/pumpkin_extractor_output/<your_file>.json
 ```
 
-### Step 5: Integrate with `pumpkin-codegen`
-1. Move the generated JSON file into Pumpkin:
+### ステップ 5: `pumpkin-codegen` と統合する
+1. 生成された JSON ファイルを Pumpkin に移動します:
    ```bash
    cp run/pumpkin_extractor_output/fuels.json ../Pumpkin/assets/
    ```
-2. In the `Pumpkin` repository, open `tools/pumpkin-codegen`:
-   - Create a parser for `<your_file>.json`.
-   - Write a code generation template to produce the corresponding Rust structs or static lookup tables in `crates/pumpkin-data`.
-3. Run code generation:
+2. `Pumpkin` リポジトリで `tools/pumpkin-codegen` を開きます:
+   - `<your_file>.json` のパーサーを作成します。
+   - `crates/pumpkin-data` に対応する Rust 構造体または静的ルックアップテーブルを生成するコード生成テンプレートを書きます。
+3. コード生成を実行します:
    ```bash
    cargo run -p pumpkin-codegen
    ```
-4. Verify that `pumpkin-data` compiles and passes all unit tests:
+4. `pumpkin-data` がコンパイルされ、すべてのユニットテストに合格することを確認します:
    ```bash
    cargo test -p pumpkin-data
    ```
 
 ---
 
-## Best Practices for Extractor Contributions
+## エクストラクターへのコントリビューションのベストプラクティス
 
-- **Sort Keys Deterministically**: When generating JSON objects or lists, sort entries by numeric registry ID or alphabetically by identifier (`minecraft:stone`, `minecraft:dirt`). This prevents noisy git diffs when re-running extraction across updates.
-- **Prefer Standard Types**: Use vanilla identifiers (`net.minecraft.resources.Identifier`) as string keys instead of arbitrary integers where possible.
-- **Access Wideners**: If private vanilla fields or methods need to be accessed, declare an access widener in `src/main/resources/extractor.accesswidener` rather than resorting to brittle runtime reflection.
+- **キーを決定的にソートする**: JSON オブジェクトやリストを生成する際は、エントリを数値のレジストリ ID 順または識別子のアルファベット順（`minecraft:stone`、`minecraft:dirt`）でソートしてください。これにより、アップデートをまたいで抽出を再実行した際にノイズの多い git diff が発生するのを防ぎます。
+- **標準の型を優先する**: 可能な限り、任意の整数ではなくバニラの識別子（`net.minecraft.resources.Identifier`）を文字列キーとして使用してください。
+- **アクセスウィドナー**: プライベートなバニラのフィールドやメソッドにアクセスする必要がある場合は、壊れやすい実行時リフレクションに頼るのではなく、`src/main/resources/extractor.accesswidener` でアクセスウィドナーを宣言してください。

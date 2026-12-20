@@ -1,24 +1,24 @@
 # クイックスタート
 
-このガイドでは、[D言語](https://dlang.org/)を使用してPumpkinサーバープラグインを作成する手順を説明します。
+このガイドでは、[D 言語](https://dlang.org/)を使用して Pumpkin サーバープラグインを書き始める方法を説明します。
 
-Pumpkin用のD言語プラグインは、公式の[`pumpkin-api-d`](https://github.com/Pumpkin-MC/pumpkin-api-d)バインディングを使用してWebAssembly (Wasm) コンポーネントにコンパイルされます。
+Pumpkin 用の D プラグインは、公式の [`pumpkin-api-d`](https://github.com/Pumpkin-MC/pumpkin-api-d) バインディングを使用して WebAssembly (Wasm) コンポーネントにコンパイルされます。
 
 ---
 
 ## 前提条件
 
-開始する前に、以下のツールがインストールされていることを確認してください:
+Pumpkin 用の D プラグインをビルドする前に、以下がインストールされていることを確認してください:
 
-- **[LDC](https://github.com/ldc-developers/ldc)**: バージョン 1.43 以降 (LLVMベースのD言語コンパイラ)。
-- **`addon-wasi`**: LDC用のWASIターゲットパッケージ。
-- **[DUB](https://dub.pm/)**: D言語のパッケージおよびビルド管理ツール (通常LDCに含まれています)。
+- **[LDC](https://github.com/ldc-developers/ldc)**: バージョン 1.43 以降（LLVM ベースの D コンパイラー）。
+- **`addon-wasi`**: LDC 用の WASI ターゲットパッケージ。
+- **[DUB](https://dub.pm/)**: D のパッケージおよびビルドツール（通常 LDC に含まれています）。
 
 ---
 
 ## 1. プロジェクトのセットアップ
 
-プラグインプロジェクト用の新しいディレクトリを作成し、`dub.json`設定ファイルを追加します:
+プラグインプロジェクト用の新しいディレクトリを作成し、`dub.json` 設定ファイルを追加します:
 
 ```bash
 mkdir my-d-plugin
@@ -30,10 +30,10 @@ cd my-d-plugin
 ```json [dub.json]
 {
     "name": "my-d-plugin",
-    "description": "D言語で構築された最小限のPumpkinプラグイン。",
+    "description": "A minimal Pumpkin plugin built with D.",
     "license": "proprietary",
-    "authors": ["あなたの名前"],
-    "copyright": "Copyright © 2026, あなたの名前",
+    "authors": ["You"],
+    "copyright": "Copyright © 2026, You",
 
     "dependencies": {
         "pumpkin-api-d": "~>0.1.0"
@@ -54,7 +54,7 @@ cd my-d-plugin
 ```
 
 > [!NOTE]
-> `-Xcc=-mexec-model=reactor` フラグは、WebAssemblyリンカーによってプラグインがコマンドライン実行プログラムではなくエントリポイントを公開するコンポーネント（リアクター）として扱われるために必要です。
+> `-Xcc=-mexec-model=reactor` フラグは、WebAssembly リンカーによってプラグインが終了ポイントを持つコマンドラインプログラムではなく、エントリポイントを公開するコンポーネント（リアクター）として扱われるために必要です。
 
 ---
 
@@ -73,14 +73,14 @@ struct MyPlugin {
     @GetMetadata PluginMetadata getMetadata()
     {
         immutable(WitString)[$] authors = [
-            "あなたの名前".witList
+            "You".witList
         ];
 
         return (immutable PluginMetadata(
                 name: "my-d-plugin".witList,
                 version_: "0.1.0".witList,
                 authors: authors.witList,
-                description: "D言語によるサンプルプラグイン。".witList,
+                description: "An example plugin in D.".witList,
                 dependencies: WitList!WitString(),
                 permissions: WitList!WitString()
         )).witClone;
@@ -90,9 +90,9 @@ struct MyPlugin {
     Result!(void, WitString) onLoad(Context ctx)
     {
         scope (exit)
-            ctx.witDrop; // 受信したリソースは使用後に解放する必要があります
+            ctx.witDrop; // Incoming resources must be cleaned up after use
 
-        log(Level.info, "D言語プラグインからこんにちは！".witList);
+        log(Level.info, "Hello from D plugin!".witList);
         return ok!WitString;
     }
 }
@@ -100,11 +100,16 @@ struct MyPlugin {
 mixin RegisterPlugin!MyPlugin;
 ```
 
+### 主な要素:
+- **`@GetMetadata`**: コンポーネントの読み込み時に Pumpkin が要求するプラグイン情報（名前、バージョン、作者、説明、権限）を定義します。
+- **`@OnLoad`**: Pumpkin がプラグインを初期化するときに呼び出されるエントリポイントです。受信したコンテキストリソース（`ctx`）は `ctx.witDrop` で解放してください。
+- **`mixin RegisterPlugin!MyPlugin;`**: Pumpkin の WASM ローダーに必要な WebAssembly コンポーネントのエクスポートとボイラープレートを生成します。
+
 ---
 
 ## 3. プラグインのビルド
 
-`wasm32-wasip3` をターゲットとしてWebAssemblyコンポーネントをビルドします:
+`wasm32-wasip3` をターゲットとして WebAssembly コンポーネントにプラグインをコンパイルします:
 
 ```bash
 dub build -b release -a wasm32-wasip3
@@ -116,15 +121,15 @@ dub build -b release -a wasm32-wasip3
 
 ## 4. プラグインの実行
 
-1. 生成された `.wasm` ファイルをPumpkinサーバーの `plugins/` ディレクトリにコピーします:
+1. コンパイルされた `.wasm` ファイルをサーバーの `plugins/` ディレクトリにコピーします:
    ```bash
    cp my-d-plugin.wasm /path/to/pumpkin/plugins/
    ```
-2. Pumpkinサーバーを起動または再起動します:
+2. Pumpkin を起動または再起動します:
    ```bash
    ./pumpkin
    ```
-3. サーバーログを確認して、プラグインが正常に読み込まれたことを確認します:
+3. サーバーログを確認して、プラグインが読み込まれたことを確認します:
    ```text
-   [INFO] D言語プラグインからこんにちは！
+   [INFO] Hello from D plugin!
    ```

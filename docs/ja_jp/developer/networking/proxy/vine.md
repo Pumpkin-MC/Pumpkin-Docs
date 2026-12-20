@@ -1,38 +1,38 @@
-# Vine Modern Forwarding
+# Vine のモダン転送
 
-**Vine** is a next-generation, high-performance Minecraft proxy written in Rust. Designed for ultra-low latency, multi-threading, and enterprise-grade security, Vine introduces modern cryptographic forwarding based on **Ed25519 asymmetric signatures** and **replay attack protection**.
+**Vine** は Rust で書かれた次世代の高性能な Minecraft プロキシです。超低レイテンシー、マルチスレッド、エンタープライズグレードのセキュリティ向けに設計され、**Ed25519 非対称署名**と**リプレイ攻撃防御**に基づくモダンな暗号学的転送を導入しています。
 
-Pumpkin provides native support for Vine forwarding in [`crates/pumpkin/src/net/proxy/vine.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/vine.rs).
-
----
-
-## Why Vine Forwarding?
-
-While Velocity's HMAC-SHA256 forwarding represents an improvement over legacy BungeeCord, it relies on a **symmetric shared secret**. If one backend server in a network is compromised, an attacker obtains the shared secret and can forge authenticated player logins across the entire server cluster.
-
-Vine solves this with:
-1. **Asymmetric Public-Key Cryptography (Ed25519)**: The proxy signs player data using its private key. Backend servers only store the proxy's **Public Key** (`public_key`). Even if a backend server is compromised, the attacker cannot forge identities to other servers.
-2. **Replay Attack Protection (16-byte Challenge Nonce)**: Pumpkin generates a cryptographic random 16-byte nonce for each connection. The proxy must sign and return this nonce. Replaying a captured login packet is impossible.
-3. **Timestamp Drift Window**: Transmits a Unix timestamp that must be within ±30 seconds of the backend's system clock (`MAX_TIMESTAMP_DRIFT_SECS = 30`).
+Pumpkin は [`crates/pumpkin/src/net/proxy/vine.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/vine.rs) に Vine 転送をネイティブにサポートしています。
 
 ---
 
-## The Handshake Sequence
+## なぜ Vine 転送なのか？
 
-1. **Connection**: The player connects and authenticates with Vine. Vine opens a backend connection to Pumpkin and sends `SHandshake` and `SLoginStart`.
-2. **Challenge Query**: Pumpkin generates a cryptographically random 16-byte nonce and sends `CLoginPluginRequest` on the `vine:player_info` channel.
-3. **Asymmetric Signing**: Vine serializes the version, timestamp, the returned 16-byte nonce, the client IP address, and the player GameProfile. It signs this byte stream with its Ed25519 private key.
-4. **Tri-fold Validation**: Vine replies with `SLoginPluginResponse`. Pumpkin verifies:
-   - **Clock Skew**: The embedded timestamp is within ±30 seconds of UTC time.
-   - **Nonce Check**: The signed nonce exactly matches the 16-byte challenge generated in step 2.
-   - **Ed25519 Signature**: The signature is cryptographically valid against the configured `public_key`.
-5. **Session Success**: If all three checks pass, Pumpkin applies the verified identity and emits `CLoginSuccess`.
+Velocity の HMAC-SHA256 転送はレガシーな BungeeCord より改善されていますが、**対称共有シークレット**に依存しています。ネットワーク内の 1 台のバックエンドサーバーが侵害されると、攻撃者は共有シークレットを入手し、サーバークラスター全体で認証済みのプレイヤーログインを偽造できます。
+
+Vine は次の方法でこれを解決します:
+1. **非対称公開鍵暗号（Ed25519）**: プロキシは秘密鍵でプレイヤーデータに署名します。バックエンドサーバーはプロキシの**公開鍵**（`public_key`）のみを保存します。バックエンドサーバーが侵害されても、攻撃者は他のサーバー向けの ID を偽造できません。
+2. **リプレイ攻撃防御（16 バイトのチャレンジナンス）**: Pumpkin は接続ごとに暗号学的にランダムな 16 バイトのナンスを生成します。プロキシはこのナンスに署名して返す必要があります。キャプチャしたログインパケットをリプレイすることは不可能です。
+3. **タイムスタンプのドリフトウィンドウ**: Unix タイムスタンプを送信し、バックエンドのシステムクロックから ±30 秒以内である必要があります（`MAX_TIMESTAMP_DRIFT_SECS = 30`）。
 
 ---
 
-## Wire Payload Structure
+## ハンドシェイクのシーケンス
 
-The `SLoginPluginResponse` data layout:
+1. **接続**: プレイヤーが接続し、Vine で認証します。Vine は Pumpkin へのバックエンド接続を開き、`SHandshake` と `SLoginStart` を送信します。
+2. **チャレンジクエリ**: Pumpkin は暗号学的にランダムな 16 バイトのナンスを生成し、`vine:player_info` チャネルで `CLoginPluginRequest` を送信します。
+3. **非対称署名**: Vine はバージョン、タイムスタンプ、返却された 16 バイトのナンス、クライアントの IP アドレス、プレイヤーの GameProfile をシリアライズします。このバイトストリームを Ed25519 秘密鍵で署名します。
+4. **三者検証**: Vine は `SLoginPluginResponse` で応答します。Pumpkin は次を検証します:
+   - **クロックのずれ**: 埋め込まれたタイムスタンプが UTC 時刻から ±30 秒以内であること。
+   - **ナンスのチェック**: 署名されたナンスがステップ 2 で生成された 16 バイトのチャレンジと完全に一致すること。
+   - **Ed25519 署名**: 署名が設定された `public_key` に対して暗号学的に有効であること。
+5. **セッション成功**: 3 つのチェックがすべて通れば、Pumpkin は検証済みの ID を適用し、`CLoginSuccess` を発行します。
+
+---
+
+## ワイヤペイロードの構造
+
+`SLoginPluginResponse` のデータレイアウト:
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -59,9 +59,9 @@ The `SLoginPluginResponse` data layout:
 
 ---
 
-## Verification in Pumpkin
+## Pumpkin での検証
 
-In `crates/pumpkin/src/net/proxy/vine.rs`:
+`crates/pumpkin/src/net/proxy/vine.rs` 内:
 
 ```rust
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
@@ -94,9 +94,9 @@ verifying_key.verify(signed_data, &signature)
 
 ---
 
-## Configuration in `pumpkin.toml`
+## `pumpkin.toml` での設定
 
-Configure Vine forwarding in `pumpkin.toml`:
+`pumpkin.toml` で Vine 転送を設定します:
 
 ```toml
 [networking.proxy]

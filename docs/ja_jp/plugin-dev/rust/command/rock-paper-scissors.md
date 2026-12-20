@@ -1,26 +1,24 @@
-# Writing a Command Handler
+# コマンドハンドラーの記述
 
-In Minecraft, commands are the primary way for both regular players and server operators to
-interact with the game on a lower level. They can be used to perform a wide range of tasks,
-from simple chat messages to complex server management commands. In this tutorial, we will
-create a basic Rock-Paper-Scissors command handler that allows players to play the game
-against the server.
+Minecraft では、コマンドは一般プレイヤーとサーバー管理者の両方がゲームとより低いレベルで
+やり取りするための主要な手段です。簡単なチャットメッセージから複雑なサーバー管理コマンドまで、
+幅広い処理に使用できます。このチュートリアルでは、
+プレイヤーがサーバーとじゃんけんを遊べる基本的なコマンドハンドラーを作成します。
 
-Pumpkin has its own system for handling commands, which is based around each command having a
-'tree', which defines the exact structure of the command and its arguments. Each node in the
-tree represents a command or argument, and the tree is traversed to determine the command to
-execute and its parameters.
+Pumpkin には独自のコマンド処理システムがあり、各コマンドが持つ「ツリー」を中心に設計されています。
+このツリーはコマンドとその引数の正確な構造を定義します。ツリー内の各ノードはコマンドまたは引数を
+表し、実行するコマンドとそのパラメーターを決定するためにツリーをたどります。
 
-We would also like to thank [ploxxxy](https://github.com/ploxxxy) for writing the original
-[Rock-Paper-Scissors plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) from which
-this tutorial is based.
+このチュートリアルの基になったオリジナルの
+[Rock-Paper-Scissors プラグイン](https://github.com/ploxxxy/rock-paper-scissors-mc) を書いてくれた
+[ploxxxy](https://github.com/ploxxxy) にも感謝します。
 
-## Adding the basics
+## 基本部分の追加
 
-Each command in Pumpkin is defined as a structure that implements the `CommandHandler` trait.
-This trait requires the implementation of an `async` `handle` method, which takes the sender, server,
-and consumed arguments as parameters, and returns a `Result<i32, CommandError>`. Let's
-define this structure now:
+Pumpkin の各コマンドは、`CommandHandler` トレイトを実装する構造体として定義されます。
+このトレイトでは、送信者、サーバー、消費済み引数をパラメーターに取り、`Result<i32, CommandError>` を返す
+`async` な `handle` メソッドの実装が必要です。では、
+この構造体を定義しましょう:
 
 ```rust
 use pumpkin_plugin_api::{
@@ -44,21 +42,20 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-This code defines an empty structure `RockPaperScissorsExecutor` that implements the
-`CommandHandler` trait. The `handle` method is defined to return `Ok(1)` when called.
-The imports already include the types we will use later in this tutorial.
+このコードは、`CommandHandler` トレイトを実装する空の構造体 `RockPaperScissorsExecutor` を定義します。
+`handle` メソッドは呼び出されると `Ok(1)` を返すように定義されています。
+インポートには、このチュートリアルで後ほど使用する型も含まれています。
 
-## Adding helper enums
+## ヘルパー列挙型の追加
 
-First install the `rand` crate via
+まず、次のコマンドで `rand` クレートをインストールします:
 
 ```bash
 cargo add rand
 ```
 
-To make our lives easier, we will also define a couple of enums to represent the possible
-choices and outcomes of the game, as well as well as a couple functions to generate random
-choices and check the outcome. Add these to your plugin's code.
+作業を簡単にするため、ゲームの選択肢と結果を表す列挙型をいくつか定義し、
+ランダムな選択肢を生成して結果を判定する関数もいくつか定義します。これらをプラグインのコードに追加してください。
 
 ```rust
 #[derive(PartialEq, Debug, Clone, Copy)]
@@ -96,8 +93,8 @@ fn get_random_choice() -> Choice {
 }
 ```
 
-Now we need to modify the `RockPaperScissorsExecutor` struct to accept a `Choice` parameter
-and implement the game logic.
+次に、`Choice` パラメーターを受け取るように `RockPaperScissorsExecutor` 構造体を変更し、
+ゲームロジックを実装します。
 
 ```rust
 struct RockPaperScissorsExecutor(Choice); // [!code ++]
@@ -117,15 +114,15 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-This code will allow us to later pass in the player's choice and use it in the game logic,
-as well as compare it with the computer's choice to determine the outcome of the game.
+このコードにより、後でプレイヤーの選択を渡してゲームロジック内で使用し、
+コンピューターの選択と比較してゲームの結果を判定できるようになります。
 
-## Implementing the Game Logic
+## ゲームロジックの実装
 
-Now we can move on to actually implementing the game logic, and showing the outcome to the
-players.
+それでは、実際のゲームロジックを実装し、
+結果をプレイヤーに表示する作業に進みます。
 
-First we will show the player their and the computer's choice. Add this code to your plugin:
+まず、プレイヤー自身とコンピューターの選択をプレイヤーに表示します。このコードをプラグインに追加してください:
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
@@ -152,7 +149,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-Next we can compute the game outcome and show it to the player. Add this code to your plugin:
+次に、ゲームの結果を計算してプレイヤーに表示します。このコードをプラグインに追加してください:
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
@@ -176,28 +173,28 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-And that's it! The core logic is done. Now we only have one last thing to do.
+これだけです！コアロジックは完成しました。あとは最後の作業が 1 つ残っているだけです。
 
-## Building and registering a command tree
+## コマンドツリーの構築と登録
 
-As stated earlier, we need to build a command tree and register it with the server. This will
-allow players to execute our plugin's commands.
+前述のとおり、コマンドツリーを構築してサーバーに登録する必要があります。これにより、
+プレイヤーがプラグインのコマンドを実行できるようになります。
 
-Building a command tree isn't very hard, but you have to know the exact structure of the command
-and its arguments. In this case, we have a command named `rock-paper-scissors`, which will take
-one required argument (the player's choice).
+コマンドツリーの構築はそれほど難しくありませんが、コマンドとその引数の正確な構造を
+把握している必要があります。ここでは、必須引数を 1 つ（プレイヤーの選択）受け取る
+`rock-paper-scissors` という名前のコマンドを扱います。
 
-The command tree is initialized using the `Command::new()` function. This function takes two
-arguments: a list of names, where the first is the main command name, and the others are aliases
-for the command; and a command description which is used to describe the command in the help menu.
-We can then add 'branches' to the tree using the `.then()` method, which returns the command so
-calls can be chained. This method accepts a 'leaf' which can be built with the
-`CommandNode::literal()` or `CommandNode::argument()` functions.
+コマンドツリーは `Command::new()` 関数で初期化します。この関数は 2 つの引数を取ります。
+1 つは名前のリストで、先頭がメインのコマンド名、残りがそのコマンドの別名です。
+もう 1 つはヘルプメニューでコマンドを説明するためのコマンド説明です。
+その後、`.then()` メソッドを使ってツリーに「ブランチ」を追加できます。`.then()` はコマンドを返すので、
+呼び出しをチェーンできます。このメソッドは「リーフ」を受け取り、リーフは
+`CommandNode::literal()` または `CommandNode::argument()` 関数で構築できます。
 
-For the rock-paper-scissors command, we'll create 3 separate branches, each with a `CommandNode::literal()`
-leaf node for the player's choice. We will also register the command tree with the server and
-with a `permission` of `hello-pumpkin:command.rockpaperscissors` which will allow anyone with that
-permission to execute the command. Add the following code to your `on_load()` method:
+Rock-Paper-Scissors コマンドでは、プレイヤーの選択ごとに `CommandNode::literal()`
+リーフノードを持つ 3 つのブランチを作成します。また、コマンドツリーをサーバーに登録し、
+`hello-pumpkin:command.rockpaperscissors` という `permission` を付与します。これにより、
+その権限を持つ誰もがコマンドを実行できるようになります。次のコードを `on_load()` メソッドに追加してください:
 
 ```rust
 struct HelloPlugin;
@@ -239,7 +236,7 @@ impl Plugin for HelloPlugin {
 }
 ```
 
-And that's it! If you compile the plugin, you can test it by running the following command:
+これだけです！プラグインをコンパイルしたら、次のコマンドを実行してテストできます:
 
 ```bash
 /rps rock
