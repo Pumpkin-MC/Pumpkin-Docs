@@ -1,234 +1,210 @@
-### Netzwerk
+# Networking & Protocol
 
-Ein Großteil des Netzwerk‑Codes von Pumpkin befindet sich in der Crate [pumpkin-protocol](https://github.com/Pumpkin-MC/Pumpkin/tree/master/pumpkin-protocol).
+Pumpkin includes a high-performance network stack supporting both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**.
 
-Serverbound: Client→Server
+Most protocol definitions, codecs, and serialization logic reside in the [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-protocol) crate, while connection handling and gameplay packet dispatching reside in the [`pumpkin`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/net) crate.
 
-Clientbound: Server→Client
+> [!NOTE]
+> Detailed guides are available in the dedicated subcategories:
+> - **[Networking Introduction](/developer/networking/)**
+> - **Java Edition**: **[Architecture](/developer/networking/java/overview)**, **[Adding a Java Packet](/developer/networking/java/adding-packets)**, and **[Authentication](/developer/networking/java/authentication)**
+> - **Bedrock Edition**: **[Architecture](/developer/networking/bedrock/overview)** and **[Adding a Bedrock Packet](/developer/networking/bedrock/adding-packets)**
 
-### Struktur
+---
 
-Pakete im Pumpkin‑Protokoll sind nach Funktionalität und Zustand organisiert.
+## Direction & Protocol Terminology
 
-`server`: Definitionen für serverbound‑Pakete.
+- **Serverbound (Client → Server)**: Packets sent by the game client and received by Pumpkin. Prefixed with `S` (e.g., `SChatMessage`, `SPlayerPosition`).
+- **Clientbound (Server → Client)**: Packets sent by Pumpkin to the game client. Prefixed with `C` (e.g., `CPlayDisconnect`, `CBlockUpdate`).
 
-`client`: Definitionen für clientbound‑Pakete.
+---
 
-### Zustände
+## Protocol States
 
-**Handshake**: Immer das erste Paket vom Client. Bestimmt auch den nächsten Zustand, z. B. ob Status angefragt wird, ein Beitritt erfolgt oder eine Übertragung gewünscht ist.
+The Minecraft Java protocol operates as a finite state machine with five distinct states:
 
-**Status**: Der Client möchte eine Status‑Antwort (MOTD) sehen.
+1. **Handshake**: The initial packet sent when a client connects. It specifies the protocol version, server address, and the target next state (`Status`, `Login`, or `Transfer`).
+2. **Status**: Lightweight query state used for the multiplayer server list (MOTD, online player count, latency ping).
+3. **Login**: Authenticates the player (via Mojang Yggdrasil or offline mode), sets up encryption (AES-128/CFB8), and activates packet compression if enabled.
+4. **Config**: Introduced in modern Minecraft versions to configure client settings, negotiation of features, resource packs, and server links prior to gameplay.
+5. **Play**: The primary gameplay state where entities, world chunks, inventory interactions, chat, and movement are processed.
 
-**Login**: Login‑Sequenz. Der Client möchte dem Server beitreten.
+---
 
-**Config**: Eine Sequenz von Konfigurationspaketen, meist vom Server zum Client (Features, Ressourcenpaket, Server‑Links, etc.).
+## Defining Packets in `pumpkin-protocol`
 
-**Play**: Finaler Zustand. Der Spieler ist spielbereit; alle Gameplay‑Pakete werden hier verarbeitet.
+Packets in `pumpkin-protocol` are organized by edition (`java`, `bedrock`), direction (`client`, `server`), and state (`handshake`, `status`, `login`, `config`, `play`).
 
-### Minecraft‑Protokoll
+### 1. Clientbound Packets (`ClientPacket`)
 
-Alle Java‑Pakete findest du unter <https://minecraft.wiki/w/Minecraft_Wiki:Projects/wiki.vg_merge/Protocol>. Dort ist auch ersichtlich, in welchem [Zustand](#zustände) sie liegen und welche Felder ein Paket enthält (je nach Richtung les‑/schreibbar).
+To create a clientbound packet:
 
-### Paket hinzufügen
-
-1. Zuerst die Ableitungen:
-
-```rust
-// Für clientbound‑Pakete:
-#[derive(Serialize)]
-
-// Für serverbound‑Pakete:
-#[derive(Deserialize)]
-```
-
-2. Dem Compiler mitteilen, dass die Struktur ein Paket ist. Die Paket‑ID kommt automatisch aus der JSON‑Paketdatei.
-
-```rust
-use pumpkin_data::packet::clientbound::PLAY_DISCONNECT;
-
-#[packet(PLAY_DISCONNECT)]
-```
-
-3. Nun die `struct` anlegen.
-
-> [!IMPORTANT]
-> Beginne den Namen mit „C“ oder „S“ für „Clientbound“ bzw. „Serverbound“. Falls das Paket in mehreren [Zuständen](#zustände) existiert, füge den Zustand an. Beispiel: 3 verschiedene Disconnect‑Pakete.
->
-> - `CLoginDisconnect`
-> - `CConfigDisconnect`
-> - `CPlayDisconnect`
-
-Füge Felder hinzu, die die zu sendenden Daten repräsentieren.
-
-> [!IMPORTANT]
-> Verwende aussagekräftige Feldnamen und passende Datentypen.
-
-Beispiele:
+1. Retrieve the packet ID constant from `pumpkin-data`.
+2. Annotate the struct with `#[java_packet(PACKET_CONSTANT)]`.
+3. Implement `ClientPacket`, writing the packet fields into the byte stream using `NetworkWriteExt`.
 
 ```rust
-pub struct CPlayDisconnect {
-    reason: TextComponent,
-    // weitere Felder...
+use std::io::Write;
+use pumpkin_data::packet::clientbound::play::DISCONNECT;
+use pumpkin_macros::java_packet;
+use pumpkin_protocol::ClientPacket;
+use pumpkin_protocol::ser::{NetworkWriteExt, WritingError};
+use pumpkin_util::text::TextComponent;
+use pumpkin_util::version::JavaMinecraftVersion;
+
+/// Disconnects the player while in the Play state.
+#[java_packet(DISCONNECT)]
+pub struct CPlayDisconnect<'a> {
+    pub reason: &'a TextComponent,
 }
 
-pub struct SPlayerPosition {
-    pub x: f64,
-    pub feet_y: f64,
-    pub z: f64,
-    pub ground: bool,
-}
-```
-
-4. (Nur clientbound) `impl` eine `new`‑Funktion, um Werte zu übergeben.
-
-```rust
-impl CPlayDisconnect {
-    pub fn new(reason: TextComponent) -> Self {
-        Self { reason }
-    }
-}
-```
-
-5. Zusammengesetzt sieht es so aus:
-
-```rust
-#[derive(Serialize)]
-#[packet(PLAY_DISCONNECT)]
-pub struct CPlayDisconnect {
-    reason: TextComponent,
-}
-
-impl CPlayDisconnect {
-    pub fn new(reason: TextComponent) -> Self {
+impl<'a> CPlayDisconnect<'a> {
+    pub const fn new(reason: &'a TextComponent) -> Self {
         Self { reason }
     }
 }
 
-#[derive(Deserialize)]
-#[packet(PLAY_MOVE_PLAYER_POS)]
-pub struct SPlayerPosition {
-    pub x: f64,
-    pub feet_y: f64,
-    pub z: f64,
-    pub ground: bool,
+impl ClientPacket for CPlayDisconnect<'_> {
+    fn write_packet_data(
+        &self,
+        mut write: impl Write,
+        version: &JavaMinecraftVersion,
+    ) -> Result<(), WritingError> {
+        // Write the text component formatted for the target client version
+        write.write_component(self.reason, version)
+    }
 }
 ```
 
-6. Alternativ kannst du manuell (de)serialisieren, z. B. bei komplexen Paketen.
+### 2. Serverbound Packets (`ServerPacket`)
 
-```diff
--#[derive(Serialize)]
+To create a serverbound packet:
 
-+ impl ClientPacket for CPlayDisconnect {
-+    fn write(&self, bytebuf: &mut BytesMut) {
-+       bytebuf.put_slice(&self.reason.encode());
-+    }
-
--#[derive(Deserialize)]
-
-+ impl ServerPacket for SPlayerPosition {
-+    fn read(bytebuf: &mut Bytes) -> Result<Self, ReadingError> {
-+       Ok(Self {
-+           x: bytebuf.try_get_f64()?,
-+           feet_y: bytebuf.try_get_f64()?,
-+           z: bytebuf.try_get_f64()?,
-+           ground: bytebuf.try_get_bool()?,
-+       })
-+    }
-```
-
-7. Nun kannst du clientbound‑Pakete senden (siehe [Pakete senden](#sending-packets)) oder serverbound‑Pakete empfangen (siehe [Pakete empfangen](#receiving-packets)).
-
-### Client
-
-Pumpkin unterscheidet zwischen `Client` und `Player`. Alles außerhalb des Play‑Zustands ist ein einfacher `Client`.
-
-#### Client
-
-- Zustände: Status, Login, Transfer, Config
-- Keine lebende Entität
-- Geringer Ressourcenverbrauch
-
-#### Player
-
-- Nur im Play‑Zustand
-- Lebende Entität in einer Welt
-- Mehr Daten, höherer Ressourcenverbrauch
-
-#### Pakete senden
-
-Beispiel:
+1. Retrieve the packet ID constant from `pumpkin-data`.
+2. Annotate the struct with `#[java_packet(PACKET_CONSTANT)]`.
+3. Implement `ServerPacket<'a>`, reading fields from the incoming byte slice with `NetworkReadExt`.
 
 ```rust
-// Funktioniert nur im Status‑Zustand
-client.send_packet(&CStatusResponse::new("{ description: "Eine Beschreibung"}"));
-```
+use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
+use pumpkin_macros::java_packet;
+use pumpkin_protocol::ServerPacket;
+use pumpkin_protocol::ser::{NetworkReadExt, ReadingError};
+use pumpkin_util::math::vector3::Vector3;
+use pumpkin_util::version::JavaMinecraftVersion;
 
-#### Pakete empfangen
-
-Für `Client`s: `src/client/mod.rs`
-
-```diff
-// Paket dem richtigen Zustand zuordnen
- fn handle_mystate_packet(
-  &self,
-    server: &Arc<Server>,
-    packet: &mut RawPacket,
-) -> Result<(), ReadingError> {
-    let bytebuf = &mut packet.bytebuf;
-    match packet.id.0 {
-        SStatusRequest::PACKET_ID => {
-                self.handle_status_request(server, SStatusRequest::read(bytebuf)?)
-                    .await;
-            }
-+            MyPacket::PACKET_ID => {
-+                self.handle_my_packet(MyPacket::read(bytebuf)?)
-+                    .await;
-            }
-            _ => {
-            log::error!(
-                "Failed to handle packet id {} while in ... state",
-                packet.id.0
-            );
-            }
-    };
-    Ok(())
+#[java_packet(MOVE_PLAYER_POS)]
+pub struct SPlayerPosition {
+    pub position: Vector3<f64>,
+    pub collision: u8,
 }
-```
 
-Für `Player`s: `src/entity/player.rs`
-
-```diff
-// Players only have the Play state
- fn handle_play_packet(
-  &self,
-    server: &Arc<Server>,
-    packet: &mut RawPacket,
-) -> Result<(), ReadingError> {
-    let bytebuf = &mut packet.bytebuf;
-    match packet.id.0 {
-        SChatMessage::PACKET_ID => {
-            self.handle_chat_message(SChatMessage::read(bytebuf)?).await;
+impl<'a> ServerPacket<'a> for SPlayerPosition {
+    fn read(bytebuf: &mut &'a [u8], version: &JavaMinecraftVersion) -> Result<Self, ReadingError> {
+        let x = bytebuf.get_f64_be()?;
+        let y = bytebuf.get_f64_be()?;
+        if *version <= JavaMinecraftVersion::V_1_7_6 {
+            let _stance = bytebuf.get_f64_be()?;
         }
-       MyPacket::PACKET_ID => {
-+           self.handle_mypacket(server, MyPacket::read(bytebuf)?).await;
+        let z = bytebuf.get_f64_be()?;
+        let collision = bytebuf.get_u8()?;
+
+        Ok(Self {
+            position: Vector3::new(x, y, z),
+            collision,
+        })
+    }
+}
+```
+
+### Useful Serialization Helpers (`NetworkWriteExt` & `NetworkReadExt`)
+
+Pumpkin provides extension traits on byte streams for standard Minecraft primitives:
+
+- `write_var_int(i32)` / `get_var_int()`: Variable-length 32-bit integers.
+- `write_var_long(i64)` / `get_var_long()`: Variable-length 64-bit integers.
+- `write_string(&str)` / `get_string()`: UTF-8 string prefixed with a VarInt length.
+- `write_uuid(&Uuid)` / `get_uuid()`: 128-bit player or entity UUID.
+- `write_component(&TextComponent)`: Serializes formatted chat/UI text.
+- `write_nbt(&NBTTag)` / `get_nbt()`: Serializes/deserializes binary NBT tags.
+
+---
+
+## Packet Flow & Handling in `pumpkin`
+
+Incoming packets pass through several stages before modifying game state:
+
+1. **Frame Decoding**: The Tokio TCP stream decodes the VarInt length prefix and decrypts the frame if encryption is enabled.
+2. **Event Interception**: Emits `PacketReceivedEvent` to registered plugins. If cancelled, the packet is immediately dropped.
+3. **Version-Aware Dispatch**: Maps the wire packet ID according to the client's negotiated protocol version.
+4. **State Handling**: Routes the parsed packet struct to its corresponding handler (e.g., `handle_play_packet`).
+5. **State Mutation**: Mutates player session, world chunks, or entity states.
+
+### 1. `Client` vs `Player`
+
+Pumpkin maintains a strict distinction between pre-play connections and active players:
+
+- **`Client`**: Represents a connection in `Handshake`, `Status`, `Login`, or `Config` state. Lightweight, not linked to a world, and has no physical entity. Handled in `crates/pumpkin/src/net/java/mod.rs`.
+- **`Player`**: Represents a living entity in an active `World` during the `Play` state. Holds inventory, health, velocity, and chunk subscription queues. Handled in `crates/pumpkin/src/entity/player/`.
+
+### 2. Packet Dispatching (`handle_play_packet`)
+
+Inside `crates/pumpkin/src/net/java/mod.rs`, packets are dispatched by matching against their version-specific packet IDs:
+
+```rust
+pub fn handle_play_packet(
+    &self,
+    player: &Arc<Player>,
+    server: &Arc<Server>,
+    packet: &RawPacket,
+) -> Result<(), Box<dyn PumpkinError>> {
+    let version = self.version.load();
+
+    // Fire plugin event to allow plugins to observe or cancel packets
+    let mut event = PacketReceivedEvent::new(player.clone(), packet.id, packet.payload.clone());
+    server.plugin_manager.fire_blocking(server, &mut event);
+    if event.cancelled {
+        return Ok(());
+    }
+
+    let mut payload = &event.payload[..];
+    match event.packet_id {
+        id if id == SConfirmTeleport::to_id(version) => {
+            self.handle_confirm_teleport(player, &SConfirmTeleport::read(&mut payload, &version)?);
+        }
+        id if id == SChatCommand::to_id(version) => {
+            let packet = SChatCommand::read(&mut payload, &version)?;
+            self.handle_chat_command(player, server, &packet);
+        }
+        id if id == SPlayerPosition::to_id(version) => {
+            let packet = SPlayerPosition::read(&mut payload, &version)?;
+            self.handle_player_position(player, &packet);
         }
         _ => {
-            log::error!(
-                "Failed to handle packet id {} while in ... state",
-                packet.id.0
-            );
+            trace!("Unhandled play packet id: {:#04x}", event.packet_id);
         }
-    };
+    }
     Ok(())
 }
 ```
 
-### Kompression
+### 3. Sending Packets
 
-Minecraft‑Pakete **können** ZLib‑Kompression verwenden. Meist gibt es einen Schwellwert, ab dem komprimiert wird (oft Chunk‑Pakete betroffen).
+To send a packet to a client:
 
-### Portierung
+```rust
+// Directly send to a single player
+player.client.send_packet(&CPlayDisconnect::new(&reason));
 
-Für eine neue MC‑Version vergleiche die Unterschiede im Protokoll in der [minecraft.wiki Protokollreferenz](https://minecraft.wiki/w/Java_Edition_protocol) und passe `CURRENT_MC_PROTOCOL` in `src/lib.rs` an.
+// Broadcast to nearby players in the world
+world.broadcast_packet_except(
+    &[player.gameprofile.id],
+    &CBlockUpdate::new(block_pos, block_id),
+).await;
+```
+
+---
+
+## Compression & Encryption
+
+- **Compression**: Once a client passes the Login state, if `compression_threshold` is enabled in `pumpkin.toml`, packets exceeding the threshold size are compressed using ZLib/fast compression.
+- **Encryption**: In online mode, 128-bit AES/CFB8 encryption is activated immediately after shared secret exchange in the Login state.

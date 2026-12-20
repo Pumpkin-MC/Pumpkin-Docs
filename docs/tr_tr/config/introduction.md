@@ -1,23 +1,24 @@
-﻿### Yapılandırma
+### Configuration
 
-Pumpkin, harici eklentilere ihtiyaç duymadan sunucu davranışının çeşitli yönlerini özelleştirmenizi sağlayan güçlü bir yapılandırma sistemi sunar. Bu, sunucunun çalışması üzerinde esneklik ve kontrol sağlar.
+Pumpkin offers a robust configuration system that allows users to customize various aspects of the server's behavior without relying on external plugins. This provides flexibility and control over the server's operation.
 
-### Temel / Gelişmiş
+### Configuration File
 
-Pumpkin'in yapılandırması, hızlı ve önemli değişiklikler için tasarlanmış bir "temel" yapılandırma ve daha "gelişmiş" bir yapılandırma olarak ikiye ayrılır.
+Pumpkin's configuration is stored in a single `pumpkin.toml` file.
 
-- `pumpkin.toml`: basittir ve vanilla `server.properties` ile kıyaslanabilir.
-- `pumpkin.toml`: Pumpkin'in tüm özelliklerini tek yerde toplamak üzere tasarlanmıştır; bu da onu büyük bir yapılandırma dosyası yapar.
+- `pumpkin.toml`: controls all server settings, features, networking, and behavior in one place.
 
-### Sunucu Sürümü
+You can create `pumpkin.toml` before running Pumpkin, or edit it after the initial run of Pumpkin.
 
-Pumpkin, en güncel Minecraft sürümünü desteklemeyi amaçlar. Farklı bir sürüm için Pumpkin sunucusu barındırmak istiyorsanız [ViaProxy](https://github.com/ViaVersion/ViaProxy) adlı bir proje vardır.
+### Server Version
 
-- Proxy bağlantılarına izin verdiğinizden emin olun.
-- Pumpkin ile ViaProxy arasında bir bağlantı yoktur; onların kodlarıyla ilgili sorun bildirimleri yapmayın. Ayrıca, bu üçüncü taraf bir proxydir ve Pumpkin iyi ya da kötü hiçbir sonuç için sorumluluk almaz.
+Pumpkin aims to support the latest Minecraft Version. If you want to host a Pumpkin server for any other version, there is a project called [ViaProxy](https://github.com/ViaVersion/ViaProxy).
 
-#### Öne Çıkan Özellikler
+- Make sure to allow proxy connections.
+- Pumpkin and ViaProxy have no connection; don't submit issues regarding their code. Furthermore, this is a 3rd party proxy and Pumpkin does not take any responsibility for the good or the bad.
 
-- Kapsamlı Özelleştirme: Sunucu ayarlarını, oyuncu davranışını, dünya üretimini ve daha fazlasını yapılandırın.
-- Performances Optimizasyonu: Yapılandırma ayarlarıyla sunucu performances'unu optimize edin.
-- Eklentisiz Özelleştirme: Ek eklentilere ihtiyaç duymadan istediğiniz değişiklikleri yapın.
+#### Key Features
+
+- Extensive Customization: Configure server settings, player behavior, world generation, and more.
+- Performance Optimization: Optimize server performance through configuration tweaks.
+- Plugin-Free Customization: Achieve desired changes without the need for additional plugins.

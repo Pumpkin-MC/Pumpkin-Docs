@@ -1,83 +1,108 @@
-﻿# Dünya Formatları
+# World Engine & Formats
 
-## Region Dosya Formatı
+The world engine is managed primarily within the [`pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) crate. It handles world storage formats, chunk reading and writing, terrain generation, lighting calculations, and block ticking.
 
-Minecraft Beta 1.3'ten Release 1.2'ye kadar "Region dosya formatı" olarak bilinen bir Minecraft formatı kullanıldı.
+---
 
-Bu formatta saklanan dosyalar `.mcr` dosyalarıdır ve her biri "region" adı verilen 32x32 chunk'lık bir grubu saklar.
+## Supported World Formats
 
-Daha fazla ayrıntı [Minecraft Wiki](https://minecraft.wiki/w/Region_file_format) sayfasında bulunabilir.
+Pumpkin is designed to support multiple region and world formats, giving server administrators flexibility between vanilla compatibility and modern high-performance compression.
 
-## Anvil Dosya Formatı
+### 1. Anvil File Format (`.mca`)
 
-Minecraft Release 1.2'den sonra Region Dosya Formatı'nın yerini alan bu format, modern Vanilla Minecraft: Java Edition dünyalarını depolamak için kullanılır.
+The Anvil format is the standard format used by vanilla Minecraft: Java Edition.
 
-Bu formatta saklanan dosyalar `.mca` dosyalarıdır. Aynı region mantığını kullanmakla birlikte bir dizi değişiklik yapılmıştır. Önemli değişiklikler arasında yükseklik sınırının 256'ya, ardından 320'ye çıkarılması ve daha fazla block ID'si sayılabilir.
+- **Structure**: Chunks are grouped into 32×32 chunk regions stored in `.mca` files (`r.{x}.{z}.mca`).
+- **Data Layers**: Each chunk contains block state palettes, biome palettes, heightmaps, tile entities, and light arrays.
+- **Compression**: Individual chunks within the region file are compressed using ZLib or LZ4.
+- **Support**: Pumpkin supports **both loading and saving** Anvil region files.
 
-Daha fazla ayrıntı [Minecraft Wiki](https://minecraft.wiki/w/Anvil_file_format) sayfasında bulunabilir.
+### 2. Linear Region Format (`.linear`)
 
-## Linear Dosya Formatı
+Linear is a modern alternative to Anvil that drastically reduces world save sizes and speeds up disk I/O by utilizing **Zstandard (zstd)** compression across the entire region rather than per-chunk zlib blocks.
 
-Daha modern bir format olan Linear region dosya formatı vardır. Disk alanından tasarruf eder ve zlib yerine zstd kütüphanesini kullanır. Bu faydalıdır çünkü zlib son derece eski ve güncelliğini yitirmiştir.
+- **Savings**: Reduces disk usage by ~50% in the Overworld and Nether, and up to ~95% in the End.
+- **Performance**: High decompression speeds and reduced disk writes make it ideal for high-throughput production servers.
+- **Support**: Native read/write support is built into `pumpkin-world`.
 
-Bu formatta saklanan dosyalar `.linear` dosyalarıdır ve Overworld ve Nether'da yaklaşık %50 disk alanı tasarrufu sağlar, End'de ise %95 tasarruf sağlar.
-
-Daha fazla ayrıntı [LinearRegionFileFormatTools](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) GitHub sayfasında bulunabilir.
-
-## Slime Dosya Formatı
+### 3. Slime World Format (`.slime`)
 
 > [!NOTE]
-> Bu format henüz uygulanmadı.
+> The Slime world format is not yet implemented.
 
-Anvil dosya formatının birçok zayıf yönünü gidermek için Hypixel tarafından geliştirilen Slime, zlib'i de değiştirir ve Anvil'e kıyasla alan tasarrufu sağlar. Tüm dünyayı tek bir kayıt dosyasında saklar ve bu dosyanın birden fazla örneğe yüklenmesine izin verir.
+Originally developed by Hypixel, the Slime format packages entire worlds into a single, compact, easily duplicable binary file. It is optimized for minigames and temporary instance-based worlds.
 
-Bu formatta saklanan dosyalar `.slime` dosyalarıdır.
+### 4. Pump Format
 
-Daha fazla ayrıntı [Slime World Manager](https://github.com/cijaaimee/Slime-World-Manager#:~:text=Slime%20World%20Manager%20is%20a,worlds%20faster%20and%20save%20space.) GitHub sayfasında ve Hypixel için [Dev Blog #5](https://hypixel.net/threads/dev-blog-5-storing-your-skyblock-island.2190753/) yazısında bulunabilir.
+Pumpkin's native chunk storage format designed specifically for rapid serialization without the legacy overhead of the Anvil format.
 
-## Schematic Dosya Formatı
+---
 
-Listelenen diğer dosya formatlarının aksine Schematic dosya formatı Minecraft dünyalarını depolamak için kullanılmaz; bunun yerine MCEdit, WorldEdit ve Schematica gibi üçüncü taraf programlarda kullanılır.
+The world engine organizes chunk management and ticking into hierarchical layers:
 
-Bu formatta saklanan dosyalar `.schematic` dosyalarıdır ve NBT formatında saklanır.
+### Hierarchy
 
-Daha fazla ayrıntı [Minecraft Wiki](https://minecraft.wiki/w/Schematic_file_format) sayfasında bulunabilir.
+1. **`World`**: Manages dimensions (`overworld`, `the_nether`, `the_end`), coordinates players within that dimension, and broadcasts updates.
+2. **`Level`**: The core data structure holding chunk tables, height bounds (-64 to 320 for vanilla 1.18+ worlds), block registries, and tick schedulers.
+3. **`Chunker`**: Manages view distances and player subscriptions. Uses `CylindricalChunkIterator` to compute which chunks to stream to players as they move.
 
-### Dünya Üretimi
+### Asynchronous Chunk Pipeline
 
-Sunucu başlarken bir kayıt olup olmadığını (yani "dünya"yı) kontrol eder.
+To maintain steady 20 TPS tick rates:
 
-Ardından Pumpkin dünya üretimini başlatır:
+- Chunks requested by players are checked in the memory cache.
+- Uncached chunks are loaded from disk or generated via **Rayon** background tasks without stalling the main game tick loop.
+- Completed chunks are dispatched through asynchronous channels to the player's connection stream.
 
-#### Kayıt Var
+---
 
-`AnvilChunkReader`, verilen kayıt için region dosyalarını işlemek üzere çağrılır
+## World Generation Pipeline
 
-- Yukarıda belirtildiği gibi, region dosyaları 32x32 chunk saklar
-    > Her region dosyası dünyadaki konumuna karşılık gelen koordinatlara göre adlandırılır
+When a world does not yet have saved chunks, or when players explore past generated boundaries, Pumpkin generates new chunks through a 6-stage pipeline:
 
-> r.{}.{}.mca
+1. **Noise Routers**: Multi-octave 3D Perlin and Simplex noise algorithms compute continentalness, erosion, and peaks/valleys.
+2. **Density Shaping**: Transforms continuous 3D noise values into terrain density and solid vs. air voxel thresholds.
+3. **Biome Climate Mapping**: Samples temperature, humidity, continentalness, and erosion to assign biome IDs.
+4. **Surface Rules**: Evaluates layered rules to place grass, dirt, sand, sandstone, or deepslate depending on exposure and altitude.
+5. **Carvers**: Carves 3D cave tunnels, ravines, and aquifers into solid rock.
+6. **Features & Decoration**: Places ore veins, vegetation, trees, structures, and surface foliage.
 
-- Konum tablosu kayıt dosyasından okunur; bu tablo chunk koordinatlarını temsil eder
-- Zaman damgası tablosu kayıt dosyasından okunur; bu tablo chunk'ın en son ne zaman değiştirildiğini temsil eder
+### 1. Noise Routers & Density Functions
 
-#### Kayıt Yok
+Pumpkin implements Minecraft's multi-octave 3D Perlin and Simplex noise algorithms:
 
-Dünya seed "0" olarak ayarlanır. Gelecekte "basic" yapılandırmasındaki değere ayarlanacaktır.
+- Calculates continentalness, erosion, peaks & valleys, and 3D density.
+- Generates natural terrain shapes including overhangs, floating islands, mountains, and deep caves.
 
-`PlainsGenerator` çağrılır; şu ana kadar yalnızca `Plains` biyomu uygulanmıştır.
+### 2. Biome Climate Parameters
 
-- `PerlinTerrainGenerator` chunk yüksekliğini ayarlamak için çağrılır
-- Taş yüksekliği chunk yüksekliğinin 5 altına ayarlanır
-- Toprak yüksekliği chunk yüksekliğinin 2 altına ayarlanır
-- Çimen blockları toprağın üstünde görünür
-- Bedrock y = -64 seviyesine ayarlanır
-- Çiçekler ve kısa otlar rastgele dağıtılır
+Biomes are resolved dynamically based on multi-dimensional climate coordinates:
 
-`SuperflatGenerator` da mevcuttur, ancak şu anda çağrılamaz.
+- Temperature
+- Humidity
+- Continentalness
+- Erosion
+- Depth
+- Weirdness
 
-- Bedrock y = -64 seviyesine ayarlanır
-- Toprak iki block yukarıya ayarlanır
-- Çimen blockları bir block daha yukarıya ayarlanır
+The parameters match vanilla Minecraft biome palettes and generate smooth biome transitions.
 
-Blocklar yerleştirilebilir ve kırılabilir, ancak değişiklikler herhangi bir dünya formatında kaydedilemez. Anvil dünyaları şu anda salt okunurdur.
+### 3. Generators
+
+- **Vanilla-like Terrain Generator**: Full 3D noise generation matching modern Minecraft world limits (Y = -64 to Y = 320).
+- **Superflat Generator**: Configurable flat layers (e.g., Bedrock at Y=-64, Dirt, Grass Block top layer).
+
+---
+
+## Lighting & Ticking
+
+### 1. Lighting Engine
+
+- **Block Light**: Propagated dynamically from light-emitting blocks (torches, glowstone, lava) up to level 15.
+- **Sky Light**: Propagated vertically from the sky down through transparent and semi-transparent blocks (leaves, water).
+- Light arrays are computed and serialized into clientbound chunk packets so clients render accurate shadows.
+
+### 2. Block & Chunk Ticking
+
+- **Scheduled Ticks**: Blocks requesting delayed execution (water flow, falling sand, redstone repeaters).
+- **Random Ticks**: Random blocks selected per sub-chunk each tick to simulate plant growth, ice melting, and crop maturation.

@@ -1,216 +1,83 @@
-# Authentifizierung
+# Authentication
 
-Server authentifizieren sich über Mojangs Session‑Server, um sicherzustellen, dass der Client auf einem legitimen, bezahlten Account spielt. Pumpkin erlaubt dir, die Authentifizierung vollständig zu konfigurieren.
+Pumpkin verifies accounts with Mojang's session servers to ensure players use legitimate accounts. Authentication settings are configured under `[networking.java.authentication]` and `[networking.bedrock.authentication]` in `pumpkin.toml`.
 
-## Authentifizierung konfigurieren
+## Java Edition Authentication
 
-> [!WARNING]
-> Die meisten Server sollten die Standard‑Authentifizierungs‑Konfiguration nicht ändern. Änderungen können unerwartete Folgen haben. **Passe diese Einstellungen nur an, wenn du genau weißt, was du tust!**
-
-#### `enabled`: Boolean
-
-Ob Authentifizierung aktiviert ist oder nicht.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[networking.java.authentication]
-enabled = false
-```
-
-:::
-
-#### `prevent_proxy_connections`: Boolean
-
-Ob Proxy‑Verbindungen blockiert werden.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[networking.java.authentication]
-enabled = true
-prevent_proxy_connections = true
-```
-
-:::
-
-#### `auth_url`: String (optional)
-
-Die URL, gegen die authentifiziert wird. Nutzt Mojangs Session‑Server, wenn nicht angegeben.
-
-##### Platzhalter
-
-| Platzhalter      | Beschreibung           |
-| ---------------- | ---------------------- |
-| `{username}`     | Spielername            |
-| `{server_hash}`  | Hash des Servers       |
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[networking.java.authentication]
-auth_url = "[custom auth server here]"
-```
-
-:::
-
-#### `prevent_proxy_connection_auth_url`: String (optional)
-
-Die URL für Authentifizierung, falls `prevent_proxy_connections` aktiviert ist. Nutzt Mojangs Session‑Server, wenn nicht angegeben.
-
-##### Platzhalter
-
-| Platzhalter      | Beschreibung                |
-| ---------------- | --------------------------- |
-| `{username}`     | Spielername                 |
-| `{server_hash}`  | Hash des Servers            |
-| `{ip}`           | IP‑Adresse des Spielers     |
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[networking.java.authentication]
-prevent_proxy_connection_auth_url = "[custom auth server here]"
-```
-
-:::
-
-### Spielerprofil
-
-#### `allow_banned_players`: Boolean
-
-Spieler zulassen, die von Mojang markiert sind.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[authentication.player_profile]
-allow_banned_players = true
-```
-
-:::
-
-#### `allowed_actions`: String Array
-
-Welche Aktionen erlaubt sind, falls `allow_banned_players` aktiviert ist.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[authentication.player_profile]
-allow_banned_players = true
-allowed_actions = ["FORCED_NAME_CHANGE", "USING_BANNED_SKIN"]
-```
-
-:::
-
-### Texturen
-
-#### `enabled`: Boolean
-
-Ob Spielertexturen (z. B. Skins / Capes) gefiltert / validiert werden.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[authentication.textures]
-enabled = true
-```
-
-:::
-
-#### `allowed_url_schemes`: String Array
-
-Erlaubte URL‑Schemes für Texturen.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[authentication.textures]
-enabled = true
-allowed_url_schemes = ["http", "https"]
-```
-
-:::
-
-#### `allowed_url_domains`: String Array
-
-Erlaubte URL‑Domains für Texturen.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[authentication.textures]
-enabled = true
-allowed_url_domains = [".minecraft.net", ".mojang.com"]
-```
-
-:::
-
-### Texturtypen
-
-#### `skin`: Boolean
-
-Ob Spielerskins genutzt werden.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[authentication.textures.types]
-skin = true
-```
-
-:::
-
-#### `cape`: Boolean
-
-Ob Spieler‑Capes genutzt werden.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[authentication.textures.types]
-cape = true
-```
-
-:::
-
-#### `elytra`: Boolean
-
-Ob Elytren genutzt werden.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[authentication.textures.types]
-elytra = true
-```
-
-:::
-
-## Standardkonfiguration
-
-Standardmäßig ist Authentifizierung aktiviert und nutzt Mojangs Server. Hier die Default‑Konfiguration:
 :::code-group
 
 ```toml [pumpkin.toml]
 [networking.java.authentication]
 enabled = true
+fallbacks = []
+profile_by_name_fallbacks = []
+profile_by_uuid_fallbacks = []
+connect_timeout = 5000
+read_timeout = 5000
 prevent_proxy_connections = false
 
-[authentication.player_profile]
+[networking.java.authentication.player_profile]
 allow_banned_players = false
 allowed_actions = ["FORCED_NAME_CHANGE", "USING_BANNED_SKIN"]
 
-[authentication.textures]
+[networking.java.authentication.textures]
 enabled = true
 allowed_url_schemes = ["http", "https"]
 allowed_url_domains = [".minecraft.net", ".mojang.com"]
 
-[authentication.textures.types]
+[networking.java.authentication.textures.types]
 skin = true
 cape = true
 elytra = true
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Enables online authentication for Java clients (default: `true`).
+- **`url`**: (Optional) Custom authentication URL to verify join requests (e.g., custom auth servers like Drasl). Supports `{username}` and `{server_hash}` parameters.
+- **`fallbacks`**: List of fallback authentication URLs contacted if the primary/official session server is unreachable.
+- **`profile_by_name_url`**: (Optional) Custom URL template to fetch player profiles by username (`{username}`).
+- **`profile_by_name_fallbacks`**: Fallback URLs for looking up player profiles by username.
+- **`profile_by_uuid_url`**: (Optional) Custom URL template to fetch player profiles by UUID (`{uuid}`).
+- **`profile_by_uuid_fallbacks`**: Fallback URLs for looking up player profiles by UUID.
+- **`connect_timeout`**: Connection timeout in milliseconds when contacting authentication servers (default: `5000`).
+- **`read_timeout`**: Read timeout in milliseconds when contacting authentication servers (default: `5000`).
+- **`prevent_proxy_connections`**: Whether to block connections coming from proxies or VPNs during Mojang authentication (default: `false`).
+- **`prevent_proxy_connection_auth_url`**: (Optional) Custom authentication endpoint used specifically when proxy prevention is enabled.
+- **`services_url`**: (Optional) Public Minecraft services URL (used for player certificates and keys).
+
+### Player Profile Settings
+
+- **`allow_banned_players`**: Whether to allow players flagged or banned by Mojang to connect (default: `false`).
+- **`allowed_actions`**: Profile actions permitted when flagged players connect (e.g. `["FORCED_NAME_CHANGE", "USING_BANNED_SKIN"]`).
+
+### Textures Settings
+
+- **`enabled`**: Enables fetching and validating player skins, capes, and elytra textures (default: `true`).
+- **`allowed_url_schemes`**: URL schemes permitted for texture downloads (default: `["http", "https"]`).
+- **`allowed_url_domains`**: Domains permitted for texture downloads (default: `[".minecraft.net", ".mojang.com"]`).
+- **`types.skin`**: Enable custom player skins (default: `true`).
+- **`types.cape`**: Enable player capes (default: `true`).
+- **`types.elytra`**: Enable player elytra textures (default: `true`).
+
+## Bedrock Edition Authentication
+
+:::code-group
+
+```toml [pumpkin.toml]
+[networking.bedrock.authentication]
+enabled = true
+connect_timeout = 5000
+read_timeout = 5000
+```
+
+:::
+
+### Configuration Options
+
+- **`enabled`**: Whether Xbox Live authentication is required for Bedrock clients (default: `true`).
+- **`url`**: (Optional) Custom authentication or discovery endpoint URL.
+- **`connect_timeout`**: Connection timeout in milliseconds (default: `5000`).
+- **`read_timeout`**: Read timeout in milliseconds (default: `5000`).

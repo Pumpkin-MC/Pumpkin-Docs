@@ -1,20 +1,52 @@
-# Häufige Probleme
+# Common Issues
 
 1. ## Failed to verify username
 
-    **Problem:** Einige Spieler berichten von Problemen beim Login, darunter der Fehler „Failed to verify username“.
+    **Issue:** Some players reported having issues logging into the server, including encountering a "Failed to verify username" error.
 
-    **Ursache:** Das hängt mit der Authentifizierung zusammen, häufig mit der Einstellung `prevent_proxy_connections`.
+    **Cause:** This has to do with authentication, and usually with the `prevent_proxy_connections` setting.
 
-    **Lösung:** Deaktiviere `prevent_proxy_connections` in `pumpkin.toml`.
+    **Fix:** Disable `prevent_proxy_connections` under `[networking.java.authentication]` in `pumpkin.toml`
 
-2. ## Verbindung über 0.0.0.0 schlägt fehl
+2. ## Cannot connect using 0.0.0.0
 
-    **Problem:** Spieler, die dem Server auf demselben PC beitreten möchten, können keine Verbindung herstellen (z. B. Fehler „Connection refused“), wenn sie `0.0.0.0` oder `0.0.0.0:25565` eingeben.
+    **Issue:** Players attempting to join a server running on their own machine cannot connect (e.g., encountering a "Connection refused" error) when entering `0.0.0.0` or `0.0.0.0:25565`.
 
-    **Ursache:** In `pumpkin.toml` weist `0.0.0.0` den Server an, auf allen lokalen Netzwerkschnittstellen zu lauschen. Es ist eine Bind-Adresse für den Server, aber keine gültige Zieladresse für den Minecraft-Client.
+    **Cause:** In `pumpkin.toml`, `0.0.0.0` is a wildcard listener address that tells Pumpkin to bind and listen on all local network interfaces. It is not a valid destination address for Minecraft clients to connect to.
 
-    **Lösung:**
-    - Wenn du vom **selben PC** aus beitrittst, verwende `localhost` oder `127.0.0.1`.
-    - Wenn du von einem **anderen Gerät im selben lokalen Netzwerk (LAN)** aus beitrittst, verwende die lokale IP-Adresse des Host-PCs (z. B. `192.168.x.x`).
-    - Wenn Spieler über das **Internet** beitreten sollen, müssen sie deine öffentliche IP-Adresse oder Domain verwenden (mit entsprechender Portweiterleitung im Router).
+    **Fix:**
+    - When connecting from the **same machine**, enter `localhost` or `127.0.0.1` in the Minecraft client.
+    - When connecting from **another device on the same local network (LAN)**, use the server host's local IP address (e.g., `192.168.x.x`).
+    - When connecting over the **internet**, other players must connect using your public IP address or domain name (with port `25565` forwarded on your router).
+
+3. ## Invalid configuration settings
+
+    **Issue:** Startup prints `Invalid setting ...` with a TOML error line and column, or `Falling back to default configuration settings for invalid fields. Valid settings have been retained.`
+
+    **Cause:** A setting has an invalid type or value. Missing fields are filled with defaults and unknown fields are ignored, but invalid values fall back to their defaults.
+
+    **Fix:** Correct the field at the reported line and column. Valid settings are retained while invalid fields use defaults; the configuration file is not rewritten while diagnostics are present. If the file cannot be parsed at all, Pumpkin falls back to the complete default configuration. Validation errors such as `Java View distance must be at least 2` or `When online mode is enabled, encryption must be enabled` stop startup instead.
+
+4. ## Failed to bind the Java or Bedrock listener
+
+    **Issue:** Startup fails with `Failed to bind the Java listener on 0.0.0.0:25565: ...` or `Failed to bind the Bedrock UDP socket on 0.0.0.0:19132: ...`.
+
+    **Cause:** Another process is already using the port, another Pumpkin instance is running, or the process lacks permission to bind a privileged port (below `1024`).
+
+    **Fix:** Stop the process using the port, or change `networking.java.address` / `networking.bedrock.nethernet.address` in `pumpkin.toml`. For ports below `1024`, run the server with the required privileges. Bedrock uses UDP, while Java uses TCP.
+
+5. ## Unsupported world version or conversion prompt
+
+    **Issue:** Startup refuses the world with `Unsupported world version!`, or asks `This world is from ... and needs converting to ...`. When the server runs without interactive input, it exits with `No answer on the console, start the server where you can type to choose`.
+
+    **Cause:** The world was saved by a newer or unsupported data version, or it contains `.pump` chunks from a supported older version that need converting. The conversion prompt requires an answer on standard input.
+
+    **Fix:** Back up the world, then start Pumpkin in an interactive terminal and choose `1` (back up and convert), `2` (convert without a backup), or `3` (cancel). For systemd or a container without stdin, run the conversion manually or attach stdin. Worlds outside the supported version range must be upgraded in the Minecraft client first. See [Startup Options & World Conversion](../admin/startup-options#automatic-world-upgrade).
+
+6. ## Plugin skipped as unsigned
+
+    **Issue:** The log contains `Plugin "..." ... is unsigned or invalid and allow_unsigned is disabled in configuration, skipping.`
+
+    **Cause:** `[plugins] allow_unsigned = false` is set and the `.wasm` plugin has no valid signature.
+
+    **Fix:** Use a signed plugin, or allow unsigned plugins with `allow_unsigned = true` under `[plugins]` (or per plugin under `[plugins.overrides.<plugin_name>]`). See [Plugins Configuration](../config/plugins).

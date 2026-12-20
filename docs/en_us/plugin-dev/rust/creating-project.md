@@ -80,7 +80,7 @@ tracing = "0.1"
 
 :::
 
-For improved performance and smaller file sizes, we recommend enabling Link-Time Optimization (LTO).  
+For improved performance and smaller file sizes, we recommend enabling Link-Time Optimization (LTO).
 Be aware that this will increase compilation time.
 :::code-group
 

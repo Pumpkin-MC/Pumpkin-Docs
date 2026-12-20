@@ -1,32 +1,32 @@
-﻿# Kimlik Doğrulama
+# Authentication
 
-## Neden kimlik doğrulama
+## Why authentication
 
-Çevrimdışı hesaplar, yani bir yetkilendirme veya kimlik doğrulama sunucusuyla iletişime geçmeden oyuncu adına göre üretilen hesaplar, herhangi bir takma ada sahip olabilir. Bu da ek eklentiler olmadan, operatör izinlerine sahip olanlar da dahil olmak üzere oyuncuların başkalarını taklit edebilmesi anlamına gelir.
+Offline accounts, that is, accounts generated from a player's username without contacting an authorization or authentication server, can have any nickname chosen. This, without additional plugins, means that players can impersonate other players, including those with operator permissions.
 
-## Çevrimdışı sunucu
+## Offline server
 
-Varsayılan olarak yapılandırmada `online_mode` etkindir. Bu, kimlik doğrulamayı etkinleştirir ve çevrimdışı hesapları devre dışı bırakır. Çevrimdışı hesaplara izin vermek istiyorsanız `pumpkin.toml` dosyasında `online_mode` değerini devre dışı bırakabilirsiniz.
+By default, `online_mode` is enabled in the configuration (`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`). This enables authentication, disabling offline accounts. If you want to allow offline accounts, you can disable `online_mode` in `pumpkin.toml`.
 
-## Yggdrasil Kimlik Doğrulama nasıl çalışır
+## How Yggdrasil Auth works
 
-1. İstemci, başlatıcıdan bir kimlik doğrulama belirteci ve UUID alır.
-2. İstemci, yükleme sırasında kimlik doğrulama belirtecini kullanarak yetkilendirme/kimlik doğrulama sunucusundan çeşitli imzalama anahtarları ve engellenen sunucu listesini gibi verileri alır.
-3. İstemci sunucuya katılırken yetkilendirme/kimlik doğrulama sunucularına bir katılma isteği gönderir. Mojang sunucuları hesap yasaklıysa bu isteği reddedebilir.
-4. İstemci kimliğini bir packet sunucuya gönderir.
-5. Sunucu, bu kimliğe dayanarak yetkilendirme/kimlik doğrulama sunucularına bir `hasJoined` isteği gönderir. Başarılı olursa skin gibi oyuncu bilgilerini elde eder.
+1. The client gets an authentication token and UUID from the launcher.
+2. The client, during loading, fetches data from the authorization/authentication server using the authentication token, such as various signing keys and the list of blocked servers.
+3. The client, when joining the server, sends a join request to the authorization/authentication servers. Mojang servers can deny this request if the account is banned.
+4. The client sends its identification to the server in a packet.
+5. The server, based on this identification, sends a `hasJoined` request to the authorization/authentication servers. If it succeeds, it obtains the player information, such as the skin.
 
-## Özel Kimlik Doğrulama Sunucusu
+## Custom Authentication Server
 
-Pumpkin özel kimlik doğrulama sunucularını destekler. `pumpkin.toml` dosyasındaki kimlik doğrulama URL'sini değiştirebilirsiniz.
+Pumpkin supports custom authentication servers and fallbacks configured in `pumpkin.toml` under `[networking.java.authentication]`.
 
-### Pumpkin Kimlik Doğrulaması Nasıl Çalışır
+### How Pumpkin Authentication Works
 
-1. **GET İsteği:** Pumpkin, belirtilen kimlik doğrulama URL'sine bir GET isteği gönderir.
-2. **Durum Kodu 200:** Kimlik doğrulama başarılıysa sunucu 200 durum kodu ile yanıt verir.
-3. **JSON Oyun Profilini Ayrıştırma:** Pumpkin, yanıtta dönen JSON oyun profilini ayrıştırır.
+1. **GET Request:** Pumpkin sends a GET request to the specified authentication URL.
+2. **Status Code 200:** If the authentication is successful, the server responds with a status code of 200.
+3. **Parse JSON Game Profile:** Pumpkin parses the JSON game profile returned in the response.
 
-### Oyun Profili
+### Game Profile
 
 ```rust
 struct GameProfile {
@@ -55,4 +55,3 @@ enum ProfileAction {
     USING_BANNED_SKIN,
 }
 ```
-

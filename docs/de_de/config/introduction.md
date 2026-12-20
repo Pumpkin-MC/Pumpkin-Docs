@@ -1,23 +1,24 @@
-### Konfiguration
+### Configuration
 
-Pumpkin bietet ein robustes Konfigurationssystem, mit dem Nutzer verschiedenste Aspekte des Serververhaltens ohne externe Plugins anpassen kannst. Das ermöglicht viel Flexibilität und Kontrolle über den Betrieb des Servers.
+Pumpkin offers a robust configuration system that allows users to customize various aspects of the server's behavior without relying on external plugins. This provides flexibility and control over the server's operation.
 
-### Basic / Advanced
+### Configuration File
 
-Die Pumpkin‑Konfiguration ist in eine „Basic“-Konfiguration für schnelle und wichtige Änderungen und eine „Advanced“-Konfiguration aufgeteilt.
+Pumpkin's configuration is stored in a single `pumpkin.toml` file.
 
-- `pumpkin.toml`: einfach, vergleichbar mit der Vanilla‑Datei `server.properties`.
-- `pumpkin.toml`: enthält alle Pumpkin‑Features an einem Ort – eine umfangreiche Konfiguration.
+- `pumpkin.toml`: controls all server settings, features, networking, and behavior in one place.
 
-### Server‑Version
+You can create `pumpkin.toml` before running Pumpkin, or edit it after the initial run of Pumpkin.
 
-Pumpkin zielt darauf ab, die neueste Minecraft‑Version zu unterstützen. Wenn du einen Pumpkin‑Server für eine andere Version hosten möchtest, gibt es das Projekt [ViaProxy](https://github.com/ViaVersion/ViaProxy).
+### Server Version
 
-- Erlaube Proxy‑Verbindungen.
-- Zwischen Pumpkin und ViaProxy besteht kein Zusammenhang; reiche keine Issues zu deren Code ein. Außerdem ist dies eine Drittanbieter‑Proxy‑Lösung, für die Pumpkin weder positive noch negative Verantwortung übernimmt.
+Pumpkin aims to support the latest Minecraft Version. If you want to host a Pumpkin server for any other version, there is a project called [ViaProxy](https://github.com/ViaVersion/ViaProxy).
 
-#### Schlüsselfunktionen
+- Make sure to allow proxy connections.
+- Pumpkin and ViaProxy have no connection; don't submit issues regarding their code. Furthermore, this is a 3rd party proxy and Pumpkin does not take any responsibility for the good or the bad.
 
-- Umfassende Anpassung: Servereinstellungen, Spieler‑Verhalten, Weltgenerierung und mehr konfigurieren.
-- Performance‑Optimierung: Serverleistung durch Konfigurations‑Tuning verbessern.
-- Plugin‑freie Anpassungen: Gewünschte Änderungen ohne zusätzliche Plugins erreichen.
+#### Key Features
+
+- Extensive Customization: Configure server settings, player behavior, world generation, and more.
+- Performance Optimization: Optimize server performance through configuration tweaks.
+- Plugin-Free Customization: Achieve desired changes without the need for additional plugins.

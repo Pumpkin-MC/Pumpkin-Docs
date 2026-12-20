@@ -1,8 +1,8 @@
-# Oyuncu Verileri ve Oynanış
+# Player Data & Gameplay
 
-Kalıcı oyuncu verilerini, başarımları, tarif senkronizasyonunu ve eğlenceli sezonluk özellikleri kaydetmeye yönelik ayarlar `pumpkin.toml` dosyasında yapılandırılır.
+Settings for saving persistent player data, advancements, recipe synchronization, and fun seasonal features are configured in `pumpkin.toml`.
 
-## Yapılandırma
+## Configuration
 
 :::code-group
 
@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -23,19 +24,20 @@ april_fools = true
 
 :::
 
-### Oyuncu Verileri
+### Player Data
 
-- **`save_player_data`**: Kalıcı oyuncu verilerinin (envanter, konum, can) diske kaydedilip kaydedilmeyeceği (varsayılan: `true`).
-- **`save_player_cron_interval`**: Çevrimiçi oyuncu verilerinin otomatik periyodik kayıtları arasındaki saniye cinsinden zaman aralığı (varsayılan: `300` saniye / 5 dakika).
+- **`save_player_data`**: Whether persistent player data (inventory, location, health) is saved to disk (default: `true`).
+- **`save_player_cron_interval`**: Time interval in seconds between automatic periodic saves of online player data (default: `300` seconds / 5 minutes).
 
-### Başarımlar
+### Advancements
 
-- **`save_advancements`**: Oyuncu başarım ilerlemesinin takip edilip diske kaydedilip kaydedilmeyeceği (varsayılan: `true`).
+- **`enabled`**: Whether advancements can be earned and shown to players (default: `true`).
+- **`save_advancements`**: Whether player advancement progress is tracked and saved to disk (default: `true`).
 
-### Tarifler
+### Recipes
 
-- **`send_recipes`**: Üretim (crafting) ve eritme (smelting) tariflerinin bağlı istemcilerle senkronize edilerek istemci tarafındaki tarif kitabının etkinleştirilip etkinleştirilmeyeceği (varsayılan: `true`).
+- **`send_recipes`**: Whether crafting and smelting recipes are synchronized with connected clients, enabling the client-side recipe book (default: `true`).
 
-### Eğlenceli Özellikler
+### Fun Features
 
-- **`april_fools`**: Eğlenceli ve sezonluk 1 Nisan sürpriz yumurtalarının (easter eggs) ve özelliklerinin etkin olup olmadığı (varsayılan: `true`).
+- **`april_fools`**: Whether fun and seasonal April Fools easter eggs and features are enabled (default: `true`).

@@ -1,8 +1,8 @@
-# Wereld
+# World
 
-Pumpkin maakt het mogelijk om formaten voor wereldopslag, intervallen voor automatisch opslaan en verlichtingsmodi fijn af te stemmen onder `[world]` in `pumpkin.toml`.
+Pumpkin allows fine-tuning world storage formats, autosave intervals, lighting modes, and parallel entity ticking margins under `[world]` in `pumpkin.toml`.
 
-## Configuratie
+## Configuration
 
 :::code-group
 
@@ -10,10 +10,25 @@ Pumpkin maakt het mogelijk om formaten voor wereldopslag, intervallen voor autom
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
+type = "pump"
+
+[world.entity_islands]
+unaudited_reach = 16.0
+knockback_reach = 4.0
+```
+
+:::
+
+When using the standard Anvil format (`type = "anvil"`), chunk compression can also be configured:
+
+:::code-group
+
+```toml [pumpkin.toml (Anvil)]
+[world.chunk]
 type = "anvil"
-write_in_place = false
 
 [world.chunk.compression]
 algorithm = "LZ4"
@@ -22,20 +37,27 @@ level = 6
 
 :::
 
-### Wereldinstellingen
+### World Settings
 
-- **`lighting`**: Berekeningsmodus voor de propagatie van de verlichtingsengine.
-  - `"default"`: Standaard vanille Minecraft-lichtpropagatie.
-  - `"full"`: Overal volledig hemellicht zonder schaduwen.
-  - `"dark"`: Overal volledige duisternis (nul licht).
-- **`autosave_ticks`**: Aantal serverticks tussen automatische wereldopslagen (standaard: `6000`, wat gelijkstaat aan 5 minuten bij 20 TPS). Dit instellen op `0` schakelt automatisch opslaan van de wereld uit.
+- **`lighting`**: Lighting engine propagation calculation mode.
+  - `"default"`: Standard Vanilla Minecraft light propagation.
+  - `"full"`: Full skylight everywhere without shadows.
+  - `"dark"`: Completely dark lighting everywhere (zero light).
+- **`autosave_ticks`**: Number of server ticks between automatic world saves (default: `6000`, equivalent to 5 minutes at 20 TPS). Setting this to `0` disables world autosaving.
+- **`chunk_io_threads`**: Number of threads used to read and write region files. `0` uses the number of available CPU cores, with a minimum of `16`; increase it for high-latency storage such as network volumes (default: `0`).
 
-### Chunk-opslaginstellingen
+### Chunk Storage Settings
 
-- **`type`**: Het te gebruiken formaat voor chunk-opslag:
-  - `"anvil"`: Standaard Minecraft Anvil-regiobestandsformaat (`.mca`).
-  - `"linear"`: Linear-regio-opslagformaat dat snelle compressie gebruikt voor minder schijfgebruik.
-  - `"pump"`: Pumpkin's eigen geoptimaliseerde wereldformaat.
-- **`write_in_place`**: Of chunks ter plekke moeten worden herschreven binnen bestaande regiobestanden in plaats van vrije chunks opnieuw toe te wijzen (standaard: `false`).
-- **`compression.algorithm`**: Compressie-algoritme dat wordt gebruikt voor chunkgegevens (`"LZ4"`, `"ZLib"`, `"GZip"`, `"Custom"`).
-- **`compression.level`**: Compressieniveau voor chunk-opslag (standaard: `6`).
+- **`type`**: The chunk storage format to use (default: `"pump"`):
+  - `"pump"`: Pumpkin's native optimized world format (`.pump`).
+  - `"anvil"`: Standard Minecraft Anvil region file format (`.mca`).
+  - `"linear"`: Linear region storage format (`.linear`) using fast compression for a smaller disk footprint.
+- **`compression.algorithm`**: Compression algorithm used for Anvil chunk data (`"LZ4"`, `"ZLib"`, `"GZip"`, `"Custom"`, default: `"LZ4"`).
+- **`compression.level`**: Compression level for Anvil chunk storage (default: `6`).
+
+### Entity Islands Settings
+
+Safety margins for ticking entities in parallel islands under `[world.entity_islands]`. Lower values allow more entities to tick in parallel, whereas higher values preserve strict tick ordering across wider interactions:
+
+- **`unaudited_reach`**: Distance in blocks that an entity whose tick is not audited can reach beyond its follow range (default: `16.0`).
+- **`knockback_reach`**: Distance in blocks that a hit from an unaudited entity can throw an audited entity in a single tick. Increase this value for contraptions such as TNT cannons (default: `4.0`).

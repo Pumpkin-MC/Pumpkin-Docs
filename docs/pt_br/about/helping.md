@@ -1,39 +1,46 @@
-# Ajudar e Doar para Pumpkin
+# Helping & Donating to Pumpkin
 
-Obrigado pelo seu interesse em apoiar o Pumpkin! Seja você um desenvolvedor, administrador de servidor ou entusiasta do Minecraft, existem muitas maneiras de ajudar.
-
----
-
-## 1. Relatando Problemas e Sugestões de Recursos
-
-Se você encontrar bugs, falhas ou comportamento inesperado ao usar o Pumpkin, abrir uma issue no GitHub nos ajuda a rastrear e resolver problemas rapidamente.
-- **Verifique issues existentes**: Pesquise [Pumpkin GitHub Issues](https://github.com/Pumpkin-MC/Pumpkin/issues).
-- **Forneça etapas de reprodução**: Inclua etapas claras, logs do servidor e detalhes do sistema.
-- **Use modelos de issue**: Selecione o modelo apropriado no GitHub.
+Thank you for your interest in supporting Pumpkin! Whether you are a developer, a server administrator, or a Minecraft enthusiast, there are many ways you can help out.
 
 ---
 
-## 2. Pull Requests de Código e Documentação
+## 1. Reporting Issues & Feature Suggestions
 
-Agradecemos contribuições de código, atualizações de documentação e correções de bugs!
-Para contribuições de código, leia nosso [Guia de Contribuição](/developer/contributing).
-> [!IMPORTANT] Diretrizes de Código
-> - **Siga a Formatação e Linting do Rust**: Execute `cargo fmt` e `cargo clippy`.
-> - **Respeite as Regras de Arquitetura**: Siga a estrutura modular existente.
-> - **Commits e PRs Limpos**: Mantenha os Pull Requests focados em um único tópico.
-> - **Discuta Grandes Mudanças**: Converse no [Discord](https://discord.gg/RNm224ZsDq).
+If you encounter bugs, crashes, or unexpected behavior while using Pumpkin, opening a GitHub issue helps us track and resolve problems quickly.
+
+- **Check existing issues**: Search [Pumpkin GitHub Issues](https://github.com/Pumpkin-MC/Pumpkin/issues) before opening a new ticket to avoid duplicates.
+- **Provide reproduction steps**: Include clear steps, server logs, expected vs. actual behavior, and system details.
+- **Use issue templates**: Select the appropriate issue template (Bug Report or Feature Request) on GitHub.
 
 ---
 
-## 3. Suporte Financeiro e Doações
+## 2. Code & Documentation Pull Requests
 
-Manter um software de servidor Minecraft de alto desempenho requer muito esforço.
-- **Doações**: Confira nossas opções de financiamento em nossa página oficial de doações [pumpkinmc.org/donate](https://pumpkinmc.org/donate).
-- **Infraestrutura de Servidor**: Você também pode ajudar fornecendo ambientes de teste.
+We welcome code contributions, documentation updates, and bug fixes!
+
+For code contributions, please read our dedicated [Contributing Guide](/developer/contributing) for full instructions on setting up your environment, decompiling Minecraft logic, and submitting Pull Requests.
+
+> [!IMPORTANT] Code Guidelines
+> When contributing code to Pumpkin, please adhere to our project guidelines:
+> - **Follow Rust Formatting & Linting**: Run `cargo fmt` and `cargo clippy` before submitting your PR.
+> - **Respect Architectural Rules**: Follow existing modular structure and async practices.
+> - **Clean Commits & PRs**: Keep Pull Requests focused on a single topic with clear commit messages.
+> - **Discuss Large Changes**: Before working on major features or architectural rewrites, open a GitHub Discussion/Issue or talk with maintainers in [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/RNm224ZsDq)).
 
 ---
 
-## 4. Comunidade e Suporte
+## 3. Financial Support & Donating
 
-- **Comunidade Discord**: [Junte-se ao Pumpkin Discord](https://discord.gg/RNm224ZsDq)
-- **Discussões do GitHub**: Compartilhe ideias no [Pumpkin GitHub Discussions](https://github.com/Pumpkin-MC/Pumpkin/discussions)
+Maintaining and advancing high-performance Minecraft server software requires dedicated effort and resources. If you would like to financially back the development of Pumpkin:
+
+- **Donations**: Check out our funding options on our official donation page [pumpkinmc.org/donate](https://pumpkinmc.org/donate).
+- **Server Infrastructure**: You can also assist by providing benchmark test environments, hardware hosting, or testing infrastructure.
+
+---
+
+## 4. Community & Support
+
+Join our community to help answer user questions, test pre-release features, and discuss ideas:
+
+- **Matrix Community**: [Join the Pumpkin Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [Discord](https://discord.gg/RNm224ZsDq))
+- **GitHub Discussions**: Share feedback and ideas on [Pumpkin GitHub Discussions](https://github.com/Pumpkin-MC/Pumpkin/discussions)

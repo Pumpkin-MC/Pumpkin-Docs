@@ -1,27 +1,31 @@
-# Início Rápido
+# Quick Start
 
-Este guia ajudará você a começar a escrever plugins para o servidor Pumpkin usando C.
+This guide will help you get started with writing Pumpkin server plugins using C or C++.
 
-## Pré-requisitos
+## Prerequisites
 
-Antes de começar, certifique-se de ter o seguinte instalado:
-- [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases) (para compilar C para WASI)
-- `git` (para clonar a API)
+Before you start, ensure you have the following installed:
+- [wasi-sdk](https://github.com/WebAssembly/wasi-sdk/releases) (version 31 or later recommended, providing `wasm32-wasip3-clang`)
+- `curl` and `tar` (or manual download tool)
 
-## Configurando o projeto
+## Setting up the project
 
-Primeiro, clone o repositório da API C do Pumpkin com submódulos:
+1. Download the latest version of the C bindings package from the [CI release](https://github.com/Pumpkin-MC/pumpkin-api-c/releases/tag/CI):
 
 ```bash
-git clone --recursive https://github.com/Pumpkin-MC/pumpkin-api-c.git
-cd pumpkin-api-c
+# Download and extract the archive (replace <hash> with the current commit hash)
+curl -OL https://github.com/Pumpkin-MC/pumpkin-api-c/releases/download/CI/pumpkin-api-c-<hash>.tar.xz
+tar -xJvf pumpkin-api-c-<hash>.tar.xz
+mv pumpkin-api-c-<hash> pumpkin-api
 ```
 
-## Criando seu primeiro plugin
+This folder provides `pumpkin-api/include` headers and the prebuilt static library `pumpkin-api/lib/libpumpkin-api.a`.
 
-Crie um arquivo chamado `main.c` na raiz do repositório e adicione o seguinte conteúdo:
+## Creating your first plugin
 
-```c
+Create a file named `main.c` alongside your `pumpkin-api` directory:
+
+```c [main.c]
 #include "pumpkin_api.h"
 #include <stdio.h>
 
@@ -32,13 +36,14 @@ pumpkin_metadata_t get_meta(void) {
         .version = "0.1.0",
         .authors = authors,
         .authors_count = 1,
-        .description = "Um plugin C simples para o Pumpkin",
-        .dependencies_count = 0
+        .description = "A simple C plugin for Pumpkin",
+        .dependencies_count = 0,
+        .permissions_count = 0
     };
 }
 
 void on_load(plugin_own_context_t ctx) {
-    printf("Plugin C carregado!\n");
+    printf("C plugin loaded!\n");
 }
 
 REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
@@ -47,18 +52,17 @@ REGISTER_PUMPKIN_PLUGIN(((pumpkin_plugin_t){
 }))
 ```
 
-## Compilando o plugin
+## Building the plugin
 
-Para compilar seu plugin em um componente WebAssembly, use o compilador `clang` da sua instalação do `wasi-sdk`. 
-
-Substitua `/path/to/wasi-sdk` pelo caminho real do seu WASI SDK.
+Compile your plugin to WebAssembly using `wasm32-wasip3-clang` from `wasi-sdk`. Replace `/path/to/wasi-sdk` with your actual installation path:
 
 ```bash
-/path/to/wasi-sdk/bin/clang -O3 \
-    -Iinclude -Isrc/gen \
-    src/gen/plugin.c src/pumpkin_api.c main.c \
+/path/to/wasi-sdk/bin/wasm32-wasip3-clang -Oz \
+    -Ipumpkin-api/include \
+    pumpkin-api/lib/libpumpkin-api.a \
+    main.c \
     -o my_plugin.wasm \
     -mexec-model=reactor
 ```
 
-Isso gerará um arquivo `my_plugin.wasm` que você pode colocar na pasta `plugins` do seu servidor Pumpkin.
+This generates `my_plugin.wasm`. Place this file into the `plugins/` directory of your Pumpkin server and start the server.

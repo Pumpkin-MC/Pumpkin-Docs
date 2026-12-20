@@ -1,42 +1,61 @@
-# Schnellstart
+# Quick Start
 
-**Aktueller Status:**
-Vorabversion: Derzeit in Entwicklung und noch nicht für eine offizielle Veröffentlichung bereit.
+**Current Status:**
+Pre-release: Currently under development and not yet ready for official release.
 
-## Rust
+::: tip Benchmarks: Pumpkin vs. Paper vs. Folia (MC 26.3)
+- **Cold-Start Boot Time:** **`9.6 ms – 12.9 ms`** on Pumpkin vs. **`4,650 ms – 4,905 ms`** on Paper & Folia (**~380x – 480x faster**).
+- **Memory Footprint:** **`60 MiB` idle** and **`1.42 GiB – 1.78 GiB` at 400 – 700 concurrent players** on Pumpkin vs. **`10.8 GiB – 11.7 GiB`** on Paper & Folia (Aikar's 10G flags).
+- **Single-Region Capacity (20.0 TPS):** **`250 players`** on 1 core / 2 vCPUs (vs. `150` on Paper & Folia) and **`700+ players`** (`13.17 ms` MSPT at 300; `18.89 ms` at 400) on 4 cores / 8 vCPUs (vs. **`300 players`** on Paper & Folia).
+- **Multi-Region Capacity (8 Regions @ 20.0 TPS):** **`600 players`** (`42.79 ms` MSPT, `2.05 GiB` RAM) on Pumpkin vs. **`100 players`** (`30.10 ms` MSPT, `11.26 GiB` RAM) on Paper (**6x Paper's capacity** with a unified global world tick).
 
-Um Pumpkin mit Rust auszuführen, stelle sicher, dass [Rust](https://www.rust-lang.org/tools/install) installiert ist.
+Read the full reproducible **[Benchmarks](/about/benchmarks)**.
+:::
 
-1. **Repository klonen** und ins Verzeichnis wechseln:
+## Download Pre-Release binaries
+
+You can download pre-built binaries on the [Pre-release Download Page](https://pumpkinmc.org/download)
+
+## Build from Source (Rust)
+
+To compile Pumpkin, ensure you have [Rust](https://www.rust-lang.org/tools/install) installed.
+
+1. **Clone the repository** and navigate into the directory:
 
 ```shell
-git clone https://github.com/Pumpkin-MC/Pumpkin.git
+git clone --recurse-submodules https://github.com/Pumpkin-MC/Pumpkin.git
 cd Pumpkin
 ```
 
-2. **Optional:** Wenn du möchtest, kannst du eine Vanilla‑Welt in das Verzeichnis `Pumpkin/` legen. Benenne den Welt‑Ordner einfach `world`.
+2. **Optional:** If you wish, you can place a Vanilla world into the `Pumpkin/` directory. Just name the world folder `world`.
 
-3. Ausführen:
+3. Run:
 
 > [!NOTE]
-> Der Build‑Prozess kann aufgrund starker Optimierungen für Release‑Builds eine Weile dauern.
+> The build process may take a while due to heavy optimizations for release builds.
 
 ```shell
 cargo run --release
 ```
 
-4. **Optional:** Wenn du die CPU‑Features deines Systems nutzen möchtest, kannst du das Rust‑Compiler‑Flag `target-cpu=native` setzen.
+4. **Optional:** To maximize performance by utilizing your CPU's specific features, you can set the `target-cpu=native` Rust compiler flag:.
 
 ```shell
 RUSTFLAGS='-C target-cpu=native' cargo run --release
 ```
 
+> [!NOTE]
+> To use (to play on) a server that you are self-hosting on the same local system (e.g. using Prism launcher on Linux to log in and run/play Minecraft and using Pumpkin to host the server), you may need to use "localhost:25565" as the server address through the 'Multiplayer' -> 'Add Server' -> 'Server Address' pathway, though that address is not listed in the terminal's run-server output.
+```text
+localhost:25565
+```
+
 ## Docker
 
 > [!IMPORTANT]
-> Docker‑Support ist derzeit experimentell.
+> Docker support is currently experimental.
 
-Falls noch nicht geschehen, musst du [Docker installieren](https://docs.docker.com/engine/install/). Nach der Installation kannst du den Server mit folgendem Befehl starten:
+If you haven't already, you need to [install Docker](https://docs.docker.com/engine/install/). After installing Docker, you can run the following command to start the server:
 
 ```shell
 docker run --rm \
@@ -45,12 +64,12 @@ docker run --rm \
     -it ghcr.io/pumpkin-mc/pumpkin:master
 ```
 
-- `<exposed_port>`: Der Port, über den du dich mit Pumpkin verbindest, z. B. `25565`.
-- `<server_data_location>`: Speicherort für Server‑Konfiguration und Daten, z. B. `./data`.
+- `<exposed_port>`: The port you want to connect to Pumpkin with, for example `25565`.
+- `<server_data_location>`: The location where you want your server config and data to be stored, for example `./data`.
 
-### Beispiel
+### Example
 
-Um Pumpkin auf Port `25565` auszuführen und Daten im Verzeichnis `./data` zu speichern, nutze:
+To run Pumpkin on port `25565` and store data in a directory called `./data`, you would run the following command:
 
 ```shell
 docker run --rm \
@@ -61,15 +80,17 @@ docker run --rm \
 
 ## Nix / NixOS
 
-Pumpkin ist als `pumpkin-mc` in [nixpkgs](https://github.com/NixOS/nixpkgs) (gepflegt von [@DerGrumpf](https://github.com/DerGrumpf)), inklusive NixOS‐Modul für den Betrieb als systemd‐Dienst verfügbar.
+Pumpkin is available in [nixpkgs](https://github.com/NixOS/nixpkgs) (maintained by [@DerGrumpf](https://github.com/DerGrumpf)) as the `pumpkin-mc` package, along with a `services.pumpkin-mc` NixOS module for running it as a systemd service.
 
-Ohne Installation testen:
+### Try it without installing
 
 ```shell
 nix run nixpkgs#pumpkin-mc
 ```
 
-Als Dienst über `configuration.nix`:
+### NixOS module
+
+Add the following to your `configuration.nix`:
 
 ```nix
 services.pumpkin-mc = {
@@ -78,26 +99,26 @@ services.pumpkin-mc = {
 };
 ```
 
-Der Dienst läuft mit `DynamicUser`, `ProtectSystem = "strict"` und ohne zusätzliche Capabilities unter `/var/lib/pumpkin-mc`. Das Modul deckt den Großteil von `pumpkin.toml` über typisierte Optionen deklarativ ab. Netzwerk (Java/Bedrock/Query/Proxy), Whitelist, Weltformat, Logging, PvP. Was fehlt, lässt sich über die freeform‐Option `settings` einbinden.
+This runs Pumpkin as a hardened systemd service (`DynamicUser`, `ProtectSystem = "strict"`, no extra capabilities) under `/var/lib/pumpkin-mc`. The module exposes typed options for most of `pumpkin.toml`. Java/Bedrock/query/proxy networking, whitelist, world storage, logging, PvP, and more, plus a `settings` freeform option for anything not yet covered.
 
 > [!NOTE]
-> Das Velocity‐Secret wird beim Start aus einer Datei gelesen (`proxy.velocity.secretFile`) und damit nicht im Nix‐Store gespeichert, daher ist der Dienst kompatibel mit `sops-nix`/`agenix`.
+> Velocity forwarding secrets are read from files at service start (via `proxy.velocity.secretFile`) rather than stored in the Nix store, so they work with secret managers like `sops-nix` or `agenix`.
 
-Vollständige Optionsliste: [Modul‐Quellcode](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix), oder:
+See the [module source](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix) for the full list of options, or run:
 
 ```shell
 nixos-option services.pumpkin-mc
 ```
 
-## Testserver
+## Test Server
 
-Pumpkin hat einen Testserver, der von @kralverde betrieben wird. Er läuft immer auf dem neuesten Commit des Master‑Branches von Pumpkin.
+Pumpkin has a test server maintained by @kralverde. It runs on the latest commit of Pumpkin's master branch.
 
 - **IP:** pumpkin.kralverde.dev
 
-**Spezifikationen:**
+**Specs:**
 
 - OS: Debian GNU/Linux bookworm 12.7 x86_64
 - Kernel: Linux 6.1.0-21-cloud-amd64
-- CPU: Intel Core (Haswell, kein TSX) (2) @ 2,40 GHz
+- CPU: Intel Core (Haswell, no TSX) (2) @ 2.40 GHz
 - RAM: 4GB DIMM

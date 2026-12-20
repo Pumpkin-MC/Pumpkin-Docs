@@ -1,8 +1,8 @@
-# Spielerdaten & Gameplay
+# Player Data & Gameplay
 
-Einstellungen zum Speichern persistenter Spielerdaten, Fortschritte (Advancements), Rezept-Synchronisation und saisonaler Späße werden in `pumpkin.toml` vorgenommen.
+Settings for saving persistent player data, advancements, recipe synchronization, and fun seasonal features are configured in `pumpkin.toml`.
 
-## Konfiguration
+## Configuration
 
 :::code-group
 
@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -23,19 +24,20 @@ april_fools = true
 
 :::
 
-### Spielerdaten
+### Player Data
 
-- **`save_player_data`**: Gibt an, ob persistente Spielerdaten (Inventar, Position, Gesundheit) auf der Festplatte gespeichert werden (Standard: `true`).
-- **`save_player_cron_interval`**: Zeitintervall in Sekunden zwischen automatischen periodischen Speicherungen der Daten von Online-Spielern (Standard: `300` Sekunden / 5 Minuten).
+- **`save_player_data`**: Whether persistent player data (inventory, location, health) is saved to disk (default: `true`).
+- **`save_player_cron_interval`**: Time interval in seconds between automatic periodic saves of online player data (default: `300` seconds / 5 minutes).
 
-### Fortschritte (Advancements)
+### Advancements
 
-- **`save_advancements`**: Gibt an, ob der Fortschritt von Spielern bei Fortschritten/Erfolgen erfasst und auf der Festplatte gespeichert wird (Standard: `true`).
+- **`enabled`**: Whether advancements can be earned and shown to players (default: `true`).
+- **`save_advancements`**: Whether player advancement progress is tracked and saved to disk (default: `true`).
 
-### Rezepte
+### Recipes
 
-- **`send_recipes`**: Gibt an, ob Werk- und Schmelzrezepte mit verbundenen Clients synchronisiert werden, wodurch das clientseitige Rezeptbuch aktiviert wird (Standard: `true`).
+- **`send_recipes`**: Whether crafting and smelting recipes are synchronized with connected clients, enabling the client-side recipe book (default: `true`).
 
-### Spaßfunktionen
+### Fun Features
 
-- **`april_fools`**: Gibt an, ob lustige und saisonale Aprilscherz-Easter-Eggs und Features aktiviert sind (Standard: `true`).
+- **`april_fools`**: Whether fun and seasonal April Fools easter eggs and features are enabled (default: `true`).

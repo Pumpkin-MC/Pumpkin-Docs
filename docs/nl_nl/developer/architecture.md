@@ -109,7 +109,7 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
   - `crates/pumpkin-plugin-runtime`: Wasmtime-powered WebAssembly execution host.
   - `crates/pumpkin-plugin-wit`: WebAssembly Interface Type (WIT) specifications.
   - `crates/pumpkin-host-bindings`: Auto-generated host bindings connecting Wasmtime and the server core.
-- **Purpose**: Enables safe, polyglot plugin execution (Rust, Python, C#, C, Go, Kotlin) with sandboxed memory and near-native performance.
+- **Purpose**: Enables safe, polyglot plugin execution (Rust, Java, Python, C#, C, Go, Kotlin, D, Zig, TypeScript) with sandboxed memory and near-native performance.
 
 ### 11. `pumpkin-util` & `pumpkin-macros` (Foundations)
 - **Paths**: `crates/pumpkin-util`, `crates/pumpkin-macros`, `crates/pumpkin-api-macros`

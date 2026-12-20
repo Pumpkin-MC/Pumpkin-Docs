@@ -1,83 +1,108 @@
-### Formatos de Mundo
+# World Engine & Formats
 
-#### Formato de Arquivo de Região
+The world engine is managed primarily within the [`pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) crate. It handles world storage formats, chunk reading and writing, terrain generation, lighting calculations, and block ticking.
 
-Do Minecraft Beta 1.3 até o Release 1.2, era utilizado um formato de Minecraft conhecido como "Formato de Arquivo de Região".
+---
 
-Os arquivos armazenados nesse formato são arquivos `.mcr`, cada um armazenando um grupo de 32x32 chunks, chamado de região.
+## Supported World Formats
 
-Mais detalhes podem ser encontrados na [Minecraft Wiki](https://minecraft.wiki/w/Region_file_format).
+Pumpkin is designed to support multiple region and world formats, giving server administrators flexibility between vanilla compatibility and modern high-performance compression.
 
-#### Formato de Arquivo Anvil
+### 1. Anvil File Format (`.mca`)
 
-Substituindo o Formato de Arquivo de Região após o Minecraft Release 1.2, este é o formato de arquivo usado para armazenar mundos modernos do Minecraft: Java Edition.
+The Anvil format is the standard format used by vanilla Minecraft: Java Edition.
 
-Os arquivos armazenados nesse formato são arquivos `.mca`. Embora utilize a mesma lógica de regiões, houve várias mudanças. As mudanças notáveis incluem o aumento do limite de altura para 256, depois para 320, assim como um maior número de IDs de blocos.
+- **Structure**: Chunks are grouped into 32×32 chunk regions stored in `.mca` files (`r.{x}.{z}.mca`).
+- **Data Layers**: Each chunk contains block state palettes, biome palettes, heightmaps, tile entities, and light arrays.
+- **Compression**: Individual chunks within the region file are compressed using ZLib or LZ4.
+- **Support**: Pumpkin supports **both loading and saving** Anvil region files.
 
-Mais detalhes podem ser encontrados na [Minecraft Wiki](https://minecraft.wiki/w/Anvil_file_format).
+### 2. Linear Region Format (`.linear`)
 
-#### Formato de Arquivo Linear
+Linear is a modern alternative to Anvil that drastically reduces world save sizes and speeds up disk I/O by utilizing **Zstandard (zstd)** compression across the entire region rather than per-chunk zlib blocks.
 
-Existe um formato de arquivo mais moderno conhecido como Formato de Arquivo de Região Linear. Ele economiza espaço em disco e usa a biblioteca zstd em vez de zlib. Isso é benéfico, pois o zlib é extremamente antigo e desatualizado.
+- **Savings**: Reduces disk usage by ~50% in the Overworld and Nether, and up to ~95% in the End.
+- **Performance**: High decompression speeds and reduced disk writes make it ideal for high-throughput production servers.
+- **Support**: Native read/write support is built into `pumpkin-world`.
 
-Os arquivos armazenados nesse formato são arquivos `.linear`, e eles economizam cerca de 50% de espaço em disco no Overworld e no Nether, e 95% no End.
-
-Mais detalhes podem ser encontrados na página do GitHub para [LinearRegionFileFormatTools](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools).
-
-#### Formato de Arquivo Slime
+### 3. Slime World Format (`.slime`)
 
 > [!NOTE]
-> Este formato ainda não foi implementado.
+> The Slime world format is not yet implemented.
 
-Desenvolvido pela Hypixel para corrigir muitos dos problemas do formato de arquivo Anvil, o Slime também substitui o zlib e economiza espaço em comparação com o Anvil. Ele salva o mundo inteiro em um único arquivo de salvamento e permite que esse arquivo seja carregado em várias instâncias.
+Originally developed by Hypixel, the Slime format packages entire worlds into a single, compact, easily duplicable binary file. It is optimized for minigames and temporary instance-based worlds.
 
-Os arquivos armazenados nesse formato são arquivos `.slime`.
+### 4. Pump Format
 
-Mais detalhes podem ser encontrados na página do GitHub para [Slime World Manager](https://github.com/cijaaimee/Slime-World-Manager#:~:text=Slime%20World%20Manager%20is%20a,worlds%20faster%20and%20save%20space.), assim como no [Dev Blog #5](https://hypixel.net/threads/dev-blog-5-storing-your-skyblock-island.2190753/) da Hypixel.
+Pumpkin's native chunk storage format designed specifically for rapid serialization without the legacy overhead of the Anvil format.
 
-#### Formato de Arquivo Schematic
+---
 
-Diferentemente dos outros formatos de arquivo listados, o Formato de Arquivo Schematic não é usado para armazenar mundos do Minecraft, mas sim dentro de programas de terceiros, como MCEdit, WorldEdit e Schematica.
+The world engine organizes chunk management and ticking into hierarchical layers:
 
-Os arquivos armazenados nesse formato são arquivos `.schematic`, e são armazenados no formato NBT.
+### Hierarchy
 
-Mais detalhes podem ser encontrados na [Minecraft Wiki](https://minecraft.wiki/w/Schematic_file_format).
+1. **`World`**: Manages dimensions (`overworld`, `the_nether`, `the_end`), coordinates players within that dimension, and broadcasts updates.
+2. **`Level`**: The core data structure holding chunk tables, height bounds (-64 to 320 for vanilla 1.18+ worlds), block registries, and tick schedulers.
+3. **`Chunker`**: Manages view distances and player subscriptions. Uses `CylindricalChunkIterator` to compute which chunks to stream to players as they move.
 
-### Geração de Mundo
+### Asynchronous Chunk Pipeline
 
-Quando o servidor está iniciando, ele verifica se há um salvamento presente, também conhecido como "mundo".
+To maintain steady 20 TPS tick rates:
 
-Pumpkin então chama a geração do mundo:
+- Chunks requested by players are checked in the memory cache.
+- Uncached chunks are loaded from disk or generated via **Rayon** background tasks without stalling the main game tick loop.
+- Completed chunks are dispatched through asynchronous channels to the player's connection stream.
 
-#### Salvamento Presente
+---
 
-`AnvilChunkReader` é chamado para processar os arquivos de região para o salvamento dado.
+## World Generation Pipeline
 
--   Como mencionado acima, os arquivos de região armazenam chunks de 32x32.
-    > Cada arquivo de região é nomeado de acordo com as coordenadas de onde ele está no mundo.
+When a world does not yet have saved chunks, or when players explore past generated boundaries, Pumpkin generates new chunks through a 6-stage pipeline:
 
-> r.{}.{}.mca
+1. **Noise Routers**: Multi-octave 3D Perlin and Simplex noise algorithms compute continentalness, erosion, and peaks/valleys.
+2. **Density Shaping**: Transforms continuous 3D noise values into terrain density and solid vs. air voxel thresholds.
+3. **Biome Climate Mapping**: Samples temperature, humidity, continentalness, and erosion to assign biome IDs.
+4. **Surface Rules**: Evaluates layered rules to place grass, dirt, sand, sandstone, or deepslate depending on exposure and altitude.
+5. **Carvers**: Carves 3D cave tunnels, ravines, and aquifers into solid rock.
+6. **Features & Decoration**: Places ore veins, vegetation, trees, structures, and surface foliage.
 
--   A tabela de localização é lida a partir do arquivo de salvamento, representando as coordenadas do chunk.
--   A tabela de timestamp é lida a partir do arquivo de salvamento, representando a última vez que o chunk foi modificado.
+### 1. Noise Routers & Density Functions
 
-#### Sem Salvamento Presente
+Pumpkin implements Minecraft's multi-octave 3D Perlin and Simplex noise algorithms:
 
-A semente do mundo é definida como "0". No futuro, ela será definida para o valor na configuração "básica".
+- Calculates continentalness, erosion, peaks & valleys, and 3D density.
+- Generates natural terrain shapes including overhangs, floating islands, mountains, and deep caves.
 
-`PlainsGenerator` é chamado, já que até agora `Plains` é o único bioma implementado.
+### 2. Biome Climate Parameters
 
--   `PerlinTerrainGenerator` é chamado para definir a altura do chunk.
--   A altura da pedra é definida 5 blocos abaixo da altura do chunk.
--   A altura da terra é definida 2 blocos abaixo da altura do chunk.
--   Blocos de grama aparecem no topo da terra.
--   Bedrock é definido em y = -64.
--   Flores e grama curta são espalhadas aleatoriamente.
+Biomes are resolved dynamically based on multi-dimensional climate coordinates:
 
-`SuperflatGenerator` também está disponível, mas não é atualmente chamável.
+- Temperature
+- Humidity
+- Continentalness
+- Erosion
+- Depth
+- Weirdness
 
--   Bedrocks é definido em y = -64.
--   A terra é definida dois blocos para cima.
--   Os blocos de grama são definidos um bloco a mais para cima.
+The parameters match vanilla Minecraft biome palettes and generate smooth biome transitions.
 
-Os blocos podem ser colocados e quebrados, mas as mudanças não podem ser salvas em nenhum formato de mundo. Mundos do formato Anvil são atualmente apenas leitura.
+### 3. Generators
+
+- **Vanilla-like Terrain Generator**: Full 3D noise generation matching modern Minecraft world limits (Y = -64 to Y = 320).
+- **Superflat Generator**: Configurable flat layers (e.g., Bedrock at Y=-64, Dirt, Grass Block top layer).
+
+---
+
+## Lighting & Ticking
+
+### 1. Lighting Engine
+
+- **Block Light**: Propagated dynamically from light-emitting blocks (torches, glowstone, lava) up to level 15.
+- **Sky Light**: Propagated vertically from the sky down through transparent and semi-transparent blocks (leaves, water).
+- Light arrays are computed and serialized into clientbound chunk packets so clients render accurate shadows.
+
+### 2. Block & Chunk Ticking
+
+- **Scheduled Ticks**: Blocks requesting delayed execution (water flow, falling sand, redstone repeaters).
+- **Random Ticks**: Random blocks selected per sub-chunk each tick to simulate plant growth, ice melting, and crop maturation.

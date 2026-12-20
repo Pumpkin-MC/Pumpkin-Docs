@@ -1,30 +1,30 @@
-# Authentifizierung
+# Authentication
 
-## Warum Authentifizierung?
+## Why authentication
 
-Offline‑Accounts (Accounts, die nur aus dem Spielernamen generiert werden, ohne einen Auth‑Server zu kontaktieren) können beliebige Spitznamen nutzen. Ohne zusätzliche Plugins können sich Spieler als andere ausgeben – auch als Operatoren.
+Offline accounts, that is, accounts generated from a player's username without contacting an authorization or authentication server, can have any nickname chosen. This, without additional plugins, means that players can impersonate other players, including those with operator permissions.
 
-## Offline‑Server
+## Offline server
 
-Standardmäßig ist `online_mode` in der Konfiguration aktiviert. Das schaltet Authentifizierung ein und verhindert Offline‑Accounts. Um Offline‑Accounts zu erlauben, setze `online_mode` in `pumpkin.toml` auf `false`.
+By default, `online_mode` is enabled in the configuration (`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`). This enables authentication, disabling offline accounts. If you want to allow offline accounts, you can disable `online_mode` in `pumpkin.toml`.
 
-## Wie Yggdrasil Auth funktioniert
+## How Yggdrasil Auth works
 
-1. Der Client erhält Token und UUID vom Launcher.
-2. Beim Laden ruft der Client mit dem Token Daten wie Signier‑Schlüssel und gesperrte Server vom Auth‑Server ab.
-3. Beim Join sendet der Client eine Join‑Anfrage an den Auth‑Server. Mojangs Server können sie ablehnen, falls der Account gebannt ist.
-4. Der Client sendet Identifikationsdaten im Paket an den Server.
-5. Der Server stellt basierend darauf eine `hasJoined`‑Anfrage. Bei Erfolg erhält er Profildaten (Skin etc.).
+1. The client gets an authentication token and UUID from the launcher.
+2. The client, during loading, fetches data from the authorization/authentication server using the authentication token, such as various signing keys and the list of blocked servers.
+3. The client, when joining the server, sends a join request to the authorization/authentication servers. Mojang servers can deny this request if the account is banned.
+4. The client sends its identification to the server in a packet.
+5. The server, based on this identification, sends a `hasJoined` request to the authorization/authentication servers. If it succeeds, it obtains the player information, such as the skin.
 
-## Eigener Authentifizierungsserver
+## Custom Authentication Server
 
-Pumpkin unterstützt eigene Auth‑Server. Die Auth‑URL kann in `pumpkin.toml` ersetzt werden.
+Pumpkin supports custom authentication servers and fallbacks configured in `pumpkin.toml` under `[networking.java.authentication]`.
 
-### Pumpkin Auth Ablauf
+### How Pumpkin Authentication Works
 
-1. **GET Request:** Pumpkin sendet einen GET Request an die konfigurierte URL.
-2. **Status 200:** Erfolgreiche Auth gibt Statuscode 200 zurück.
-3. **JSON Game Profile:** Pumpkin parst das zurückgegebene JSON.
+1. **GET Request:** Pumpkin sends a GET request to the specified authentication URL.
+2. **Status Code 200:** If the authentication is successful, the server responds with a status code of 200.
+3. **Parse JSON Game Profile:** Pumpkin parses the JSON game profile returned in the response.
 
 ### Game Profile
 
@@ -33,7 +33,7 @@ struct GameProfile {
     id: UUID,
     name: String,
     properties: Vec<Property>,
-    profile_actions: Option<Vec<ProfileAction>>, // Optional, falls Aktionen vorliegen
+    profile_actions: Option<Vec<ProfileAction>>, // Optional, only present when actions are applied
 }
 ```
 
@@ -42,8 +42,8 @@ struct GameProfile {
 ```rust
 struct Property {
     name: String,
-    value: String, // Base64 kodiert
-    signature: Option<String>, // Optional, Base64 kodiert
+    value: String, // Base64 encoded
+    signature: Option<String>, // Optional, Base64 encoded
 }
 ```
 

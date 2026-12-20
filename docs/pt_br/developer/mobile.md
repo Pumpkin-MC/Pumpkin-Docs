@@ -1,81 +1,81 @@
-# Desenvolvimento do Pumpkin no Mobile
+# Pumpkin Development on Mobile
 
-Se você é um usuário móvel e deseja editar o código-fonte, você consegue fazer isso!  
-(Esta página foi escrita no Android usando o Helix.)
+If you are a mobile user and want to edit the source code, you can do this!
+(This page was written on Android using Helix.)
 
-Primeiro de tudo, precisamos de um aplicativo de terminal.  
-Recomendamos o [Termux](https://github.com/termux/termux-app/releases) porque é estável e open source.  
-Baixe o arquivo apk necessário para a arquitetura do seu dispositivo e instale o Termux.
+First of all, we need a terminal app.
+We recommend [Termux](https://github.com/termux/termux-app/releases) because it's stable and open source.
+Download the needed apk file for your device's architecture and install Termux.
 
-Após isso, você precisará rodar alguns comandos. Usamos o Helix pela sua simplicidade.
+After this, you need to run some commands. We use Helix for its simplicity.
 
 ```bash
   pkg update && pkg upgrade
   pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
 ```
 
-Se você quiser contribuir, precisará instalar o software do GitHub.
+If you want to contribute, you need to install the GitHub software.
 
 ```bash
   pkg install gh
 ```
 
-Também recomendamos instalar o fish shell porque ele é mais amigável do que o bash.
+We also recommend installing the fish shell because it's more friendly than bash.
 
 ```bash
   pkg install fish
   chsh -s fish
 ```
 
-Agora que você instalou as ferramentas básicas, precisamos fazer algumas configurações.  
-Se você quiser contribuir, precisará fazer login no GitHub.
+Now that you've installed basic tools, we need to do some setup.
+If you want to contribute, you need log into GitHub.
 
 ```bash
   gh auth login
 ```
 
-Também configure o git: altere o editor para o vim, edite suas credenciais, etc.
+Also setup git: change the editor to vim, edit your credentials, etc.
 
-Após isso, você precisa clonar o repositório do Pumpkin. (Antes disso, você pode criar um diretório de projeto com `mkdir proj`; é útil)
+After this, you need to clone the Pumpkin repo. (Before this, you can create a project directory with `mkdir proj`; it's useful)
 
 ```bash
   git clone https://github.com/Pumpkin-MC/Pumpkin.git
 ```
 
-Se você quiser contribuir, precisa fazer um fork do nosso repositório e trocar `Pumpkin-MC` pelo seu nome de usuário no GitHub.
+If you want to contribute, you need to fork our repo and change `Pumpkin-MC` to your username on GitHub.
 
-A configuração está toda feita agora! Aproveite :)
+Setup's all done now! Enjoy :)
 
-# FAQ
+## FAQ
 
-## Como usar o editor de texto?
+### How to use the text editor?
 
-Digite `hx <caminho>`.
+Type `hx <path>`.
 
-## Como navegar pelo projeto?
+### How to navigate through the project?
 
-Você pode usar `ls`, `cd` e outros programas.  
-Também pode usar `hx <diretório>` para navegar pelo seu diretório ao iniciar.
+You can use `ls`, `cd`, and other programs.
+You can also use `hx <dir>` to browse your directory on startup.
 
-## Como posso digitar no editor?
+### How can I type in the editor?
 
-Pressione `i` se você estiver no modo normal.
+Press `i` if you are in normal mode.
 
-## COMO SAIR DO EDITOR????
+### HOW EXIT FROM EDITOR????
 
-Pressione `esc` e depois digite `:q!` se não quiser salvar, ou `:wq` se quiser salvar.
+Press esc, then type `:q!` if you don't want to save, or `:wq` if you do want to save.
 
-## Onde posso aprender a usar esse editor?
+### Where can I learn how to use this editor?
 
-Execute `hx --tutor` ou acesse o site oficial deles.
+Run `hx --tutor` or go their official website.
 
-## Por que não usar o VS Code?
+### Why not use VS Code?
 
-1. O VS Code é difícil de configurar e funciona com funcionalidades limitadas na versão web.
-2. O rust-analyzer não funciona nele. Talvez um emulador ajude com isso, mas isso pode retardar a compilação do código.
-3. Com o VS Code, é altamente desejável ter um mouse, enquanto no Helix você só precisa de um teclado.
-4. O VS Code é lento em alguns dispositivos.
+1) VS Code is hard to set up, and it works with limited functionality on web.
+2) rust-analyzer doesn't work on it. Maybe an emulator can help with this, but that slows down code compilation.
+3) With VS Code, it's highly desirable to have a mouse, while in Helix you only need a keyboard.
+4) VS Code is laggy on some devices.
 
-## Por que é tão difícil digitar?
+### Why is it so hard to type?
 
-Compre um teclado bluetooth barato e veja como fica mais fácil.
+Buy a cheap bluetooth keyboard and see how much easier it becomes.

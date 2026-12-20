@@ -1,59 +1,59 @@
-# Sunucu Barındırıcıları İçin Kılavuz
+# Guide for Server Hosters
 
-Bu kılavuz, Minecraft barındırma sağlayıcılarının ve oyun paneli bakımcılarının (Pterodactyl, Pelican, PufferPanel, Crafty ve özel konteyner platformları) Pumpkin sunucularını entegre edip çalıştırmak için bilmesi gereken her şeyi kapsar.
+This guide covers everything Minecraft hosting providers and game panel maintainers (Pterodactyl, Pelican, PufferPanel, Crafty, and custom container platforms) need to integrate and run Pumpkin servers.
 
 ---
 
-## 1. Kurulum ve Dosya Düzeni Farkları (Java Sunucuları ve Pumpkin)
+## 1. Setup & File Layout Differences (Java Servers vs. Pumpkin)
 
-Vanilla, Spigot veya Paper şablonlarını taşıyan barındırma panelleri aşağıdaki kurulum farklarını göz önünde bulundurmalıdır:
+Hosting panels migrating templates from Vanilla, Spigot, or Paper should account for the following setup differences:
 
-| Özellik | Vanilla / Paper / Spigot | Pumpkin |
+| Feature | Vanilla / Paper / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **EULA Kontrolü (`eula.txt`)** | Başlamadan önce `eula.txt` içinde `eula=true` gerekir | **Gerekmez** (GPL lisanslı uygulama; ilk çalıştırmada hemen açılır) |
-| **Yapılandırma Dosyası** | `server.properties`, `spigot.yml`, `config/paper-global.yml` | Çalışma dizininde tek bir `pumpkin.toml` (ilk açılışta otomatik oluşturulur) |
-| **Sunucu Simgesi** | `server-icon.png` | `icon.png` (veya `pumpkin.toml` içindeki `favicon_path` ile özel yol) |
-| **Günlük Dosyası Yolu** | `logs/latest.log` | Kök dizinde `latest.log` (`[logging] file` ile yapılandırılabilir) |
-| **Varsayılan Chunk Biçimi** | Vanilla Anvil (`.mca`) | Yerel `.pump` biçimi (`[world.chunk] type = "pump"`, ya da `"anvil"` / `"linear"`) |
-| **Eklenti Biçimi ve Dizini** | `plugins/` içinde `.jar` dosyaları | `plugins/` içinde `.wasm` WebAssembly bileşenleri (isteğe bağlı PatchBukkit ile `.jar`) |
-| **Eklenti Pazarı** | Hangar / Modrinth / SpigotMC | [Pumpkin Marketplace](https://market.pumpkinmc.org) (yerleşik Ed25519 imza doğrulaması) |
-| **Uzaktan Yönetim** | Eski TCP RCON / MSMP | Yalnızca WebSocket [MSMP](/config/management) (`[networking.management]`; eski TCP RCON desteklenmez) |
+| **EULA Check (`eula.txt`)** | Requires `eula=true` in `eula.txt` before starting | **Not required** (GPL-licensed implementation; boots immediately on first run) |
+| **Configuration File** | `server.properties`, `spigot.yml`, `config/paper-global.yml` | Single `pumpkin.toml` in the working directory (auto-generated on first boot) |
+| **Server Icon** | `server-icon.png` | `icon.png` (or custom path via `favicon_path` in `pumpkin.toml`) |
+| **Log File Path** | `logs/latest.log` | `latest.log` in the root directory (configurable via `[logging] file`) |
+| **Default Chunk Format** | Vanilla Anvil (`.mca`) | Native `.pump` format (`[world.chunk] type = "pump"`, or `"anvil"` / `"linear"`) |
+| **Plugin Format & Directory** | `.jar` files in `plugins/` | `.wasm` WebAssembly components in `plugins/` (`.jar` via optional PatchBukkit) |
+| **Plugin Marketplace** | Hangar / Modrinth / SpigotMC | [Pumpkin Marketplace](https://market.pumpkinmc.org) (Ed25519 signature verification built-in) |
+| **Remote Management** | Legacy TCP RCON / MSMP | WebSocket [MSMP](../config/management) only (`[networking.management]`; legacy TCP RCON is not supported) |
 
-### Dünya Biçimi ve Sunucu Yazılımı Değiştirme
-Pumpkin varsayılan olarak chunk'ları yerel `.pump` biçiminde kaydeder (`[world.chunk] type = "pump"`). Paneliniz bir **Dünya İçe/Dışa Aktarıcı** sunuyorsa ya da kullanıcıların aynı dünya klasöründe Paper/Vanilla ile Pumpkin arasında geçiş yapmasına izin veriyorsa, standart `.mca` bölge dosyalarının kullanılması için `pumpkin.toml` içinde chunk biçimini `"anvil"` yapın:
+### World Format & Switching Server Software
+By default, Pumpkin saves chunks in its native `.pump` format (`[world.chunk] type = "pump"`). If your panel offers a **World Importer/Exporter** or allows users to switch between Paper/Vanilla and Pumpkin on the same world folder, set the chunk format to `"anvil"` in `pumpkin.toml` so standard `.mca` region files are used:
 
 ```toml
 [world.chunk]
 type = "anvil"
 ```
 
-### Bedrock Kimlik Anahtarlarını Kalıcı Hale Getirme
-Bedrock / NetherNet etkinleştirildiğinde Pumpkin, istemcilerin İlk Kullanımda Güven (TOFU) kimlik doğrulaması için `nethernet-key.der` dosyasını (`[networking.bedrock.nethernet] identity_key` ile yapılandırılır) oluşturur. Geri dönen Bedrock istemcilerinin reddedilmemesi için bu dosyanın konteyner yeniden oluşturmalarında sunucunun veri biriminde kalıcı olduğundan emin olun.
+### Persisting Bedrock Identity Keys
+When Bedrock / NetherNet is enabled, Pumpkin generates `nethernet-key.der` (configured via `[networking.bedrock.nethernet] identity_key`) for client Trust On First Use (TOFU) authentication. Ensure this file is persisted in the server's data volume across container rebuilds so returning Bedrock clients are not rejected.
 
 ---
 
-## 2. Çalışma Zamanı ve İkili Dosya Dağıtımı
+## 2. Runtime & Binary Distribution
 
-### JVM Gerekmez
-Pumpkin, Rust ile derlenmiş bağımsız bir yerel yürütülebilir dosyadır (Linux/macOS'ta `pumpkin`, Windows'ta `pumpkin.exe`):
-- **Minimal Temel İmajlar**: Kullanıcı isteğe bağlı [PatchBukkit](./migrating-from-bukkit#bukkit-eklenti-uyumlulugu-patchbukkit) uyumluluk katmanını açıkça kurmadığı sürece konteynerinizde Java Çalışma Zamanı (JRE/JDK) gerekmez. Minimal Linux imajları (`debian:bookworm-slim` veya `ghcr.io/pumpkin-mc/pumpkin:master` gibi) doğrudan çalışır.
-- **Önceden Derlenmiş İkili Dosyalar**: `x86_64` ve `aarch64` için resmi ikili dosyalar (Linux, Windows, macOS) [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) ve [İndirme Sayfası](https://pumpkinmc.org/download) üzerinde yayımlanır.
-- **Doğrudan Başlatma**: Sunucunun çalışma dizininde doğrudan `./pumpkin` komutunu çalıştırın. JVM bayrakları (`-Xms`, `-Xmx`, `-XX:+UseG1GC`, `-jar` veya `--nogui`) **geçirmeyin**; ikili dosya bilinmeyen bayrakları reddeder.
+### No JVM Required
+Pumpkin is a standalone native executable compiled from Rust (`pumpkin` on Linux/macOS, `pumpkin.exe` on Windows):
+- **Minimal Base Images**: You do not need a Java Runtime Environment (JRE/JDK) inside your container unless a user explicitly installs the optional [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) compatibility layer. Minimal Linux images (such as `debian:bookworm-slim` or `ghcr.io/pumpkin-mc/pumpkin:master`) work out of the box.
+- **Pre-Built Binaries**: Official binaries for `x86_64` and `aarch64` (Linux, Windows, macOS) are published on [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) and the [Download Page](https://pumpkinmc.org/download).
+- **Direct Startup**: Execute `./pumpkin` directly in the server's working directory. JVM flags (`-Xms`, `-Xmx`, `-XX:+UseG1GC`, `-jar`, or `--nogui`) are not needed; unrecognized arguments are ignored with a warning. See [Startup Options & World Conversion](./startup-options) for supported startup flags.
 
 ---
 
-## 3. Süreç Yaşam Döngüsü ve Konsol Entegrasyonu
+## 3. Process Lifecycle & Console Integration
 
-| Yaşam Döngüsü Kancası | Beklenen Davranış / Değer |
+| Lifecycle Hook | Expected Behavior / Value |
 | :--- | :--- |
-| **Çalışma Dizini** | `pumpkin.toml`, `world/`, `plugins/` ve `latest.log` dosyalarını `cwd` içinde okur ve yazar. |
-| **İlk Açılış Yapılandırması** | Yoksa varsayılan bir `pumpkin.toml` otomatik oluşturur. |
-| **Başlangıç Hazırlık Günlüğü** | `Server is now running` |
-| **Düzgün Kapatma** | `stdin`'e `stop\n` yazın ya da `SIGINT` / `SIGTERM` gönderin. |
-| **Tanılama Komutları** | `tps` ve `tick query` (TPS, MSPT ve P50/P95/P99 tick yüzdeliklerini raporlar). |
+| **Working Directory** | Reads and writes `pumpkin.toml`, `world/`, `plugins/`, and `latest.log` in `cwd`. |
+| **First-Boot Config** | Automatically generates a default `pumpkin.toml` if none is present. |
+| **Startup Readiness Log** | `Server is now running` |
+| **Graceful Shutdown** | Write `stop\n` to `stdin`, or send `SIGINT` / `SIGTERM`. |
+| **Diagnostics Commands** | `tps` and `tick query` (reports TPS, MSPT, and P50/P95/P99 tick percentiles). |
 
-### Etkileşimsiz Konsol (`stdin` / `stdout` Boruları)
-Sunucu sürecine tam bir sözde terminal (PTY) yerine standart borularla bağlanan paneller için, konsol komutlarını açık bırakırken `pumpkin.toml` içinde etkileşimli `rustyline` TTY satır düzenlemesini kapatın:
+### Non-Interactive Console (`stdin` / `stdout` Pipes)
+For panels that attach to the server process via standard pipes rather than a full pseudo-terminal (PTY), disable interactive `rustyline` TTY line-editing while keeping console command execution enabled in `pumpkin.toml`:
 
 ```toml
 [commands]
@@ -62,24 +62,24 @@ use_tty = false
 
 [logging]
 enabled = true
-color = true # Panelinizin günlük görüntüleyicisi ANSI kaçış kodlarını desteklemiyorsa false yapın
+color = true # Set to false if your panel log viewer does not support ANSI escape codes
 ```
 
-### Ortam Değişkenleri
-- **`RUST_LOG`**: `pumpkin.toml` dosyasını değiştirmeden `[logging] level` ayarını geçersiz kılar (ör. `RUST_LOG=debug` veya `RUST_LOG=info`).
-- **`RAYON_NUM_THREADS`**: Pumpkin'in Rayon paralel hesaplama havuzunun açtığı işçi iş parçacığı sayısını geçersiz kılar (`/proc/cpuinfo` dosyasının tüm ana makine çekirdeklerini gösterdiği paylaşımlı konteyner ortamlarında yararlıdır).
+### Environment Variables
+- **`RUST_LOG`**: Overrides `[logging] level` (e.g., `RUST_LOG=debug` or `RUST_LOG=info`) without modifying `pumpkin.toml`.
+- **`RAYON_NUM_THREADS`**: Overrides the number of worker threads spawned by Pumpkin's Rayon parallel compute pool (useful in shared container environments where `/proc/cpuinfo` exposes all host cores).
 
-### Gözetimsiz Eklenti İzin İstemleri
-Varsayılan olarak `[plugins]` altındaki `ask_permission_confirmation = true`, bir WebAssembly eklentisi onaylanmamış yetenekler istediğinde sunucu konsolunda sorar. Başsız barındırma ortamlarında kullanıcıların başlangıç sırasında web konsolundan girdi gönderebildiğinden emin olun ya da `pumpkin.toml` içinde `ask_permission_confirmation` ve `allowed_permissions` ayarlarının yapılandırılmasına izin verin (bkz. [Eklenti Yapılandırması](../config/plugins)).
+### Unattended Plugin Permission Prompts
+By default, `ask_permission_confirmation = true` under `[plugins]` prompts in the server console when a WebAssembly plugin requests unapproved capabilities. In headless hosting environments, ensure users can send input via the web console during startup, or allow configuring `ask_permission_confirmation` and `allowed_permissions` in `pumpkin.toml` (see [Plugins Configuration](../config/plugins)).
 
 ---
 
-## 4. Port Tahsisi, Vekiller ve Dışa Giden Ağ
+## 4. Port Allocation, Proxies, & Outbound Networking
 
-Pumpkin tüm dinleyicileri ve vekil kiplerini `server.properties` yerine `pumpkin.toml` içinde yapılandırır.
+Instead of `server.properties`, Pumpkin configures all listeners and proxy modes in `pumpkin.toml`.
 
 > [!IMPORTANT]
-> **Tek Portlu Paylaşımlı Düğümler:** Pumpkin varsayılan olarak **hem** Java Sürümünü (`25565`) **hem de** NetherNet üzerinden Bedrock Sürümünü (`19132`) etkinleştirir. Bir konteynere yalnızca tek bir port atanan paylaşımlı düğümlerde, paneliniz `[networking.bedrock.nethernet]` için ikinci bir port ayırmaz ya da `[networking.bedrock] enabled = false` yapmazsa birden fazla örnek `19132` portunda çakışır.
+> **Single-Port Shared Nodes:** Pumpkin enables **both** Java Edition (`25565`) and Bedrock Edition via NetherNet (`19132`) by default. On shared nodes where a container is only assigned a single port, multiple instances will collide on port `19132` unless your panel either allocates a secondary port for `[networking.bedrock.nethernet]` or sets `[networking.bedrock] enabled = false`.
 
 ```toml
 [networking.java]
@@ -88,12 +88,12 @@ address = "0.0.0.0:25565"
 max_players = 1000
 
 [networking.bedrock]
-enabled = true # Bedrock portu ayrılmadıysa false yapın
+enabled = true # Set to false if no Bedrock port is allocated
 
 [networking.bedrock.nethernet]
 enabled = true
 address = "0.0.0.0:19132"
-external_ip = "" # İsteğe bağlı: NAT arkasında çalışırken düğümün genel IP'sini yazın
+external_ip = "" # Optional: set to the node's public IP when running behind NAT
 
 [networking.query]
 enabled = false
@@ -105,36 +105,37 @@ address = "127.0.0.1:25585"
 secret = ""
 ```
 
-### Durum İzleme ve Uzaktan Yönetim (Eski RCON Yok)
-- **Eski TCP RCON Yok**: Pumpkin eski TCP RCON'u desteklemez. Paneller komutları `stdin` üzerinden göndermeli ya da `[networking.management]` altındaki WebSocket tabanlı [Minecraft Sunucu Yönetim Protokolü (MSMP)](/config/management) kullanılmalıdır.
-- **Sunucu Listesi Ping ve Query**: Standart TCP durum pingleri Java adresinde çalışır; UDP [GameSpy4 Query](../config/query) `[networking.query]` altında etkinleştirilebilir.
+### Status Monitoring & Remote Management (No Legacy RCON)
+- **No Legacy TCP RCON**: Legacy TCP RCON is not supported in Pumpkin. Panels must send commands via `stdin` or use the WebSocket-based [Minecraft Server Management Protocol (MSMP)](../config/management) under `[networking.management]`.
+- **Server List Ping & Query**: Standard TCP status pings work on the Java address, and UDP [GameSpy4 Query](../config/query) can be enabled under `[networking.query]`.
 
-### Vekil Ağları (Velocity, BungeeCord, Vine)
-Paneliniz vekil kurulumlarını otomatikleştiriyorsa (Velocity modern yönlendirme, BungeeCord/BungeeGuard veya Vine gibi), tüm vekil ayarları ayrı `spigot.yml` veya `paper-global.yml` dosyaları yerine `pumpkin.toml` içindeki `[networking.proxy]` altında bulunur (bkz. [Vekil Yapılandırması](../config/proxy)).
+### Proxy Networks (Velocity, BungeeCord, Vine)
+If your panel automates proxy setups (such as Velocity modern forwarding, BungeeCord/BungeeGuard, or Vine), all proxy settings live under `[networking.proxy]` in `pumpkin.toml` rather than separate `spigot.yml` or `paper-global.yml` files (see [Proxy Configuration](../config/proxy)).
 
-### Dışa Giden HTTPS Uç Noktaları
-Konteyner güvenlik duvarı kurallarının şu adreslere dışa giden HTTPS'e (`443`) izin verdiğinden emin olun:
-- **Mojang / Xbox Live Kimlik Doğrulaması**: Çevrimiçi kip oturum ve doku doğrulaması için.
-- **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Başlangıçta pazardaki imzalı WASM eklentilerini doğrulamak için kullanılır (`[plugins] verify_signatures = true`).
-- **Pumpkin Telemetri (`https://telemetry.pumpkinmc.org`)**: İsteğe bağlı anonim kalp atışları bu adrese gönderilir (`[telemetry] enabled = true`, bkz. [Telemetri Yapılandırması](/config/telemetry)). Bu adres varsayılandır. Yükseltmeden sonra `pumpkin.toml` dosyasındaki `telemetry.endpoint` değerini kontrol edin. Hâlâ Marketplace adresini gösteriyorsa bu adrese erişime izin verin veya değeri `https://telemetry.pumpkinmc.org/v1/heartbeat` olarak güncelleyin.
-
----
-
-## 5. Kaynak Sınırları ve Boyutlandırma
-
-- **Bellek Sınırlama**: Yerel Rust ikili dosyaları sabit bir JVM yığını (`-Xms` / `-Xmx`) olmadan işletim sistemi belleğini dinamik olarak ayırıp serbest bıraktığı için bellek sınırlarını konteyner veya işletim sistemi düzeyinde uygulayın (Docker `--memory`, `cgroup` sınırları veya systemd `MemoryMax`). Eklenti başına WASM belleği de `[plugins]` altındaki `max_memory_mb` ile sınırlanabilir.
-- **CPU ve İş Parçacıkları**: Pumpkin asenkron ağ G/Ç için Tokio, paralel chunk üretimi, aydınlatma ve varlık tick'leri için Rayon kullanır. Paylaşımlı ana makinelerde çok çekirdek kullanımını denetlemek için standart konteyner CPU kısıtlarını (`--cpus`, `cpuset-cpus` veya `RAYON_NUM_THREADS`) kullanın.
-- **Temel Ayak İzi**: Pumpkin yaklaşık 10 ms'de açılır, boşta yaklaşık 60 MiB RAM kullanır ve 1,5–2 GiB RAM içinde yüzlerce eşzamanlı oyuncuya hizmet verir (katman başına CPU ve bellek profilleri için [Kıyaslamalar](/about/benchmarks) sayfasına bakın).
+### Outbound HTTPS Endpoints
+Ensure container firewall rules permit outbound HTTPS (`443`) to:
+- **Mojang / Xbox Live Authentication**: For online-mode session and texture verification.
+- **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Used on startup when verifying signed marketplace WASM plugins (`[plugins] verify_signatures = true`).
+- **Pumpkin Update Checker (`https://api.github.com`)**: Queried on startup when `[update_checker] enabled = true` (see [Update Checker Configuration](../config/update-checker)).
+- **Pumpkin Telemetry (`https://telemetry.pumpkinmc.org`)**: Receives optional anonymous heartbeats (`[telemetry] enabled = true`, see [Telemetry Configuration](../config/telemetry)). This is the default host. After an upgrade, check `telemetry.endpoint` in `pumpkin.toml`. If it still points to the Marketplace, allow the configured host or update the endpoint to `https://telemetry.pumpkinmc.org/v1/heartbeat`.
 
 ---
 
-## 6. Pterodactyl / Pelican Egg Referansı
+## 5. Resource Limits & Sizing
 
-Pumpkin için bir Pterodactyl veya Pelican egg'i oluştururken şu yapılandırma ayrıştırıcısı ve süreç ayarlarını kullanın:
+- **Memory Enforcement**: Because native Rust binaries allocate and free OS memory dynamically without a fixed JVM heap (`-Xms` / `-Xmx`), enforce memory caps at the container or OS level (Docker `--memory`, `cgroup` limits, or systemd `MemoryMax`). Per-plugin WASM memory can also be capped via `max_memory_mb` under `[plugins]`.
+- **CPU & Threading**: Pumpkin uses Tokio for asynchronous network I/O and Rayon for parallel chunk generation, lighting, and entity ticking. Use standard container CPU constraints (`--cpus`, `cpuset-cpus`, or `RAYON_NUM_THREADS`) to control multi-core utilization on shared hosts.
+- **Baseline Footprint**: Pumpkin boots in ~10 ms, idles at ~60 MiB RAM, and serves hundreds of concurrent players within 1.5–2 GiB RAM (see the [Benchmarks](../about/benchmarks) for per-tier CPU and memory profiles).
+
+---
+
+## 6. Pterodactyl / Pelican Egg Reference
+
+When creating a Pterodactyl or Pelican egg for Pumpkin, use the following configuration parser and process settings:
 
 :::code-group
 
-```json [Süreç Yapılandırması]
+```json [Process Configuration]
 {
   "startup": {
     "done": "Server is now running"

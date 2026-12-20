@@ -1,10 +1,16 @@
-# Synchrone en asynchrone aanroepen
+# Sync and async calls
 
-Gebruik `player.hasPermission(node)` als je meteen een antwoord nodig hebt. Asynchrone WIT-imports bieden ook een methode met het achtervoegsel `Async`. Synchrone functies zoals `player.getId()` hebben alleen de directe vorm.
+Can this player use `/time` or `/weather`? Pumpkin checks a separate permission for each command. You can start both checks together because neither depends on the other. If you only need one answer right away, use `player.hasPermission(node)`.
 
-## Start onafhankelijke aanroepen samen
+| Form | When work starts | How you receive the result |
+| --- | --- | --- |
+| `player.hasPermission(node)` | Immediately | The call returns a `bool`. |
+| `player.hasPermissionAsync(node)` | Immediately | Consume one `pumpkin.abi.Pending(bool)`. |
+| `pumpkin.files.readAsync(path, limit)` or `pumpkin.http.getAsync(url, options)` | When attached to a task | The continuation receives an error union. |
 
-Mag de speler `/time` of `/weather` gebruiken? De rechten staan los van elkaar. Start beide controles voordat je op de resultaten wacht.
+Only async WIT imports get both direct and `Async` methods. Check the generated signature. A synchronous getter such as `player.getId()` has no pending form.
+
+## Start independent calls together
 
 ```zig
 fn canChangeTimeOrWeather(player: pumpkin.Player) !bool {
@@ -16,9 +22,16 @@ fn canChangeTimeOrWeather(player: pumpkin.Player) !bool {
 }
 ```
 
-Beide aanroepen starten meteen. `ready()` controleert de status. `wait()` wacht en verbruikt het resultaat. Kopieën delen dezelfde bewerking. Handel `error.Cancelled` en `error.Consumed` af en controleer bij een WIT-resultaat ook `.ok` en `.err`. `cancel()` draait eerdere wijzigingen niet terug. Houd geleende handles geldig tot de bewerking klaar is. De host neemt argumenten met **Consumes** bij de start over.
+Why store both booleans? If you write `(try time.wait()) or (try weather.wait())`, Zig skips the second wait whenever the first check succeeds. Both requests have already started. Waiting separately consumes each result exactly once.
 
-## Geef de besturing terug aan Pumpkin
+- `ready()` polls without consuming. Avoid a loop that polls continuously.
+- `wait()` can return `error.Cancelled` or `error.Consumed`. For a WIT `result`, inspect `.ok` or `.err` separately.
+- `cancel()` discards the result and requests cancellation of unfinished work. It cannot reverse an effect already applied.
+- A copy of a pending value shares the same operation. Choose one consumer. Keep borrowed arguments valid until completion. Arguments marked **Consumes** transfer when the call starts.
+
+## Let Pumpkin call you back
+
+Here the plugin has nothing to do until the server sends back its enchantment list. Schedule a task on load and let `report` pick up where `inspect` left off.
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -48,11 +61,13 @@ comptime {
 }
 ```
 
-Gebruik `tasks.then` alleen in een geplande taak of een vervolgfunctie daarvan. De handler krijgt het resultaat en de meegegeven gegevens. Geef vanuit een gebeurtenis de UUID mee aan `tasks.after` en start de bewerking daar. Het taakgeheugen blijft bestaan tijdens het wachten. Vermijd verwijzingen naar lokale variabelen. Een herhalende taak slaat ticks over zolang de vorige uitvoering loopt. Bij annulering maakt de SDK de wachtende taak wakker om de middelen vrij te geven. Je leent de serverhandle alleen voor deze aanroep. Roep er geen `deinit()` op aan.
+Call `tasks.then(operation, handler, data)` only in a scheduled task or one of its continuations. It takes the operation and calls `handler(result, data)`. In a command or event, schedule the task **before** starting the operation. See the [delayed greeting](./migration#saved-handles).
 
-## HTTP en bestanden
+The task's arena survives suspension, so the version string is valid in `report`. A pointer to a local variable in `inspect` would outlive its stack frame. Pass values or use the task arena. Other callbacks may change plugin state before the result arrives.
 
-Voeg `.permissions = &.{"http.outbound"}` toe aan de metadata en plan `fetch` in plaats van `inspect`. Pumpkin verzorgt TLS.
+## Make an HTTP request without blocking
+
+Add `.permissions = &.{"http.outbound"}` to the metadata and schedule `fetch` in place of `inspect` above. Use a trusted endpoint. Pumpkin handles TLS.
 
 ```zig
 fn fetch(_: pumpkin.Server) void {
@@ -73,6 +88,14 @@ fn received(result: pumpkin.http.AsyncResult, _: void) void {
 }
 ```
 
-Controleer transportfouten en HTTP-status apart. `max_body` begrenst de grootte. Gebruik `pumpkin.files.readAsync(path, limit)` met `fs.read.data` of `writeAsync(path, bytes)` met `fs.write.data`. De resultaten zijn `pumpkin.files.Error![]const u8` en `pumpkin.files.Error!void`. Deze helpers starten bij `tasks.then`. Ook bij ongeldige invoer wordt de handler pas aangeroepen nadat `tasks.then` is teruggekeerd. Schrijven wist de eerdere inhoud. Lees pas na een geslaagde schrijfbewerking.
+A transport error and an HTTP error status take different branches. `max_body` bounds the response bytes. It sets no deadline. Copy any data you need after the task finishes.
 
-[Wanneer draait de callback in dezelfde tick?](./runtime#task)
+## Ordering and cancellation
+
+Independent continuations can complete in either order. Start a dependent operation in the first operation's handler, as in [writing and reading a file](./files#async-files). Even validation errors go through the queue. Your handler runs after `tasks.then` returns.
+
+A repeating task skips ticks while its previous invocation is suspended. Cancelling a suspended task wakes it to release its resources. The SDK lends you the task's server handle for this invocation. Don't call `deinit()` on it. Avoid unbounded reads and keep each task finite. For recurring socket traffic, use [the network helpers](./networking).
+
+For low-level I/O, `pumpkin.wasi` exposes generated Preview 3 imports. Typed futures and byte stream operations can also be passed to `tasks.then`. Keep the buffer alive until the transfer completes and handle partial transfers.
+
+[See when the SDK can run your callback in the same tick](./runtime#task).

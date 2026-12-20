@@ -1,77 +1,8 @@
-﻿# PVP
+# PVP
 
-PVP, Vanilla mekaniğinin temel bir parçasıdır; en küçük değişiklik bile oynanışı etkiler. Pumpkin, PVP'yi tamamen yapılandırmanıza olanak tanır.
+PVP behavior and combat mechanics are configured under `[pvp]` in `pumpkin.toml`.
 
-## PVP'yi Yapılandırma
-
-#### `enabled`: Boolean
-
-PVP özelliğini kontrol eder.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[pvp]
-enabled = true
-```
-
-:::
-
-#### `hurt_animation`: Boolean
-
-Kırmızı hasar animasyonu ve FOV sallanmasının gösterilip gösterilmemesini değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[pvp]
-hurt_animation = true
-```
-
-:::
-
-#### `protect_creative`: Boolean
-
-Yaratıcı moddaki oyuncuların PVP'ye karşı korunup korunmaması ayarını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[pvp]
-protect_creative = true
-```
-
-:::
-
-#### `knockback`: Boolean
-
-Saldırıların geri tepme (knockback) uygulayıp uygulamaması ayarını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[pvp]
-knockback = true
-```
-
-:::
-
-#### `swing`: Boolean
-
-Saldırırken oyuncuların sallama animasyonu yapıp yapmaması ayarını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[pvp]
-swing = true
-```
-
-:::
-
-## Varsayılan Yapılandırma
-
-Varsayılan olarak Vanilla davranışına uyması için tüm PVP seçenekleri etkindir.
+## Configuration
 
 :::code-group
 
@@ -85,3 +16,11 @@ swing = true
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Enables player-versus-player combat.
+- **`hurt_animation`**: Shows hurt animations on attack.
+- **`protect_creative`**: Prevents players in Creative mode from receiving PVP damage.
+- **`knockback`**: Enables knockback effects upon receiving damage.
+- **`swing`**: Enables arm swing animations during attacks.

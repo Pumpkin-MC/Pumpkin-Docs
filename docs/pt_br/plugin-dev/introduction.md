@@ -1,15 +1,13 @@
-# Desenvolvimento de Plugins Pumpkin
+# Pumpkin Plugin Development
 
-::: warning ATENÇÃO
-A API de Plugins Pumpkin ainda está em um estágio inicial de desenvolvimento e pode mudar a qualquer momento.
-Se você encontrar algum problema, por favor, entre em contato
-em [nosso servidor no Discord](https://discord.gg/aaNuD6rFEe).
+::: warning
+The Pumpkin Plugin API is still in a very early stage of development and may change at any time.
+If you run into any issues please reach out on [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/aaNuD6rFEe)).
 :::
 
-Os Plugins Pumpkin se integram ao software do servidor de maneira muito profunda, permitindo muitas coisas que não
-seriam possíveis em outros softwares de servidor.
-
-A API de Plugins Pumpkin se inspira na API de plugins do Spigot/Bukkit em diversos aspectos, então, se você tem experiência prévia com os mesmos e possui experiência com desenvolvimento em Rust, Java, Python, C#, Go, C, Kotlin, D ou Zig, você terá uma experiência relativamente fácil ao escrever plugins para o Pumpkin. :smile:
+The Pumpkin Plugin API takes inspiration from the Spigot/Bukkit plugin API in many places,
+so if you have previous experience with these and have experience with Rust, Java, Python, C#, Go, C, Kotlin, D, Zig, or TypeScript development,
+you should have a pretty easy time writing plugins for Pumpkin. :smile:
 
 * [Rust API](https://github.com/Pumpkin-MC/Pumpkin)
 * [Java API](https://github.com/Pumpkin-MC/pumpkin-api-java)

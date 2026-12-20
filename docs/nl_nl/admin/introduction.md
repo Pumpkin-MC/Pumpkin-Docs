@@ -1,25 +1,29 @@
-# Beheerdersoverzicht
+# Administration Overview
 
-Welkom bij het **Beheergedeelte** voor Pumpkin-serverbeheerders. Pumpkin is een krachtige, multithreaded Minecraft-server geschreven in Rust, ontworpen om gigantische spelersaantallen te ondersteunen met een minimaal resourceverbruik.
-
----
-
-## Belangrijkste functies voor serverbeheerders
-
-- **Extreme multithreading**: Vanaf de grond af opgebouwd voor moderne multi-core processors.
-- **WASM-pluginarchitectuur**: Veilige, gesandboxte plugin-uitvoering in Rust, Python, Kotlin, C#, Go of C zonder JVM-overhead.
-- **Standaard cross-proxy-ondersteuning**: Directe ondersteuning voor Velocity, BungeeCord en moderne proxy-forwarding.
-- **Op TOML gebaseerde configuratie**: Overzichtelijke, voor mensen leesbare configuratiebestanden in `pumpkin.toml` en functiespecifieke TOML-configuraties.
+Welcome to the **Admin Section** for Pumpkin server administrators. Pumpkin is a high-performance, multithreaded Minecraft server written in Rust, engineered to support massive player counts with minimal resource consumption.
 
 ---
 
-## Beheerdershandleidingen & Onderwerpen
+## Key Features for Server Admins
 
-Bekijk de volgende handleidingen voor serverbeheer:
+- **Extreme Multithreading**: Designed from the ground up for modern multi-core processors.
+- **WASM Plugin Architecture**: Secure, sandboxed plugin execution in Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, or TypeScript without JVM overhead.
+- **Native Cross-Proxy Support**: Out-of-the-box support for Velocity, BungeeCord, and modern proxy forwarding.
+- **TOML-Based Configuration**: Clean, human-readable configuration files located in `pumpkin.toml` and feature-specific TOML configs.
 
-- [Migreren van een Bukkit- / Paper- / Spigot-server](./migrating-from-bukkit) — Belangrijke verschillen in serverbeheer, plugins, wereldopslag en prestaties.
-- [Serverconfiguratie](../config/introduction) — Gedetailleerd overzicht van de instellingen in `pumpkin.toml`.
-- [Proxy-configuratie](../config/proxy) — BungeeCord- en Velocity-spelerforwarding instellen.
-- [Commando's & Permissies](../config/commands) — Beheer van in-game operatorcommando's en permissies.
-- [Authenticatie](../config/authentication) — Online-modus vs. offline-modus en Yggdrasil-instellingen.
-- [Probleemoplossing & Veelvoorkomende problemen](../troubleshooting/common_issues) — Oplossingen voor problemen met poortbinding, geheugen en het laden van plugins.
+---
+
+## Admin Guides & Topics
+
+Explore the following administration guides:
+
+- [Migrating from Bukkit / Paper / Spigot Server](./migrating-from-bukkit) — Key differences in server administration, plugins, world storage, and performance.
+- [Startup Options & World Conversion](./startup-options) — Startup flags, world format conversion, automatic world upgrades, and crash reports.
+- [Guide for Server Hosters](./server-hosters) — Adapting hosting panels, containers, port allocations, and lifecycle hooks for Pumpkin.
+- [Running Pumpkin as a systemd Service](./systemd-service) — A hardened unit file for Linux servers: auto-start, clean `SIGTERM` shutdown, restarts, memory cap and `journalctl` logging.
+- [Server Data Files](./data-files) — The JSON files for operators, the whitelist, bans and the profile cache in `data/`.
+- [Server Configuration](../config/introduction) — Detailed breakdown of `pumpkin.toml` settings.
+- [Proxy Setup](../config/proxy) — Configuring BungeeCord & Velocity player forwarding.
+- [Commands & Permissions](../config/commands) — Managing in-game operator commands and permissions.
+- [Authentication](../config/authentication) — Online-mode vs offline-mode and Yggdrasil settings.
+- [Troubleshooting & Common Issues](../troubleshooting/common_issues) — Resolving port binding, memory, and plugin loading issues.

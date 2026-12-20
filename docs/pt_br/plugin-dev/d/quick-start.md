@@ -1,39 +1,39 @@
-# Início Rápido
+# Quick Start
 
-Este guia ajudará você a começar a criar plugins para o servidor Pumpkin utilizando a linguagem de programação [D](https://dlang.org/).
+This guide will help you get started with writing Pumpkin server plugins using the [D programming language](https://dlang.org/).
 
-Os plugins em D para o Pumpkin são compilados em componentes WebAssembly (Wasm) utilizando os bindings oficiais [`pumpkin-api-d`](https://github.com/Pumpkin-MC/pumpkin-api-d).
-
----
-
-## Pré-requisitos
-
-Antes de iniciar, certifique-se de ter as seguintes ferramentas instaladas:
-
-- **[LDC](https://github.com/ldc-developers/ldc)**: Versão 1.43 ou posterior (compilador D baseado em LLVM).
-- **`addon-wasi`**: O pacote de destino WASI para o LDC.
-- **[DUB](https://dub.pm/)**: O gerenciador de pacotes e compilação de D (geralmente incluso no LDC).
+D plugins for Pumpkin compile to WebAssembly (Wasm) components using the official [`pumpkin-api-d`](https://github.com/Pumpkin-MC/pumpkin-api-d) bindings.
 
 ---
 
-## 1. Configurando o Projeto
+## Prerequisites
 
-Crie um novo diretório para o seu projeto de plugin e adicione o arquivo de configuração `dub.json`:
+Before building D plugins for Pumpkin, ensure you have the following installed:
+
+- **[LDC](https://github.com/ldc-developers/ldc)**: Version 1.43 or later (LLVM-based D compiler).
+- **`addon-wasi`**: The WASI target package for LDC.
+- **[DUB](https://dub.pm/)**: The D package and build tool (usually included with LDC).
+
+---
+
+## 1. Setting Up the Project
+
+Create a new directory for your plugin project and add a `dub.json` configuration file:
 
 ```bash
 mkdir my-d-plugin
 cd my-d-plugin
 ```
 
-Crie o arquivo `dub.json` na raiz do projeto:
+Create `dub.json` in the project root:
 
 ```json [dub.json]
 {
     "name": "my-d-plugin",
-    "description": "Um plugin mínimo para o Pumpkin feito em D.",
+    "description": "A minimal Pumpkin plugin built with D.",
     "license": "proprietary",
-    "authors": ["SeuNome"],
-    "copyright": "Copyright © 2026, SeuNome",
+    "authors": ["You"],
+    "copyright": "Copyright © 2026, You",
 
     "dependencies": {
         "pumpkin-api-d": "~>0.1.0"
@@ -54,13 +54,13 @@ Crie o arquivo `dub.json` na raiz do projeto:
 ```
 
 > [!NOTE]
-> A flag `-Xcc=-mexec-model=reactor` é exigida pelo linker do WebAssembly para que o plugin seja tratado como um reator (um componente que expõe pontos de entrada) em vez de um programa executável com ponto de saída imediato.
+> The flag `-Xcc=-mexec-model=reactor` is required by the WebAssembly linker so that the plugin is treated as a reactor (a component exposing entry points) rather than a command-line program with an exit point.
 
 ---
 
-## 2. Escrevendo o Plugin
+## 2. Writing the Plugin
 
-Crie o diretório `source` e adicione o seu código em `source/app.d`:
+Create a `source` directory and place your code in `source/app.d`:
 
 ```d [source/app.d]
 module plugin;
@@ -73,14 +73,14 @@ struct MyPlugin {
     @GetMetadata PluginMetadata getMetadata()
     {
         immutable(WitString)[$] authors = [
-            "SeuNome".witList
+            "You".witList
         ];
 
         return (immutable PluginMetadata(
                 name: "my-d-plugin".witList,
                 version_: "0.1.0".witList,
                 authors: authors.witList,
-                description: "Um exemplo de plugin em D.".witList,
+                description: "An example plugin in D.".witList,
                 dependencies: WitList!WitString(),
                 permissions: WitList!WitString()
         )).witClone;
@@ -90,9 +90,9 @@ struct MyPlugin {
     Result!(void, WitString) onLoad(Context ctx)
     {
         scope (exit)
-            ctx.witDrop; // Recursos de entrada devem ser liberados após o uso
+            ctx.witDrop; // Incoming resources must be cleaned up after use
 
-        log(Level.info, "Olá do plugin em D!".witList);
+        log(Level.info, "Hello from D plugin!".witList);
         return ok!WitString;
     }
 }
@@ -100,31 +100,36 @@ struct MyPlugin {
 mixin RegisterPlugin!MyPlugin;
 ```
 
+### Key Elements:
+- **`@GetMetadata`**: Defines plugin information (name, version, authors, description, permissions) requested by Pumpkin when loading the component.
+- **`@OnLoad`**: Entry point invoked when Pumpkin initializes the plugin. Ensure incoming context resources (`ctx`) are freed with `ctx.witDrop`.
+- **`mixin RegisterPlugin!MyPlugin;`**: Generates the necessary WebAssembly component exports and boilerplate required by Pumpkin's WASM loader.
+
 ---
 
-## 3. Compilando o Plugin
+## 3. Building the Plugin
 
-Compile o seu plugin como um componente WebAssembly com o alvo `wasm32-wasip3`:
+Compile your plugin into a WebAssembly component targeting `wasm32-wasip3`:
 
 ```bash
 dub build -b release -a wasm32-wasip3
 ```
 
-Isso gerará o arquivo `my-d-plugin.wasm` na raiz do seu projeto.
+This generates `my-d-plugin.wasm` in your project root.
 
 ---
 
-## 4. Executando o Plugin
+## 4. Running Your Plugin
 
-1. Copie o arquivo `.wasm` gerado para a pasta `plugins/` do seu servidor Pumpkin:
+1. Copy the compiled `.wasm` file to your server's `plugins/` directory:
    ```bash
-   cp my-d-plugin.wasm /caminho/para/pumpkin/plugins/
+   cp my-d-plugin.wasm /path/to/pumpkin/plugins/
    ```
-2. Inicie ou reinicie o servidor Pumpkin:
+2. Start or restart Pumpkin:
    ```bash
    ./pumpkin
    ```
-3. Verifique os logs do servidor para confirmar o carregamento:
+3. Check the server logs to verify your plugin loaded:
    ```text
-   [INFO] Olá do plugin em D!
+   [INFO] Hello from D plugin!
    ```

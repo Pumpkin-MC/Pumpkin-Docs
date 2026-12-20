@@ -1,67 +1,22 @@
-﻿# LAN Yayını
+# LAN Broadcast
 
-Pumpkin, yerel oyuncuların sunucuya daha kolay bağlanabilmesi için sunucuyu ağ üzerinden duyurabilir.
+Pumpkin can broadcast server announcements on the local network so LAN clients can easily discover and join the server.
 
-## LAN Yayınını Yapılandırma
-
-#### `enabled`: Boolean
-
-LAN yayınının etkin olup olmadığını düzenler.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[networking.lan_broadcast]
-enabled = true
-```
-
-:::
-
-#### `motd`: String (optional)
-
-Yayınlanacak MOTD; varsayılan olarak sunucunun MOTD'si kullanılır.
-
-> [!CAUTION]
-> LAN yayını MOTD'si çok satırı, RGB renkleri veya gradyanları desteklemez. Pumpkin, MOTD'yi yayınlamadan önce doğrulamaz. Sunucu MOTD'si bu bileşenleri kullanıyorsa, istemcilerin düzgün bir MOTD görmesi için bu alanı tanımlamayı düşünün.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[networking.lan_broadcast]
-enabled = true
-motd = "[your MOTD here]"
-```
-
-:::
-
-#### `port`: Integer (0-65535) (optional)
-
-Bağlanılacak port. Belirtilmezse port 0'a (sistemdeki herhangi bir kullanılabilir port) bağlanır.
-
-> [!IMPORTANT]
-> Protokol, hangi porta yayın yapılacağını tanımlar. Bu seçenek yalnızca ana makinede hangi porta bağlanılacağını belirtmek içindir. Bu seçenek sadece portun öngörülebilir olabilmesi için vardır.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[networking.lan_broadcast]
-enabled = true
-port = 46733
-```
-
-:::
-
-## Varsayılan Yapılandırma
-
-Varsayılan olarak LAN yayını devre dışıdır.
+## Configuration
 
 :::code-group
 
 ```toml [pumpkin.toml]
 [networking.lan_broadcast]
 enabled = false
-motd = "[server MOTD here]"
-port = 0
+# motd = "My Custom LAN Server"
+# port = 25565
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Enables or disables broadcasting server presence on the local network (default: `false`).
+- **`motd`**: (Optional) Custom one-line Message of the Day shown in LAN client discovery. If omitted, defaults to the server's Java MOTD with newlines removed.
+- **`port`**: (Optional) Port advertised in the LAN broadcast. Useful for port forwarding or predictable ports in containerized environments like Docker.

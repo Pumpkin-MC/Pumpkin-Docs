@@ -31,6 +31,10 @@ export const nlNL = defineConfig({
         },
         nav: [
             {
+                text: "Benchmarks",
+                link: "/nl_nl/about/benchmarks",
+            },
+            {
                 text: "Beheer",
                 link: "/nl_nl/admin/introduction",
             },
@@ -51,6 +55,7 @@ export const nlNL = defineConfig({
             {
                 text: "Over",
                 items: [
+                    { text: "Benchmarks", link: "/nl_nl/about/benchmarks" },
                     { text: "Helpen & Doneren", link: "/nl_nl/about/helping" },
                 ],
             },
@@ -60,12 +65,18 @@ export const nlNL = defineConfig({
                 items: [
                     { text: "Overzicht", link: "/nl_nl/admin/introduction" },
                     { text: "Migreren van Bukkit", link: "/nl_nl/admin/migrating-from-bukkit" },
+                    { text: "Startup & World Conversion", link: "/nl_nl/admin/startup-options" },
+                    { text: "Server Hosters Guide", link: "/nl_nl/admin/server-hosters" },
+                    { text: "systemd Service", link: "/nl_nl/admin/systemd-service" },
+                    { text: "Vine Behind nginx", link: "/nl_nl/admin/vine-behind-nginx" },
+                    { text: "Server Data Files", link: "/nl_nl/admin/data-files" },
                     {
                         text: "Configuratie",
                         collapsed: true,
                         items: [
                             { text: "Introductie", link: "/nl_nl/config/introduction" },
                             { text: "Basis", link: "/nl_nl/config/basic" },
+                            { text: "Java Edition", link: "/nl_nl/config/java" },
                             { text: "Wereld", link: "/nl_nl/config/world" },
                             { text: "Chat & Anti-Spam", link: "/nl_nl/config/chat" },
                             { text: "Commando's", link: "/nl_nl/config/commands" },
@@ -78,10 +89,13 @@ export const nlNL = defineConfig({
                             { text: "Plugins", link: "/nl_nl/config/plugins" },
                             { text: "Serverlinks", link: "/nl_nl/config/server-links" },
                             { text: "Spelergegevens", link: "/nl_nl/config/player-data" },
+                            { text: "Update Checker", link: "/nl_nl/config/update-checker" },
                             { text: "Logbestanden", link: "/nl_nl/config/logging" },
                             { text: "Query", link: "/nl_nl/config/query" },
+                            { text: "Management (MSMP)", link: "/nl_nl/config/management" },
                             { text: "PVP", link: "/nl_nl/config/pvp" },
                             { text: "LAN Broadcast", link: "/nl_nl/config/lan-broadcast" },
+                            { text: "Telemetry", link: "/nl_nl/config/telemetry" },
                         ],
                     },
                 ],
@@ -286,6 +300,10 @@ export const nlNL = defineConfig({
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/nl_nl/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Licenties & Updates",
                                 link: "/nl_nl/plugin-dev/rust/plugin-utils",
                             },
@@ -380,6 +398,26 @@ export const nlNL = defineConfig({
                             {
                                 text: "Quick Start",
                                 link: "/nl_nl/plugin-dev/kotlin/quick-start",
+                            },
+                            {
+                                text: "API Overview",
+                                link: "/nl_nl/plugin-dev/kotlin/api-overview",
+                            },
+                            {
+                                text: "Callback Reference",
+                                link: "/nl_nl/plugin-dev/kotlin/callbacks",
+                            },
+                            {
+                                text: "Interface Map",
+                                link: "/nl_nl/plugin-dev/kotlin/interfaces",
+                            },
+                            {
+                                text: "Tasks",
+                                link: "/nl_nl/plugin-dev/kotlin/tasks",
+                            },
+                            {
+                                text: "Events",
+                                link: "/nl_nl/plugin-dev/kotlin/events",
                             },
                             {
                                 text: "Eerste commando",
@@ -478,6 +516,18 @@ export const nlNL = defineConfig({
                             {
                                 text: "Quick Start",
                                 link: "/nl_nl/plugin-dev/typescript/quick-start",
+                            },
+                            {
+                                text: "Basic Logic",
+                                link: "/nl_nl/plugin-dev/typescript/basic-logic",
+                            },
+                            {
+                                text: "First Command",
+                                link: "/nl_nl/plugin-dev/typescript/first-command",
+                            },
+                            {
+                                text: "Events",
+                                link: "/nl_nl/plugin-dev/typescript/events",
                             },
                         ],
                     },

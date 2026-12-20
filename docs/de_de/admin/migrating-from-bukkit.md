@@ -1,43 +1,43 @@
-# Migration von Bukkit / Spigot / Paper zu Pumpkin
+# Migrating from Bukkit / Spigot / Paper to Pumpkin
 
-Dieser Leitfaden beschreibt die architektonischen und konfigurationsbezogenen Unterschiede beim Wechsel eines Servers von Bukkit, Spigot oder Paper zu Pumpkin.
+This guide covers architectural and configuration differences when transitioning a server from Bukkit, Spigot, or Paper to Pumpkin.
 
 ---
 
-## 1. Architektonische Unterschiede
+## 1. Architectural Differences
 
-| Aspekt | Bukkit / Spigot / Paper | Pumpkin |
+| Aspect | Bukkit / Spigot / Paper | Pumpkin |
 | :--- | :--- | :--- |
-| **Laufzeitumgebung** | Java Virtual Machine (erfordert Java 17/21+) | Native Binärdatei (kompiliertes Rust, kein Java erforderlich) |
-| **Startbefehl** | `java [flags] -jar server.jar` | `./pumpkin` |
-| **Tick-Loop** | Single-Thread-Tick-Loop mit asynchroner Aufgabenverteilung | Multithreaded Tick-Ausführung über mehrere CPU-Kerne |
-| **Plugin-Format** | Java-Bytecode (`.jar`) für die Bukkit-API | WebAssembly (`.wasm`) oder `.jar` via PatchBukkit |
-| **Plugin-Sprachen** | Java, Kotlin, Scala | Rust, Python, Kotlin, C#, Go, C |
-| **Konfiguration** | `server.properties`, `paper.yml`, `spigot.yml` | `pumpkin.toml` (TOML-Format) |
-| **Speicherverwaltung** | JVM Garbage Collection | Native OS-Speicherallokation |
+| **Runtime Environment** | Java Virtual Machine (requires Java 17/21+) | Native executable (compiled Rust, no Java required) |
+| **Startup Command** | `java [flags] -jar server.jar` | `./pumpkin` |
+| **Tick Loop** | Single-threaded tick loop with async worker offloading | Multithreaded tick execution across CPU cores |
+| **Plugin Format** | Java bytecode (`.jar`) targeting Bukkit API | WebAssembly (`.wasm`), or `.jar` via PatchBukkit |
+| **Plugin Languages** | Java, Kotlin, Scala | Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, TypeScript |
+| **Configuration** | `server.properties`, `paper.yml`, `spigot.yml` | `pumpkin.toml` (TOML format) |
+| **Memory Management** | JVM Garbage Collection | Native OS memory allocation |
 
 ---
 
-## 2. Plugins & Erweiterungen
+## 2. Plugins & Extensions
 
-### WebAssembly-Plugins
-Pumpkins primäres Plugin-Format ist WebAssembly (`.wasm`):
-- **Isolation**: Plugins laufen in einer isolierten WebAssembly-Laufzeitumgebung (Sandbox).
-- **Sprachunterstützung**: Plugins können aus Rust, Python, Go, C#, C oder Kotlin zu WASM kompiliert werden.
-- **Eigene Plugins**: Hinweise zur Portierung eigener Bukkit-Plugins findest du im [Entwickler-Migrationsleitfaden](../plugin-dev/migrating-from-bukkit/index).
+### WebAssembly Plugins
+Pumpkin's primary plugin format is WebAssembly (`.wasm`):
+- **Isolation**: Plugins run in a sandboxed WebAssembly runtime.
+- **Language Support**: Plugins can be compiled to WASM from Rust, Java, Python, Go, C#, C, Kotlin, D, Zig, or TypeScript.
+- **Custom Plugins**: For porting custom Bukkit plugins to Pumpkin, see the [Developer Migration Guide](../plugin-dev/migrating-from-bukkit/index).
 
-### Bukkit-Plugin-Kompatibilität: PatchBukkit
-Für Server, die auf bestehende Bukkit-/Spigot-`.jar`-Plugins angewiesen sind, bietet das Projekt **PatchBukkit** eine Kompatibilitätsschicht:
-- **Architektur**: PatchBukkit bettet eine JVM in Pumpkin ein, implementiert Teile der Bukkit-API nach und vermittelt Aufrufe über JNI und FFI an Pumpkin.
-- **Plugin-Verzeichnis**: Kompatible `.jar`-Plugins werden im Verzeichnis `patchbukkit/patchbukkit-plugins/` abgelegt.
-- **Status & Einschränkungen**: PatchBukkit befindet sich in aktiver Entwicklung. Standardaufrufe der Bukkit-API werden unterstützt; Plugins, die stark auf NMS-Interna (`net.minecraft.server`), CraftBukkit-Reflexion oder Bytecode-Manipulation angewiesen sind, funktionieren möglicherweise noch nicht wie erwartet.
-- **Java-Voraussetzung**: Die Nutzung von PatchBukkit setzt eine installierte Java-Laufzeitumgebung (JRE/JDK) auf dem Hostsystem voraus, um die eingebettete JVM auszuführen.
+### Bukkit Plugin Compatibility: PatchBukkit
+For servers relying on existing Bukkit/Spigot `.jar` plugins, the **PatchBukkit** project provides a compatibility layer:
+- **Architecture**: PatchBukkit embeds a JVM within Pumpkin and reimplements parts of the Bukkit API, bridging calls to Pumpkin via JNI and FFI.
+- **Plugin Location**: Compatible `.jar` plugins are placed in `patchbukkit/patchbukkit-plugins/`.
+- **Status & Limitations**: PatchBukkit is in active development. While standard Bukkit API calls are supported, plugins that depend on internal NMS (`net.minecraft.server`) classes, CraftBukkit internals, or bytecode manipulation may not function properly.
+- **Java Requirement**: Running PatchBukkit requires a Java runtime (JRE/JDK) installed on the host system to run the embedded JVM.
 
 ---
 
-## 3. Konfiguration & Eigenschaften
+## 3. Configuration & Properties
 
-Pumpkin verwendet TOML-Konfigurationsdateien anstelle von `server.properties` und YAML:
+Pumpkin uses TOML configuration files instead of `server.properties` and YAML:
 
 | Paper / Spigot (`server.properties`) | Pumpkin (`pumpkin.toml`) |
 | :--- | :--- |
@@ -50,28 +50,30 @@ Pumpkin verwendet TOML-Konfigurationsdateien anstelle von `server.properties` un
 
 ---
 
-## 4. Welt- & Datenspeicherung
+## 4. World & Data Storage {#world-data-storage}
 
-- **Formatkompatibilität**: Pumpkin liest das standardmäßige Anvil-Chunk-Format (`.mca`-Dateien).
-- **Verzeichnisstruktur**: Achte beim Kopieren von Welten aus bestehenden Paper-/Spigot-Installationen darauf, dass die Dimensionsverzeichnisse (`world`, `world_nether`, `world_the_end`) der erwarteten Pumpkin-Struktur entsprechen.
-- **Aktuellstes Welt- & Datapack-Format erforderlich**: Zumindest derzeit unterstützt Pumpkin nur das jeweils aktuellste Weltformat und Datapack-Format der unterstützten Minecraft-Version. Ältere Weltformate oder veraltete Datapack-Versionen werden zur Laufzeit nicht automatisch konvertiert.
-  - **Welten im Client aktualisieren**: Wenn du eine ältere Welt migrierst, aktualisiere sie vor dem Laden in Pumpkin. Du kannst eine bestehende Welt direkt im offiziellen Minecraft-Client upgraden: Öffne den Client in der passenden aktuellen Version, gehe auf **Einzelspieler**, wähle die Welt aus, klicke auf **Bearbeiten** und wähle **Welt optimieren**. Alternativ kannst du die Welt einmalig auf einem Vanilla-Server der aktuellen Version starten und speichern.
-  - **Datapacks**: Stelle sicher, dass alle Datapacks unter `world/datapacks` auf das von der Zielversion erwartete Format aktualisiert wurden.
+- **Format Compatibility**: Pumpkin reads standard Anvil chunk format (`.mca` files).
+- **Directory Layout**: Ensure dimension directories (`world`, `world_nether`, `world_the_end`) match Pumpkin's expected layout when copying world folders from existing Paper/Spigot installations.
+- **Supported World Versions**: Pumpkin accepts worlds saved by Minecraft 1.21.9 through the current target release (26.4). Worlds older or newer than this range are refused at startup.
+  - **Automatic Upgrade**: When a world contains `.pump` chunks from a supported older data version (currently 26.3), Pumpkin asks on startup whether to back up and convert, convert without a backup, or cancel. See [Startup Options & World Conversion](./startup-options#automatic-world-upgrade).
+  - **Upgrading Older Worlds**: Upgrade worlds outside the supported range first in the official Minecraft client (**Singleplayer** → **Edit** → **Optimize World**) or by running them once on a vanilla server matching the target version.
+  - **Converting Chunk Formats**: Use `--convert-world <format>` to convert between `pump`, `anvil`, and `linear` region files; see [Startup Options & World Conversion](./startup-options#command-line-options).
+  - **Data Packs**: Ensure all data packs located in `world/datapacks` are updated to the pack format expected by the target release.
 
 ---
 
-## 5. Serverstart & JVM-Flags
+## 5. Startup & JVM Flags
 
-### Keine Java-Installation erforderlich
-Ein reiner Pumpkin-Server ist eine eigenständige native Binärdatei. Du benötigst keine Java-Laufzeitumgebung (JRE/JDK) auf deinem System oder im Container, um den Server auszuführen.
+### No Java Installation Needed
+Pure Pumpkin is a self-contained native executable. You do not need a Java runtime (JRE/JDK) installed on your system or inside your container to run the server.
 
-### Startbefehle
-Paper- und Spigot-Server nutzen üblicherweise JVM-Startskripte mit Heap-Allokation und Flags zur Steuerung der Garbage Collection (wie z. B. Aikars Flags):
+### Startup Commands
+Paper and Spigot servers often use JVM startup scripts with heap allocation and garbage collection flags (such as Aikar's Flags):
 
 :::code-group
 
 ```bash [Paper (JVM)]
-# Typischer Paper-Startbefehl mit Aikars Flags:
+# Common Paper startup command with Aikar's Flags:
 java -Xms10G -Xmx10G \
   -XX:+UseG1GC \
   -XX:+ParallelRefProcEnabled \
@@ -96,7 +98,7 @@ java -Xms10G -Xmx10G \
   -jar paper.jar --nogui
 ```
 
-```bash [Pumpkin (Nativ)]
+```bash [Pumpkin (Native)]
 # Linux / macOS:
 ./pumpkin
 
@@ -109,18 +111,18 @@ docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
 
 :::
 
-### Unterschiede im Speichermodell
-- **Keine Garbage Collection**: Pumpkin ist in Rust geschrieben und nutzt deterministisches Speichermanagement zur Kompilierzeit (RAII). Es gibt keinen Laufzeit-Garbage-Collector und keine GC-Pausenoptimierung.
-- **Keine feste Heap-Reservierung**: Flags wie `-Xms` und `-Xmx` existieren bei nativen Binärdateien nicht. Speicher wird bei Bedarf dynamisch vom Betriebssystem angefordert und beim Entladen von Chunks und Entities wieder freigegeben.
-- **JVM-Flags nicht anwendbar**: Flags zur Steuerung der Garbage Collection, Generationsgrößen oder JVM-Interna sind nicht erforderlich und können dem Programm nicht übergeben werden.
+### Memory Differences
+- **No Garbage Collector**: Pumpkin is written in Rust and uses deterministic compile-time memory management (RAII). There is no runtime garbage collector or GC pause tuning.
+- **No Fixed Heap Allocation**: Flags like `-Xms` and `-Xmx` do not exist in native binaries. Memory is allocated from the OS dynamically as chunks and entities load, and returned when they unload.
+- **JVM Flags Do Not Apply**: Flags tuning garbage collection strategies, generational sizing, or JVM internals are not needed; unrecognized startup arguments are ignored with a warning.
 
 ---
 
-## Admin-Checkliste
+## Admin Checklist
 
-1. [ ] Sichere deine bestehenden Serverdaten und erstelle ein Backup, wobei Welt und Datapacks auf das aktuellste Format aktualisiert sein sollten (z. B. via „Welt optimieren“ im Client).
-2. [ ] Übertrage Einstellungen aus `server.properties` in die `pumpkin.toml`.
-3. [ ] Identifiziere benötigte Plugins und prüfe WebAssembly-Alternativen (`.wasm`) oder teste mit [PatchBukkit](#bukkit-plugin-kompatibilitat-patchbukkit).
-4. [ ] Konfiguriere Proxy-Einstellungen (`Velocity` / `BungeeCord`) in der `pumpkin.toml`, falls ein Netzwerk betrieben wird.
-5. [ ] Passe Startskripte an, um `./pumpkin` direkt ohne JVM-Argumente aufzurufen.
-6. [ ] Starte den Server und überprüfe die Verbindung sowie die Protokolle.
+1. [ ] Back up existing server data and world files, and ensure the world and data packs are compatible with the target version (upgrade the world in the client if needed).
+2. [ ] Map `server.properties` settings to `pumpkin.toml`.
+3. [ ] Identify required plugins and check for WebAssembly (`.wasm`) equivalents or test with [PatchBukkit](#bukkit-plugin-compatibility-patchbukkit).
+4. [ ] Configure proxy settings (`Velocity` / `BungeeCord`) in `pumpkin.toml` if using a proxy network.
+5. [ ] Update startup scripts to launch `./pumpkin` directly without JVM arguments.
+6. [ ] Start the server and check connectivity and logs.

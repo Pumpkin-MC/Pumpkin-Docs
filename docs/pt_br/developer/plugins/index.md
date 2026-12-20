@@ -2,7 +2,7 @@
 
 Pumpkin features a modular, multi-runtime plugin engine designed for performance, safety, and cross-language interoperability.
 
-Unlike traditional Minecraft servers that rely on a single JVM class loader, Pumpkin isolates plugin execution through dedicated loaders supporting both **native high-performance Rust binaries** and **sandboxed WebAssembly components** compiled from Rust, Python, C#, C, Go, or Kotlin.
+Unlike traditional Minecraft servers that rely on a single JVM class loader, Pumpkin isolates plugin execution through dedicated loaders supporting both **native high-performance Rust binaries** and **sandboxed WebAssembly components** compiled from Rust, Java, Python, C#, C, Go, Kotlin, D, Zig, or TypeScript.
 
 ---
 
@@ -14,7 +14,7 @@ Unlike traditional Minecraft servers that rely on a single JVM class loader, Pum
 | :--- | :--- | :--- |
 | **Plugin Manager** | `crates/pumpkin/src/plugin` | Lifecycle orchestration (load, enable, disable), event dispatching, and loader registration |
 | **Native Loader** | `crates/pumpkin/src/plugin/loader/native` | Direct dynamic library loading (`.so`, `.dll`, `.dylib`) for zero-overhead Rust extensions |
-| **WASM Loader** | `crates/pumpkin/src/plugin/loader/wasm` | Wasmtime execution engine for sandboxed components compiled from Rust, Python, Go, C#, C, and Kotlin |
+| **WASM Loader** | `crates/pumpkin/src/plugin/loader/wasm` | Wasmtime execution engine for sandboxed components compiled from Rust, Java, Python, Go, C#, C, Kotlin, D, Zig, and TypeScript |
 | **Interface Specifications** | `crates/pumpkin-plugin-wit` | WebAssembly Interface Types (WIT) defining typed functions, types, and host imports |
 | **Security & Verification** | `crates/pumpkin/src/plugin/loader/wasm/sign` | Cryptographic signature verification via W3C wasmsign2 / Ed25519 public keys |
 
@@ -25,7 +25,7 @@ Unlike traditional Minecraft servers that rely on a single JVM class loader, Pum
 | Feature | Native Plugins | WebAssembly (Wasmtime) Plugins |
 | :--- | :--- | :--- |
 | **File Extension** | `.so` (Linux), `.dll` (Windows), `.dylib` (macOS) | `.wasm` (Component Model) |
-| **Languages** | Rust (compiled dynamically) | Rust, Python, C#, C, Go, Kotlin |
+| **Languages** | Rust (compiled dynamically) | Rust, Java, Python, C#, C, Go, Kotlin, D, Zig, TypeScript |
 | **Performance** | Native CPU execution (zero overhead) | JIT-compiled with near-native speed |
 | **Sandboxing** | None (runs in host address space) | Memory-isolated sandboxed execution |
 | **Security & Signing** | OS-level permissions | Cryptographic W3C Wasm-Sign verification |
