@@ -8,13 +8,13 @@ Besides `pumpkin.toml`, Pumpkin keeps the operator list, the whitelist, the ban 
 | `data/whitelist.json` | Players allowed to join while the whitelist is on | `/whitelist add`, `/whitelist remove` |
 | `data/banned-players.json` | Banned players | `/ban`, `/pardon` |
 | `data/banned-ips.json` | Banned IP addresses | `/ban-ip`, `/pardon-ip` |
-| `data/usercache.json` | Names and UUIDs of players that joined before | Players joining the server |
+| `data/usercache.json` | Names and UUIDs of players that joined before or were looked up by a command | Players joining the server, and commands that resolve an unknown player name |
 
 ## How Pumpkin Handles These Files
 
 - **Created on demand**: if `ops.json`, `whitelist.json`, `banned-players.json` or `banned-ips.json` does not exist at startup, Pumpkin creates it containing an empty list (`[]`).
 - **Read at startup**: edits made while the server is running are not picked up, and the next command that changes a list rewrites the whole file. Stop the server before editing a file by hand. The exception is the whitelist: after editing `whitelist.json`, run `/whitelist reload`.
-- **Broken files**: when a file cannot be parsed, Pumpkin logs an error and starts with an empty list. The broken file is left in place, but the next command that changes the list overwrites it, so fix or back it up first. Entries of `usercache.json` that are malformed are skipped instead.
+- **Broken files**: when one of the four lists cannot be parsed, Pumpkin logs an error and starts with an empty list. The broken file is left in place, but the next command that changes the list overwrites it, so fix or back it up first. `usercache.json` is more forgiving: a file that is not a valid JSON array is ignored without a log message, malformed entries are skipped, and the next recorded player rewrites the file.
 - **Format**: every file is a top-level JSON array of entries. Pumpkin writes the four lists as indented JSON and `usercache.json` on a single line.
 
 ## `ops.json`
@@ -105,4 +105,4 @@ The fields are the same as in `banned-players.json`, with `ip` (IPv4 or IPv6 add
 ]
 ```
 
-The cache maps player names to UUIDs, so commands can find players that are currently offline. Pumpkin looks names up case-insensitively, records a player when they join, and keeps each record for 30 days, renewing it when the player joins again. A record that has expired is dropped when its name is looked up. The file holds at most the 1000 most recently used profiles, and `expiresOn` is an RFC 3339 timestamp. Unlike the other files, a missing `usercache.json` is not created at startup, but when the first player is recorded.
+The cache maps player names to UUIDs, so commands can find players that are currently offline. Pumpkin looks names up case-insensitively, records a player when they join or when a command resolves their name, and keeps each record for 30 days, renewing it when the player joins again. A record that has expired is dropped when its name is looked up. The file holds at most the 1000 most recently used profiles, and `expiresOn` is an RFC 3339 timestamp. Unlike the other files, a missing `usercache.json` is not created at startup, but when the first player is recorded.
