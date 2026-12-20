@@ -1,14 +1,10 @@
 # Escrevendo um Gerenciador de Evento
 
-Gerenciadores de eventos são uma das funções principais dos plugins. Eles permitem que um plugin acesse o funcionamento interno do servidor e altere seu comportamento para realizar alguma outra ação. Como exemplo simples, vamos implementar um manipulador para o evento `player_join`.
+Gerenciadores de eventos são uma das funções principais dos plugins. Eles permitem que um plugin acesse o funcionamento interno do servidor e altere seu comportamento para realizar alguma outra ação. Como exemplo simples, vamos implementar um gerenciador para o `PlayerJoinEvent` e o `PlayerLeaveEvent`.
 
-O sistema de eventos do Pumpkin tenta imitar o sistema de eventos do Bukkit/Spigot, para que desenvolvedores que vêm de lá tenham uma experiência mais fácil ao aprender o Pumpkin. No entanto, Rust tem concepções e regras diferentes, por isso nem tudo é como no Bukkit/Spigot. Rust não tem herança; em vez disso, ele só tem composição.
+## Implementando um Evento
 
-O sistema de eventos usa traits para gerenciar dinamicamente alguns eventos: `Event`, `Cancellable`, `PlayerEvent` e etc. `Cancellable` também pode ser um evento, porque é uma trait. (TODO: verificar isso)
-
-## Implementando o Evento de Entrada
-
-Gerenciadores de eventos individuais são apenas structs que implementam a trait `EventHandler<T>` (onde `T` é uma implementação específica de evento).
+Gerenciadores de eventos individuais são apenas structs que implementam a trait `EventHandler<E>` (onde `E` é um evento específico, como `PlayerJoinEvent`).
 
 ### O que são eventos bloqueantes?
 
@@ -32,36 +28,32 @@ Contras:
 Prós:
 + São executados simultaneamente
 + São executados depois de todos os eventos bloqueantes terminarem
-+ Ainda podem fazer algumas modificações (qualquer coisa que esteja atrás de um Mutex ou RwLock)
++ Ainda podem ler o evento e reagir a ele (como enviar uma mensagem ao jogador)
 Contras:
-- Não podem cancelar o evento
+- Não podem modificar nem cancelar o evento
 - Não têm sistema de prioridade
 - Oferecem menos controle sobre o evento
 ```
 
 ### Escrevendo um gerenciador
 
-Como nosso objetivo principal aqui é mudar a mensagem de boas-vindas que o jogador vê quando entra no servidor, vamos escolher o tipo de evento bloqueante com uma prioridade baixa.
+Como nosso objetivo principal aqui é mudar a mensagem de boas-vindas que o jogador vê quando entra no servidor, vamos escolher o tipo de evento bloqueante com prioridade normal.
 
-Adicione este código acima do método `on_load`:
 :::code-group
 
 ```rust [lib.rs]
- // [!código ++:4]
-use pumpkin_api_macros::with_runtime;
-use pumpkin::plugin::{player::PlayerJoinEvent, Context, EventHandler};
-use pumpkin_util::text::{color::NamedColor, TextComponent};
+// [!code ++:13]
+use pumpkin_plugin_api::{
+    Context, Plugin, PluginMetadata, Server,
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
+    text::TextComponent,
+};
+use tracing::*;
 
-struct MyJoinHandler; // [!código ++:12]
-
-#[with_runtime(global)]
+struct MyJoinHandler;
 impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
-    fn handle_blocking(&self, _server: &Arc<Server>, event: &mut PlayerJoinEvent) -> BoxFuture<'_, ()> {
-        Box::pin(async move {
-        event.join_message =
-            TextComponent::text(format!("Welcome, {}!", event.player.gameprofile.name))
-                .color_named(NamedColor::Green);
-        })
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| join.join_message = TextComponent::text("Hello, world!"));
     }
 }
 ```
@@ -71,8 +63,8 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 **Explicação**:
 
 -   `struct MyJoinHandler;`: A struct para nosso gerenciador de evento.
--   `#[with_runtime(global)]`: Pumpkin usa o runtime assíncrono tokio, que age de maneira estranha além dos limites do plugin. Embora não seja necessário neste exemplo específico, é uma boa prática envolver todos os `impl`s assíncronos que interagem com código assíncrono com essa macro.
--   `fn handle_blocking()`: Como escolhemos que este evento será bloqueante, é necessário implementar o método `handle_blocking()` ao invés do método `handle()`.
+-   `handle` é `async` e não retorna nada. O `EventRef` dá acesso ao evento em andamento: `get` o lê, `set` o substitui, e `update` o lê, aplica uma closure e o grava de volta.
+-   Apenas um gerenciador bloqueante pode modificar o evento. Em um gerenciador não bloqueante, `set` e `update` retornam um `EventAccessError`. Vamos registrar este gerenciador como bloqueante, então a atualização é aplicada.
 
 ### Registrando o gerenciador
 
@@ -81,21 +73,33 @@ Agora que escrevemos o gerenciador de evento, precisamos informar ao plugin para
 :::code-group
 
 ```rust [lib.rs]
-use pumpkin::plugin::{player::PlayerJoinEvent, Context, EventHandler, EventPriority}; // [!código ++]
-use pumpkin::plugin::{player::PlayerJoinEvent, Context, EventHandler}; // [!código --]
+struct HelloPlugin;
+impl Plugin for HelloPlugin {
+    fn new() -> Self {
+        HelloPlugin
+    }
 
-#[plugin_method]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    server.init_log();
+    fn metadata(&self) -> PluginMetadata {
+        // ...
+    }
 
-    log::info!("Olá, Pumpkin!");
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Hello from the example plugin!");
+        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true);
+        Ok(())
+    }
 
-    server.register_event(Arc::new(MyJoinHandler), EventPriority::Lowest, true).await; // [!código ++]
-
-    Ok(())
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Example plugin unloaded. Goodbye!");
+        Ok(())
+    }
 }
 ```
 
 :::
 
-Agora, se compilarmos o plugin e entrarmos no servidor, devemos ver uma mensagem de boas-vindas verde com o nosso nome de usuário!
+Agora, se compilarmos o plugin e entrarmos no servidor, devemos ver a mensagem "Hello, world!"!
+
+## Adicionando um evento de saída
+
+Como exercício para o leitor, tente adicionar um `PlayerLeaveEvent`.

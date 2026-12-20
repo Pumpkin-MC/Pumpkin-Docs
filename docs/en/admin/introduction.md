@@ -7,7 +7,7 @@ Welcome to the **Admin Section** for Pumpkin server administrators. Pumpkin is a
 ## Key Features for Server Admins
 
 - **Extreme Multithreading**: Designed from the ground up for modern multi-core processors.
-- **WASM Plugin Architecture**: Secure, sandboxed plugin execution in Rust, Python, Kotlin, C#, Go, or C without JVM overhead.
+- **WASM Plugin Architecture**: Secure, sandboxed plugin execution in Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, or TypeScript without JVM overhead.
 - **Native Cross-Proxy Support**: Out-of-the-box support for Velocity, BungeeCord, and modern proxy forwarding.
 - **TOML-Based Configuration**: Clean, human-readable configuration files located in `pumpkin.toml` and feature-specific TOML configs.
 
@@ -19,6 +19,7 @@ Explore the following administration guides:
 
 - [Migrating from Bukkit / Paper / Spigot Server](./migrating-from-bukkit) — Key differences in server administration, plugins, world storage, and performance.
 - [Guide for Server Hosters](./server-hosters) — Adapting hosting panels, containers, port allocations, and lifecycle hooks for Pumpkin.
+- [Server Data Files](./data-files) — The JSON files for operators, the whitelist, bans and the profile cache in `data/`.
 - [Server Configuration](../config/introduction) — Detailed breakdown of `pumpkin.toml` settings.
 - [Proxy Setup](../config/proxy) — Configuring BungeeCord & Velocity player forwarding.
 - [Commands & Permissions](../config/commands) — Managing in-game operator commands and permissions.

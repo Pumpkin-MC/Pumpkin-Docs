@@ -47,6 +47,7 @@ export const en = defineConfig({
                     { text: "Overview", link: "/admin/introduction" },
                     { text: "Migrating from Bukkit", link: "/admin/migrating-from-bukkit" },
                     { text: "Server Hosters Guide", link: "/admin/server-hosters" },
+                    { text: "Server Data Files", link: "/admin/data-files" },
                     {
                         text: "Configuration",
                         collapsed: true,
@@ -279,8 +280,26 @@ export const en = defineConfig({
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Licensing & Updates",
                                 link: "/plugin-dev/rust/plugin-utils",
+                            },
+                        ],
+                    },
+                    {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "Quick Start",
+                                link: "/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "First Command",
+                                link: "/plugin-dev/java/first-command",
                             },
                         ],
                     },

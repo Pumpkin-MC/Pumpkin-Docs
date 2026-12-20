@@ -70,11 +70,9 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:5]
+// [!code ++:3]
 # 這是讓插件建立更簡單的 API crate，其中包含 WIT 定義
-pumpkin-plugin-api = "0.2.1+26.3-26.51"
-# 可選：用於市集授權和更新檢查的實用工具
-pumpkin-plugin-utils = "0.1.0-dev+26.2-26.45"
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
 tracing = "0.1"
 ```
 

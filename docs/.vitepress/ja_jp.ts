@@ -297,6 +297,20 @@ export const jaJP = defineConfig({
                         ],
                     },
                     {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "クイックスタート",
+                                link: "/ja_jp/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "最初のコマンド",
+                                link: "/ja_jp/plugin-dev/java/first-command",
+                            },
+                        ],
+                    },
+                    {
                         text: "Python",
                         collapsed: true,
                         items: [

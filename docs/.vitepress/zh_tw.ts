@@ -284,6 +284,20 @@ export const zhTW = defineConfig({
                         ],
                     },
                     {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "快速入門",
+                                link: "/zh_tw/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "首個指令",
+                                link: "/zh_tw/plugin-dev/java/first-command",
+                            },
+                        ],
+                    },
+                    {
                         text: "Python",
                         collapsed: true,
                         items: [

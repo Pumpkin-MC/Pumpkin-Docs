@@ -28,12 +28,12 @@ impl Plugin for HelloPlugin {
         }
     }
 
-    fn on_load(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Hello from the example plugin!");
         Ok(())
     }
 
-    fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Example plugin unloaded. Goodbye!");
         Ok(())
     }
@@ -45,6 +45,9 @@ pumpkin_plugin_api::register_plugin!(HelloPlugin);
 :::
 
 This will create an empty plugin and implement all the necessary methods for it to be loaded by Pumpkin.
+
+`new` and `metadata` are plain functions, while `on_load` and `on_unload` are `async`. This lets them `.await`
+host calls, such as registering a command.
 
 We can now try to compile our plugin for the first time. To do so, run this command in your project folder:
 
@@ -84,8 +87,7 @@ simple as putting the plugin binary that we just built into the `plugins/` folde
 When you start up the server and run the `/plugins` command, you should see an output like this:
 
 ```text
-There is 1 plugin loaded:
-hello-pumpkin-wasm
+Plugins (1):  Hello Plugin
 ```
 
 ## Methods implemented on the `Context` object
@@ -97,13 +99,19 @@ fn get_server(&self) -> Server
 Returns an instance of the server.
 
 ```rust
-fn register_command(&self, command: Command, permission: &str)
+async fn register_command(&self, command: Command, permission: String)
 ```
 
 Registers a new command handler, with the permission that is for the command.
 
 ```rust
-fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> Result<u32>
+fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-Registers a new event handler with a set priority and if it is blocking or not.
+Registers a new permission node with the server.
+
+```rust
+fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
+```
+
+Registers a new event handler with a set priority and if it is blocking or not, and returns the id of the handler.

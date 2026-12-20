@@ -284,6 +284,7 @@ O número máximo de jogadores permitidos no servidor.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 max_players = 100000
 ```
 
@@ -296,6 +297,7 @@ A distância máxima de visão para os jogadores.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 view_distance = 10
 ```
 
@@ -308,6 +310,7 @@ A distância máxima de simulação para os jogadores.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 simulation_distance = 10
 ```
 
@@ -387,6 +390,7 @@ Se o modo online está habilitado. Requer contas válidas do Minecraft.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 online_mode = true
 ```
 
@@ -402,6 +406,7 @@ Se a criptografia de pacotes está habilitada.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 encryption = true
 ```
 
@@ -414,6 +419,7 @@ Mensagem do Dia; a descrição do servidor exibida na tela de status.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 motd = "A Blazingly fast Pumpkin Server!"
 ```
 

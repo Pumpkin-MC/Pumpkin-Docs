@@ -72,11 +72,9 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:5]
+// [!code ++:3]
 # This is the api crate that makes creating plugins easier, and has wit definitions
-pumpkin-plugin-api = "0.2.1+26.3-26.51"
-# Optional: utilities for marketplace licensing and update checking
-pumpkin-plugin-utils = "0.1.0-dev+26.2-26.45"
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
 tracing = "0.1"
 ```
 

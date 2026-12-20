@@ -279,6 +279,7 @@ Het maximale aantal spelers dat op de server is toegestaan.
 
 :::code-group
 ```toml [pumpkin.toml] {2}
+[networking.java]
 max_players = 100000
 ```
 :::
@@ -289,6 +290,7 @@ De maximale zichtafstand voor spelers.
 
 :::code-group
 ```toml [pumpkin.toml] {2}
+[networking.java]
 view_distance = 10
 ```
 :::
@@ -299,6 +301,7 @@ De maximale simulatieafstand voor spelers.
 
 :::code-group
 ```toml [pumpkin.toml] {2}
+[networking.java]
 simulation_distance = 10
 ```
 :::
@@ -367,6 +370,7 @@ Of de online modus is ingeschakeld. Vereist geldige Minecraft-accounts.
 
 :::code-group
 ```toml [pumpkin.toml] {2}
+[networking.java]
 online_mode = true
 ```
 :::
@@ -380,6 +384,7 @@ Of pakketversleuteling is ingeschakeld.
 
 :::code-group
 ```toml [pumpkin.toml] {2}
+[networking.java]
 encryption = true
 ```
 :::
@@ -390,6 +395,7 @@ De beschrijving van de server die wordt weergegeven op het status scherm.
 
 :::code-group
 ```toml [pumpkin.toml] {2}
+[networking.java]
 motd = "A Blazingly fast Pumpkin Server!"
 ```
 :::
