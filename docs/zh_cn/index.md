@@ -99,10 +99,10 @@ services.pumpkin-mc = {
 };
 ```
 
-这会在 `/var/lib/pumpkin-mc` 下以经过安全加固的 systemd 服务运行 Pumpkin（`DynamicUser`、`ProtectSystem = "strict"`，无额外权能）。该模块为 `pumpkin.toml` 中的大部分配置提供了带类型的选项，包括 Java/基岩版/RCON/Query/代理网络、白名单、世界存储、日志、PVP 等，另有一个 `settings` 自由格式选项，可用于尚未覆盖的配置。
+这会在 `/var/lib/pumpkin-mc` 下以经过安全加固的 systemd 服务运行 Pumpkin（`DynamicUser`、`ProtectSystem = "strict"`，无额外权能）。该模块为 `pumpkin.toml` 中的大部分配置提供了带类型的选项，包括 Java/基岩版/Query/代理网络、白名单、世界存储、日志、PVP 等，另有一个 `settings` 自由格式选项，可用于尚未覆盖的配置。
 
 > [!NOTE] 注意
-> RCON 密码和 Velocity 转发密钥会在服务启动时从文件中读取（通过 `rcon.passwordFile` / `proxy.velocity.secretFile`），而不会存储在 Nix store 中，因此可与 `sops-nix` 或 `agenix` 等密钥管理器配合使用。
+> Velocity 转发密钥会在服务启动时从文件中读取（通过 `proxy.velocity.secretFile`），而不会存储在 Nix store 中，因此可与 `sops-nix` 或 `agenix` 等密钥管理器配合使用。
 
 完整选项列表请参阅[模块源码](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix)，或运行：
 

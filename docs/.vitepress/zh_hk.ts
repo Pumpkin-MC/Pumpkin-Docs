@@ -164,10 +164,6 @@ export const zhHK = defineConfig({
                                 text: "Query (GameSpy4)",
                                 link: "/zh_hk/developer/networking/query",
                             },
-                            {
-                                text: "RCON",
-                                link: "/zh_hk/developer/networking/rcon",
-                            },
                         ],
                     },
                     {

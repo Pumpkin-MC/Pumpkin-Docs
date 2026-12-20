@@ -80,7 +80,6 @@ export const ptBR = defineConfig({
                             { text: "Dados do Jogador", link: "/pt_br/config/player-data" },
                             { text: "Registros (Logging)", link: "/pt_br/config/logging" },
                             { text: "Query", link: "/pt_br/config/query" },
-                            { text: "RCON", link: "/pt_br/config/rcon" },
                             { text: "PVP", link: "/pt_br/config/pvp" },
                             { text: "Transmissão LAN", link: "/pt_br/config/lan-broadcast" },
                         ],
@@ -173,10 +172,6 @@ export const ptBR = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/pt_br/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/pt_br/developer/networking/rcon",
                             },
                         ],
                     },

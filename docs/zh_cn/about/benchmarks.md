@@ -48,7 +48,6 @@
 - 视距（View distance）：8
 - 模拟距离（Simulated distance）：8
 - 正版验证（Online mode）：false
-- RCON：false
 
 <sub><sup>关闭正版验证以便于使用非正版测试账号进行批量测试。</sup></sub>
 

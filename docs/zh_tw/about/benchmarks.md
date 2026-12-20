@@ -48,7 +48,6 @@
 - 視野距離（View distance）：8
 - 模擬距離（Simulated distance）：8
 - 正版驗證（Online mode）：false
-- RCON：false
 
 <sub><sup>關閉正版驗證以便於使用非正版測試帳號進行批次測試。</sup></sub>
 

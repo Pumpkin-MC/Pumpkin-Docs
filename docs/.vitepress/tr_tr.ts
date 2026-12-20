@@ -81,7 +81,6 @@ export const trTR = defineConfig({
                             { text: "Oyuncu Verileri", link: "/tr_tr/config/player-data" },
                             { text: "Günlük Kaydı (Logging)", link: "/tr_tr/config/logging" },
                             { text: "Query", link: "/tr_tr/config/query" },
-                            { text: "RCON", link: "/tr_tr/config/rcon" },
                             { text: "PVP", link: "/tr_tr/config/pvp" },
                             { text: "LAN Yayını", link: "/tr_tr/config/lan-broadcast" },
                         ],
@@ -174,10 +173,6 @@ export const trTR = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/tr_tr/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/tr_tr/developer/networking/rcon",
                             },
                         ],
                     },

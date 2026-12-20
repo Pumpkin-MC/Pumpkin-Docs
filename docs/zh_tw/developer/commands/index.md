@@ -138,7 +138,6 @@ Pumpkin 指令可由多種傳送者執行：
 | :--- | :--- | :--- | :--- |
 | **玩家** | `CommandSender::Player(Arc<Player>)` | 用戶端系統聊天封包 | 從權限等級 / 權限檔案載入 |
 | **伺服器主控台** | `CommandSender::Console` | 標準輸出（`tracing::info!`） | 4 級（完整管理繞過） |
-| **RCON 主控台** | `CommandSender::Rcon(Arc<Mutex<Vec<String>>>)` | 網路回應封包負載 | 4 級 |
 | **指令方塊** | `CommandSender::CommandBlock(Arc<CommandBlockEntity>, Arc<World>)` | NBT `LastOutput` 欄位 | 2 級 |
 | **封包函式** | 從呼叫方繼承的 `CommandSender` | 繼承 | 繼承 |
 | **WASM 插件** | 透過 WIT `execute_command` 主機呼叫呼叫 | 透過 `ResultDeferrer` 捕獲 | 可設定 |
