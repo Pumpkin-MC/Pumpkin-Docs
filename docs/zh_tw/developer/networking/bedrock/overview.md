@@ -6,14 +6,11 @@ Pumpkin 原生支援 **Minecraft：基岩版** 用戶端（iOS、Android、Windo
 
 ---
 
-## 傳輸層：RakNet 和 NetherNet
+## 傳輸層：NetherNet
 
-與僅透過 TCP 流通訊的 Java 版不同，基岩版透過 UDP 執行，主要使用兩種傳輸層：
+與僅透過 TCP 流通訊的 Java 版不同，基岩版透過 UDP 執行，使用 NetherNet 傳輸層：
 
-1. **RakNet（埠 19132）**：
-   - 最初由 Jenkins Software 開發的可靠、有序 UDP 網路庫。
-   - 提供連線握手、封包確認（ACK/NACK）、MTU 協商，以及針對大於網路 MTU 的負載的封包拆分。
-2. **NetherNet**：
+1. **NetherNet**：
    - 現代基岩版使用的現代點對點和中繼傳輸協定。
    - 透過 `crates/pumpkin/src/net/bedrock/nethernet.rs` 整合到 Pumpkin 中。
 

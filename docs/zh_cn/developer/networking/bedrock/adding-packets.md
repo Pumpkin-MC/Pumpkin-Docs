@@ -179,4 +179,4 @@ self.try_enqueue_client_packet(&CChunkRadiusUpdated {
 });
 ```
 
-批处理数据包会自动压缩，使用 `0xfe` 分帧，并通过 RakNet/NetherNet 套接字传输。
+批处理数据包会自动压缩，使用 `0xfe` 分帧，并通过 NetherNet 套接字传输。

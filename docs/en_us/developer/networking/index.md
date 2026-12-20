@@ -12,7 +12,7 @@ Pumpkin separates network implementations by edition due to their fundamentally 
 
 | Feature | Minecraft: Java Edition | Minecraft: Bedrock Edition |
 | :--- | :--- | :--- |
-| **Transport Layer** | TCP socket streams | UDP via RakNet & NetherNet |
+| **Transport Layer** | TCP socket streams | UDP via NetherNet |
 | **Framing** | VarInt length-prefixed frames | Batched packets encapsulated in `0xfe` headers |
 | **Encryption** | AES-128 / CFB8 stream cipher | Cryptographic session handshake |
 | **Compression** | Per-packet ZLib (above configurable threshold) | Per-batch Deflate / ZLib compression |
@@ -26,7 +26,7 @@ Pumpkin separates network implementations by edition due to their fundamentally 
 
 The networking pipeline routes incoming connections through specialized transport and codec layers before delegating to the unified server game loop:
 
-1. **Transport Listeners**: Independent listeners bind to their respective ports—Tokio TCP for Java Edition (`:25565`) and UDP/RakNet/NetherNet for Bedrock Edition (`:19132`).
+1. **Transport Listeners**: Independent listeners bind to their respective ports—Tokio TCP for Java Edition (`:25565`) and UDP/NetherNet for Bedrock Edition (`:19132`).
 2. **Session Abstraction**: Each accepted connection spawns an isolated session task (`JavaClient` or `BedrockClient`) managing wire framing and encryption.
 3. **Codec Deserialization**: Wire bytes are deserialized into typed packet structs via `pumpkin-protocol::java` (`ClientPacket`/`ServerPacket`) and `pumpkin-protocol::bedrock` (`PacketWrite`/`PacketRead`).
 4. **Unified Gameplay Dispatch**: Decoded packets are dispatched into the unified game loop, updating player entity states and streaming world chunks.
@@ -43,6 +43,6 @@ Explore the documentation for each edition:
   - **[How to Add a Packet](/developer/networking/java/adding-packets)**: Guide to defining, serializing, and dispatching Java Edition packets.
   - **[Authentication](/developer/networking/java/authentication)**: Mojang Yggdrasil validation, GameProfiles, and proxy forwarding.
 - **[Bedrock Edition](/developer/networking/bedrock/overview)**:
-  - **[Architecture & Transports](/developer/networking/bedrock/overview)**: RakNet and NetherNet integration, batching, and session handling.
+  - **[Architecture & Transports](/developer/networking/bedrock/overview)**: NetherNet integration, batching, and session handling.
   - **[How to Add a Packet](/developer/networking/bedrock/adding-packets)**: Guide to defining and handling Bedrock Edition packets.
   - **[Authentication & NetherNet](/developer/networking/bedrock/authentication)**: JWT certificate chain verification, WebRTC DataChannels, P-384 keys, and signaling.
