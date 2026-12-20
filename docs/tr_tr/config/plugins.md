@@ -1,8 +1,8 @@
-# Plugins
+# Eklentiler
 
-Pumpkin provides a WebAssembly (WASM) plugin runtime with capability-based security. Plugin behavior, signature verification, and permissions are configured under `[plugins]` in `pumpkin.toml`.
+Pumpkin, yetenek tabanlı (capability-based) güvenliğe sahip bir WebAssembly (WASM) eklenti çalışma zamanı sunar. Eklenti davranışı, imza doğrulaması ve izinler `pumpkin.toml` dosyasındaki `[plugins]` altında yapılandırılır.
 
-## Configuration
+## Yapılandırma
 
 :::code-group
 
@@ -33,27 +33,27 @@ API_KEY = "example_secret"
 
 :::
 
-### Global Plugin Settings
+### Genel Eklenti Ayarları
 
-- **`enabled`**: Master switch to enable or disable the plugin runtime (default: `true`).
-- **`hot_reload`**: Watch the `plugins/` directory and automatically reload modified plugins at runtime (default: `false`).
-- **`ask_permission_confirmation`**: Prompt in the server console when a plugin requests unapproved capabilities/permissions (default: `true`).
-- **`allow_unsigned`**: Allow loading unsigned WASM plugins (default: `true`).
-- **`allowed_permissions`**: List of permissions globally pre-approved for all plugins, bypassing interactive console prompts (default: `[]`).
-- **`blocked_permissions`**: List of permissions globally denied to all plugins (default: `[]`).
-- **`inherit_env`**: Whether host environment variables are inherited into plugin WASI sandboxes by default (default: `false`).
-- **`loopback_only`**: Whether outbound network connections from plugins are restricted to `127.0.0.1` / localhost (default: `false`).
-- **`max_memory_mb`**: (Optional) Global maximum memory limit in megabytes (MB) per plugin instance.
-- **`verify_signatures`**: Whether Pumpkin verifies cryptographic signatures on WASM plugins before loading (default: `true`).
+- **`enabled`**: Eklenti çalışma zamanını etkinleştiren veya devre dışı bırakan ana anahtar (varsayılan: `true`).
+- **`hot_reload`**: `plugins/` dizinini izler ve çalışma zamanında değiştirilen eklentileri otomatik olarak yeniden yükler (varsayılan: `false`).
+- **`ask_permission_confirmation`**: Bir eklenti onaylanmamış yetenekler/izinler istediğinde sunucu konsolunda onay istemi görüntüler (varsayılan: `true`).
+- **`allow_unsigned`**: İmzasız WASM eklentilerinin yüklenmesine izin verir (varsayılan: `true`).
+- **`allowed_permissions`**: Etkileşimli konsol istemlerini atlayarak tüm eklentiler için genel olarak önceden onaylanmış izinlerin listesi (varsayılan: `[]`).
+- **`blocked_permissions`**: Tüm eklentiler için genel olarak engellenen izinlerin listesi (varsayılan: `[]`).
+- **`inherit_env`**: Ana makine ortam değişkenlerinin varsayılan olarak eklenti WASI yalıtım alanlarına (sandbox) aktarılıp aktarılmayacağı (varsayılan: `false`).
+- **`loopback_only`**: Eklentilerden giden ağ bağlantılarının yalnızca `127.0.0.1` / localhost ile sınırlandırılıp sınırlandırılmayacağı (varsayılan: `false`).
+- **`max_memory_mb`**: (İsteğe bağlı) Eklenti örneği başına megabayt (MB) cinsinden genel maksimum bellek sınırı.
+- **`verify_signatures`**: Pumpkin'ın yüklemeden önce WASM eklentilerindeki şifreleme imzalarını doğrulayıp doğrulamayacağı (varsayılan: `true`).
 
-### Per-Plugin Overrides
+### Eklenti Başına Geçersiz Kılmalar
 
-Fine-tune permissions and environment variables for specific plugins under `[plugins.overrides.<plugin_name>]`:
+`[plugins.overrides.<eklenti_adı>]` altında belirli eklentiler için izinleri ve ortam değişkenlerini ayrıntılı olarak yapılandırın:
 
-- **`enabled`**: Enable or disable this specific plugin (default: `true`).
-- **`allow_unsigned`**: Override whether this specific plugin can run unsigned (`true`/`false`).
-- **`max_memory_mb`**: Maximum memory limit in MB allocated specifically for this plugin.
-- **`allowed_permissions`**: Pre-approved permissions for this plugin.
-- **`blocked_permissions`**: Explicitly blocked permissions for this plugin.
-- **`loopback_only`**: Override loopback network restriction for this plugin.
-- **`environment`**: Table of custom environment variables passed directly into the plugin's WASI environment.
+- **`enabled`**: Bu eklentiyi etkinleştirir veya devre dışı bırakır (varsayılan: `true`).
+- **`allow_unsigned`**: Bu eklentinin imzasız çalışıp çalışamayacağını geçersiz kılar (`true`/`false`).
+- **`max_memory_mb`**: Özellikle bu eklenti için ayrılan MB cinsinden maksimum bellek sınırı.
+- **`allowed_permissions`**: Bu eklenti için önceden onaylanmış izinler.
+- **`blocked_permissions`**: Bu eklenti için açıkça engellenmiş izinler.
+- **`loopback_only`**: Bu eklenti için geri döngü (loopback) ağ kısıtlamasını geçersiz kılar.
+- **`environment`**: Doğrudan eklentinin WASI ortamına aktarılan özel ortam değişkenleri tablosu.

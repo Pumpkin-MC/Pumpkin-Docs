@@ -1,26 +1,14 @@
-# Writing a Command Handler
+# Einen Befehls‑Handler schreiben
 
-In Minecraft, commands are the primary way for both regular players and server operators to
-interact with the game on a lower level. They can be used to perform a wide range of tasks,
-from simple chat messages to complex server management commands. In this tutorial, we will
-create a basic Rock-Paper-Scissors command handler that allows players to play the game
-against the server.
+In Minecraft sind Befehle der Hauptweg, über den sowohl normale Spieler als auch Operatoren mit dem Spiel auf einer niedrigeren Ebene interagieren. Sie können für eine Vielzahl von Aufgaben genutzt werden – von einfachen Chat‑Nachrichten bis hin zu komplexen Serververwaltungsbefehlen. In diesem Tutorial erstellen wir einen einfachen Schere‑Stein‑Papier‑Befehl, mit dem Spieler gegen den Server antreten können.
 
-Pumpkin has its own system for handling commands, which is based around each command having a
-'tree', which defines the exact structure of the command and its arguments. Each node in the
-tree represents a command or argument, and the tree is traversed to determine the command to
-execute and its parameters.
+Pumpkin besitzt ein eigenes System zur Befehlsverarbeitung, das auf einem „Baum“ basiert, der die genaue Struktur des Befehls und seiner Argumente beschreibt. Jeder Knoten im Baum repräsentiert einen Befehl oder ein Argument; der Baum wird traversiert, um den auszuführenden Befehl und seine Parameter zu bestimmen.
 
-We would also like to thank [ploxxxy](https://github.com/ploxxxy) for writing the original
-[Rock-Paper-Scissors plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) from which
-this tutorial is based.
+Wir möchten außerdem [ploxxxy](https://github.com/ploxxxy) für das ursprüngliche [Rock-Paper-Scissors‑Plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) danken, auf dem dieses Tutorial basiert.
 
-## Adding the basics
+## Grundlagen hinzufügen
 
-Each command in Pumpkin is defined as a structure that implements the `CommandHandler` trait.
-This trait requires the implementation of an `async` `handle` method, which takes the sender, server,
-and consumed arguments as parameters, and returns a `Result<i32, CommandError>`. Let's
-define this structure now:
+Jeder Befehl in Pumpkin wird als Struktur definiert, die das Trait `CommandHandler` implementiert. Dieses Trait verlangt die Implementierung einer `async`‑Methode `handle`, die den Sender, den Server und die konsumierten Argumente entgegennimmt und `Result<i32, CommandError>` zurückgibt. Definieren wir diese Struktur jetzt:
 
 ```rust
 use pumpkin_plugin_api::{
@@ -44,21 +32,18 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-This code defines an empty structure `RockPaperScissorsExecutor` that implements the
-`CommandHandler` trait. The `handle` method is defined to return `Ok(1)` when called.
-The imports already include the types we will use later in this tutorial.
+Dieser Code definiert eine leere Struktur `RockPaperScissorsExecutor`, die das Trait `CommandHandler` implementiert. Die Methode `handle` liefert aktuell einfach `Ok(1)` zurück.
+Die Imports enthalten bereits die Typen, die wir später in diesem Tutorial verwenden.
 
-## Adding helper enums
+## Hilfs‑Enums hinzufügen
 
-First install the `rand` crate via
+Installiere zuerst die `rand`‑Crate mit
 
 ```bash
 cargo add rand
 ```
 
-To make our lives easier, we will also define a couple of enums to represent the possible
-choices and outcomes of the game, as well as well as a couple functions to generate random
-choices and check the outcome. Add these to your plugin's code.
+Um uns die Logik zu vereinfachen, definieren wir außerdem zwei Enums für die möglichen Spielzüge und Spielausgänge sowie Hilfsfunktionen zur Zufallsauswahl und zur Auswertung des Ergebnisses. Füge diese deinem Plugin hinzu:
 
 ```rust
 #[derive(PartialEq, Debug, Clone, Copy)]
@@ -96,8 +81,7 @@ fn get_random_choice() -> Choice {
 }
 ```
 
-Now we need to modify the `RockPaperScissorsExecutor` struct to accept a `Choice` parameter
-and implement the game logic.
+Nun müssen wir die Struktur `RockPaperScissorsExecutor` anpassen, damit sie eine `Choice` annimmt, und die Spiellogik vorbereiten:
 
 ```rust
 struct RockPaperScissorsExecutor(Choice); // [!code ++]
@@ -117,15 +101,13 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-This code will allow us to later pass in the player's choice and use it in the game logic,
-as well as compare it with the computer's choice to determine the outcome of the game.
+Dieser Code erlaubt es uns später, die Spielerwahl zu übergeben und mit der Wahl des Servers zu vergleichen, um das Ergebnis des Spiels zu bestimmen.
 
-## Implementing the Game Logic
+## Spiel‑Logik implementieren
 
-Now we can move on to actually implementing the game logic, and showing the outcome to the
-players.
+Nun implementieren wir die eigentliche Spiel‑Logik und zeigen das Ergebnis den Spielern.
 
-First we will show the player their and the computer's choice. Add this code to your plugin:
+Zuerst zeigen wir dem Spieler seine Wahl sowie die Wahl des Servers. Füge diesen Code deinem Plugin hinzu:
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
@@ -139,12 +121,12 @@ impl CommandHandler for RockPaperScissorsExecutor {
         let computer_choice = get_random_choice();
 
         // [!code ++:9]
-        let you_chose = TextComponent::text("You chose: ")
+        let you_chose = TextComponent::text("Du wählst: ")
             .add_child(TextComponent::text(&format!("{:?}", player_choice)))
             .color_named(NamedColor::Aqua);
         sender.send_message(you_chose);
 
-        let i_chose = TextComponent::text("I chose: ")
+        let i_chose = TextComponent::text("Ich wähle: ")
             .add_child(TextComponent::text(&format!("{:?}", computer_choice)))
             .color_named(NamedColor::Gold);
         sender.send_message(i_chose);
@@ -152,7 +134,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-Next we can compute the game outcome and show it to the player. Add this code to your plugin:
+Als Nächstes berechnen wir das Ergebnis und zeigen es dem Spieler. Füge diesen Code deinem Plugin hinzu:
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
@@ -162,12 +144,12 @@ impl CommandHandler for RockPaperScissorsExecutor {
         _server: Server,
         _args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
-        // Existing Code
+        // Existierender Code
 
         let message = match player_choice.beats(&computer_choice) { // [!code ++:6]
-            Outcome::Win => TextComponent::text("You win!").color_named(NamedColor::Green),
-            Outcome::Lose => TextComponent::text("You lose!").color_named(NamedColor::Red),
-            Outcome::Draw => TextComponent::text("It's a tie!").color_named(NamedColor::Yellow),
+            Outcome::Win => TextComponent::text("Du gewinnst!").color_named(NamedColor::Green),
+            Outcome::Lose => TextComponent::text("Du verlierst!").color_named(NamedColor::Red),
+            Outcome::Draw => TextComponent::text("Unentschieden!").color_named(NamedColor::Yellow),
         };
         sender.send_message(message);
 
@@ -176,28 +158,17 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-And that's it! The core logic is done. Now we only have one last thing to do.
+Damit ist die Kernlogik abgeschlossen. Es fehlt nur noch eine letzte Sache.
 
-## Building and registering a command tree
+## Befehlsbaum erstellen und registrieren
 
-As stated earlier, we need to build a command tree and register it with the server. This will
-allow players to execute our plugin's commands.
+Wie bereits erwähnt müssen wir einen Befehlsbaum erstellen und beim Server registrieren. Dadurch können Spieler die Befehle unseres Plugins ausführen.
 
-Building a command tree isn't very hard, but you have to know the exact structure of the command
-and its arguments. In this case, we have a command named `rock-paper-scissors`, which will take
-one required argument (the player's choice).
+Einen Befehlsbaum zu bauen ist nicht schwer, aber man muss die genaue Struktur des Befehls und seiner Argumente kennen. In unserem Fall haben wir einen Befehl namens `rock-paper-scissors`, der ein erforderliches Argument entgegennimmt (die Wahl des Spielers).
 
-The command tree is initialized using the `Command::new()` function. This function takes two
-arguments: a list of names, where the first is the main command name, and the others are aliases
-for the command; and a command description which is used to describe the command in the help menu.
-We can then add 'branches' to the tree using the `.then()` method, which returns the command so
-calls can be chained. This method accepts a 'leaf' which can be built with the
-`CommandNode::literal()` or `CommandNode::argument()` functions.
+Der Baum wird über `Command::new()` initialisiert. Diese Funktion nimmt zwei Argumente: eine Liste aus Namen (der erste ist der Hauptname, die folgenden sind Aliasse) sowie eine Beschreibung des Befehls, die im Hilfe‑Menü angezeigt wird. Anschließend fügen wir mit der Methode `.then()` „Äste“ hinzu; sie gibt den Befehl zurück, sodass sich Aufrufe verketten lassen. Diese Methode akzeptiert ein „Blatt“, das mit `CommandNode::literal()` oder `CommandNode::argument()` erstellt werden kann.
 
-For the rock-paper-scissors command, we'll create 3 separate branches, each with a `CommandNode::literal()`
-leaf node for the player's choice. We will also register the command tree with the server and
-with a `permission` of `hello-pumpkin:command.rockpaperscissors` which will allow anyone with that
-permission to execute the command. Add the following code to your `on_load()` method:
+Für Schere‑Stein‑Papier erstellen wir drei getrennte Äste – jeweils mit einem `CommandNode::literal()` als Blatt für die Wahl des Spielers. Außerdem registrieren wir den Befehlsbaum beim Server mit der Berechtigung (`permission`) `hello-pumpkin:command.rockpaperscissors`; jeder, der diese Berechtigung hat, darf den Befehl ausführen. Ergänze folgenden Code in deiner `on_load()`‑Methode:
 
 ```rust
 struct HelloPlugin;
@@ -207,15 +178,15 @@ impl Plugin for HelloPlugin {
     }
 
     fn metadata(&self) -> PluginMetadata {
-        // Existing Code
+        // Existierender Code
     }
 
     async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
-        // Existing Code
+        // Existierender Code
 
         let command = Command::new( // [!code ++:21]
             &["rps".to_string(), "rockpaperscissors".to_string()],
-            "Play Rock Paper Scissors with the server.",
+            "Spiele Schere Stein Papier mit dem Server.",
         )
         .then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
         .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
@@ -225,7 +196,7 @@ impl Plugin for HelloPlugin {
 
         let permission = Permission {
             node: "hello-pumpkin:command.rockpaperscissors".to_string(),
-            description: "Allows the player to play rock paper scissors".to_string(),
+            description: "Erlaubt dem Spieler, Schere Stein Papier zu spielen".to_string(),
             default: PermissionDefault::Allow,
             children: Vec::new(),
         };
@@ -239,7 +210,7 @@ impl Plugin for HelloPlugin {
 }
 ```
 
-And that's it! If you compile the plugin, you can test it by running the following command:
+Und das war's! Wenn du das Plugin kompiliert hast, kannst du es mit folgendem Befehl testen:
 
 ```bash
 /rps rock

@@ -1,8 +1,8 @@
-# Packet Limiter
+# Limitador de Pacotes
 
-Pumpkin features a built-in packet rate limiter to protect the server from packet flooding, spam attacks, and client-side exploits. Packet rate limits can be configured independently for Java Edition and Bedrock Edition clients.
+O Pumpkin possui um limitador de taxa de pacotes integrado para proteger o servidor contra inundações de pacotes (packet flooding), ataques de spam e exploits do lado do cliente. Os limites de taxa de pacotes podem ser configurados independentemente para clientes Java Edition e Bedrock Edition.
 
-## Configuration
+## Configuração
 
 :::code-group
 
@@ -22,9 +22,9 @@ kick_message = "Kicked for spamming packets"
 
 :::
 
-### Configuration Options
+### Opções de Configuração
 
-- **`enabled`**: Whether the packet rate limiter is enabled for this client edition (default: `true`).
-- **`max_packet_rate`**: Maximum allowed incoming packets per second per client connection (default: `500.0`). Set to `<= 0.0` to disable the rate limit without disabling the limiter module.
-- **`burst_capacity`**: Token bucket burst allowance capacity for brief spikes in client packets (default: `500.0`).
-- **`kick_message`**: The disconnection message displayed to the player when their connection exceeds the packet limit (default: `"Kicked for spamming packets"`).
+- **`enabled`**: Se o limitador de taxa de pacotes está habilitado para esta edição de cliente (padrão: `true`).
+- **`max_packet_rate`**: Taxa máxima permitida de pacotes recebidos por segundo por conexão de cliente (padrão: `500.0`). Defina como `<= 0.0` para desativar o limite de taxa sem desativar o módulo do limitador.
+- **`burst_capacity`**: Capacidade de tolerância de surto (burst) do token bucket para picos breves de pacotes do cliente (padrão: `500.0`).
+- **`kick_message`**: A mensagem de desconexão exibida ao jogador quando sua conexão ultrapassar o limite de pacotes (padrão: `"Kicked for spamming packets"`).

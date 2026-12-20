@@ -1,81 +1,76 @@
-# Pumpkin Development on Mobile
+# Entwicklung auf dem Handy
 
-If you are a mobile user and want to edit the source code, you can do this!
-(This page was written on Android using Helix.)
+Auch auf dem Smartphone kannst du am Pumpkin‑Quellcode arbeiten (diese Seite wurde auf Android mit Helix geschrieben).
 
-First of all, we need a terminal app.
-We recommend [Termux](https://github.com/termux/termux-app/releases) because it's stable and open source.
-Download the needed apk file for your device's architecture and install Termux.
+Wir benötigen zunächst eine Terminal‑App. Wir empfehlen [Termux](https://github.com/termux/termux-app/releases) – stabil und Open Source. Lade die passende APK für deine Architektur und installiere Termux.
 
-After this, you need to run some commands. We use Helix for its simplicity.
+Danach folgende Pakete installieren (wir nutzen Helix wegen der Einfachheit):
 
 ```bash
-  pkg update && pkg upgrade
-  pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
+pkg update && pkg upgrade
+pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
 ```
 
-If you want to contribute, you need to install the GitHub software.
+Für Beiträge an Pumpkin installiere zusätzlich die GitHub‑CLI:
 
 ```bash
-  pkg install gh
+pkg install gh
 ```
 
-We also recommend installing the fish shell because it's more friendly than bash.
+Optional empfehlen wir die fish‑Shell, da sie nutzerfreundlicher ist als bash:
 
 ```bash
-  pkg install fish
-  chsh -s fish
+pkg install fish
+chsh -s fish
 ```
 
-Now that you've installed basic tools, we need to do some setup.
-If you want to contribute, you need log into GitHub.
+Melde dich für Beiträge bei GitHub an:
 
 ```bash
-  gh auth login
+gh auth login
 ```
 
-Also setup git: change the editor to vim, edit your credentials, etc.
+Richte git ein (Editor, Credentials, etc.).
 
-After this, you need to clone the Pumpkin repo. (Before this, you can create a project directory with `mkdir proj`; it's useful)
+Klone anschließend das Pumpkin‑Repo (ggf. vorher `mkdir proj` anlegen):
 
 ```bash
-  git clone https://github.com/Pumpkin-MC/Pumpkin.git
+git clone https://github.com/Pumpkin-MC/Pumpkin.git
 ```
 
-If you want to contribute, you need to fork our repo and change `Pumpkin-MC` to your username on GitHub.
+Für Beiträge forke das Repo und ersetze `Pumpkin-MC` durch deinen GitHub‑Nutzernamen.
 
-Setup's all done now! Enjoy :)
+Fertig mit dem Setup – viel Spaß :)
 
 ## FAQ
 
-### How to use the text editor?
+### Wie nutze ich den Editor?
 
-Type `hx <path>`.
+`hx <pfad>`
 
-### How to navigate through the project?
+### Navigation durchs Projekt?
 
-You can use `ls`, `cd`, and other programs.
-You can also use `hx <dir>` to browse your directory on startup.
+Mit `ls`, `cd`, etc. Oder `hx <dir>` zum Browsen.
 
-### How can I type in the editor?
+### Wie tippe ich im Editor?
 
-Press `i` if you are in normal mode.
+`i` in den Insert‑Modus.
 
-### HOW EXIT FROM EDITOR????
+### WIE KOMME ICH HIER RAUS???
 
-Press esc, then type `:q!` if you don't want to save, or `:wq` if you do want to save.
+ESC, dann `:q!` ohne Speichern oder `:wq` mit Speichern.
 
-### Where can I learn how to use this editor?
+### Wo lerne ich den Editor?
 
-Run `hx --tutor` or go their official website.
+`hx --tutor` oder die offizielle Website.
 
-### Why not use VS Code?
+### Warum nicht VS Code?
 
-1) VS Code is hard to set up, and it works with limited functionality on web.
-2) rust-analyzer doesn't work on it. Maybe an emulator can help with this, but that slows down code compilation.
-3) With VS Code, it's highly desirable to have a mouse, while in Helix you only need a keyboard.
-4) VS Code is laggy on some devices.
+1) Aufwändigeres Setup, im Web eingeschränkt.
+2) rust‑analyzer funktioniert dort mobil oft nicht.
+3) VS Code ist mit Maus angenehmer; Helix braucht nur die Tastatur.
+4) VS Code kann auf manchen Geräten laggen.
 
-### Why is it so hard to type?
+### Tippen ist mühsam!
 
-Buy a cheap bluetooth keyboard and see how much easier it becomes.
+Eine günstige Bluetooth‑Tastatur erleichtert vieles.

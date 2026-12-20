@@ -1,81 +1,81 @@
-# Pumpkin Development on Mobile
+﻿# Mobilde Pumpkin Geliştirme
 
-If you are a mobile user and want to edit the source code, you can do this!
-(This page was written on Android using Helix.)
+Mobil kullanıcıysanız ve kaynak kodu düzenlemek istiyorsanız bunu yapabilirsiniz!
+(Bu sayfa Android'de Helix kullanılarak yazıldı.)
 
-First of all, we need a terminal app.
-We recommend [Termux](https://github.com/termux/termux-app/releases) because it's stable and open source.
-Download the needed apk file for your device's architecture and install Termux.
+Öncelikle bir terminal uygulamasına ihtiyacımız var.
+Kararlı ve açık kaynak olduğu için [Termux](https://github.com/termux/termux-app/releases) öneriyoruz.
+Cihazınızın mimarisine uygun apk dosyasını indirip Termux'u kurun.
 
-After this, you need to run some commands. We use Helix for its simplicity.
+Bundan sonra bazı komutlar çalıştırmanız gerekiyor. Basitliği nedeniyle Helix kullanıyoruz.
 
 ```bash
   pkg update && pkg upgrade
   pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
 ```
 
-If you want to contribute, you need to install the GitHub software.
+Eğer katkıda bulunmak istiyorsanız GitHub yazılımını kurmanız gerekir.
 
 ```bash
   pkg install gh
 ```
 
-We also recommend installing the fish shell because it's more friendly than bash.
+Ayrıca bash'e göre daha kullanıcı dostu olduğu için fish shell kurmanızı öneriyoruz.
 
 ```bash
   pkg install fish
   chsh -s fish
 ```
 
-Now that you've installed basic tools, we need to do some setup.
-If you want to contribute, you need log into GitHub.
+Şimdi temel araçları kurduğunuza göre bazı ayarlar yapmamız gerekiyor.
+Katkıda bulunmak istiyorsanız GitHub'a giriş yapmanız gerekir.
 
 ```bash
   gh auth login
 ```
 
-Also setup git: change the editor to vim, edit your credentials, etc.
+Ayrıca git'i yapılandırın: düzenleyiciyi vim yapın, kimlik bilgilerinizi düzenleyin vb.
 
-After this, you need to clone the Pumpkin repo. (Before this, you can create a project directory with `mkdir proj`; it's useful)
+Bundan sonra Pumpkin deposunu klonlamanız gerekir. (Bundan önce `mkdir proj` ile bir proje dizini oluşturabilirsiniz; faydalıdır.)
 
 ```bash
   git clone https://github.com/Pumpkin-MC/Pumpkin.git
 ```
 
-If you want to contribute, you need to fork our repo and change `Pumpkin-MC` to your username on GitHub.
+Katkıda bulunmak istiyorsanız depomuzu fork'layın ve GitHub'da `Pumpkin-MC` kısmını kullanıcı adınızla değiştirin.
 
-Setup's all done now! Enjoy :)
+Kurulum tamam! Keyfini çıkarın :)
 
-## FAQ
+## SSS
 
-### How to use the text editor?
+### Metin düzenleyiciyi nasıl kullanırım?
 
-Type `hx <path>`.
+`hx <path>` yazın.
 
-### How to navigate through the project?
+### Proje içinde nasıl gezinirim?
 
-You can use `ls`, `cd`, and other programs.
-You can also use `hx <dir>` to browse your directory on startup.
+`ls`, `cd` ve diğer komutları kullanabilirsiniz.
+Ayrıca başlangıçta dizininizi gezmek için `hx <dir>` de kullanabilirsiniz.
 
-### How can I type in the editor?
+### Düzenleyicide nasıl yazı yazarım?
 
-Press `i` if you are in normal mode.
+Normal moddaysanız `i` tuşuna basın.
 
-### HOW EXIT FROM EDITOR????
+### EDITÖRDEN NASIL ÇIKILIR????
 
-Press esc, then type `:q!` if you don't want to save, or `:wq` if you do want to save.
+Esc tuşuna basın, ardından kaydetmek istemiyorsanız `:q!`, kaydetmek istiyorsanız `:wq` yazın.
 
-### Where can I learn how to use this editor?
+### Bu düzenleyiciyi nasıl kullanacağımı nereden öğrenebilirim?
 
-Run `hx --tutor` or go their official website.
+`hx --tutor` çalıştırın veya resmi web sitelerine gidin.
 
-### Why not use VS Code?
+### Neden VS Code kullanmıyoruz?
 
-1) VS Code is hard to set up, and it works with limited functionality on web.
-2) rust-analyzer doesn't work on it. Maybe an emulator can help with this, but that slows down code compilation.
-3) With VS Code, it's highly desirable to have a mouse, while in Helix you only need a keyboard.
-4) VS Code is laggy on some devices.
+1) VS Code kurmak zordur ve web üzerinde sınırlı işlevsellikle çalışır.
+2) rust-analyzer üzerinde çalışmaz. Bir emülatör yardımcı olabilir, ancak bu da derlemeyi yavaşlatır.
+3) VS Code ile fareye sahip olmak oldukça arzu edilirken, Helix'te sadece klavye yeterlidir.
+4) VS Code bazı cihazlarda takılıyor.
 
-### Why is it so hard to type?
+### Yazmak neden bu kadar zor?
 
-Buy a cheap bluetooth keyboard and see how much easier it becomes.
+Ucuz bir bluetooth klavye alın ve ne kadar kolaylaştığını görün.

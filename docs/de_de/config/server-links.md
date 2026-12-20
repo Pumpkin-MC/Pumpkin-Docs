@@ -1,8 +1,8 @@
-# Server Links
+# Server-Links
 
-Minecraft clients (since 1.21) can display clickable server links in the pause menu and game menus. Configure standard and custom server links under `[server_links]` in `pumpkin.toml`.
+Minecraft-Clients können (seit Version 1.21) anklickbare Server-Links im Pausenmenü und in den Spielmenüs anzeigen. Standardmäßige und benutzerdefinierte Server-Links werden unter `[server_links]` in `pumpkin.toml` konfiguriert.
 
-## Configuration
+## Konfiguration
 
 :::code-group
 
@@ -26,22 +26,22 @@ announcements = ""
 
 :::
 
-### Configuration Options
+### Konfigurationsoptionen
 
-- **`enabled`**: Master switch to enable broadcasting server links to connecting clients (default: `true`).
-- **`bug_report`**: Link to server or project bug tracker (default: `"https://github.com/Pumpkin-MC/Pumpkin/issues"`).
-- **`support`**: Link to technical support or help desk.
-- **`status`**: Link to server uptime/status page.
-- **`feedback`**: Link to player feedback or suggestion page.
-- **`community`**: Link to community forums or group.
-- **`website`**: Link to official website.
-- **`forums`**: Link to discussion forums.
-- **`news`**: Link to server blog or news page.
-- **`announcements`**: Link to announcements page.
+- **`enabled`**: Hauptschalter zum Aktivieren der Übertragung von Server-Links an sich verbindende Clients (Standard: `true`).
+- **`bug_report`**: Link zum Bug-Tracker des Servers oder Projekts (Standard: `"https://github.com/Pumpkin-MC/Pumpkin/issues"`).
+- **`support`**: Link zum technischen Support oder Helpdesk.
+- **`status`**: Link zur Server-Uptime- oder Statusseite.
+- **`feedback`**: Link zu einer Seite für Spieler-Feedback oder Vorschläge.
+- **`community`**: Link zu Community-Foren oder -Gruppen.
+- **`website`**: Link zur offiziellen Webseite.
+- **`forums`**: Link zu Diskussionsforen.
+- **`news`**: Link zum Server-Blog oder zur News-Seite.
+- **`announcements`**: Link zur Ankündigungsseite.
 
-### Custom Links
+### Benutzerdefinierte Links
 
-Define arbitrary key-value links shown in client menus under `[server_links.custom]`:
+Beliebige Key-Value-Links, die in den Client-Menüs angezeigt werden, können unter `[server_links.custom]` definiert werden:
 
 ```toml
 [server_links.custom]

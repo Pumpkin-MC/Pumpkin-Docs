@@ -1,27 +1,27 @@
-# Migrating Commands from Bukkit
+# Bukkit'ten Komutları Taşıma
 
-In Bukkit, commands are defined in `plugin.yml` and handled through `CommandExecutor` classes or the Brigadier library.
+Bukkit'te komutlar `plugin.yml` dosyasında tanımlanır ve `CommandExecutor` sınıfları ya da Brigadier kütüphanesi aracılığıyla işlenir.
 
-In Pumpkin, commands are built using a **Brigadier-inspired command tree** and registered programmatically via `context.register_command`. No YAML configuration files are used.
+Pumpkin'da komutlar **Brigadier esintili bir komut ağacı** kullanılarak oluşturulur ve `context.register_command` üzerinden programatik olarak kaydedilir. Hiçbir YAML yapılandırma dosyası kullanılmaz.
 
 ---
 
-## Key Differences
+## Temel Farklar
 
-| Feature | Bukkit / Spigot | Pumpkin |
+| Özellik | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Declaration** | Declared in `plugin.yml` under `commands:` | Constructed in code using `Command::new(...)` |
-| **Permissions** | Linked in `plugin.yml` or checked via `player.hasPermission()` | Explicit permission node bound during `register_command()` |
-| **Tab Completion** | Manual string matching in `TabCompleter` | Automatic tree-based client-side tab completion |
-| **Subcommands** | Manual `if (args[0].equalsIgnoreCase("..."))` | Nested `Command` tree nodes |
+| **Bildirim (Tanımlama)** | `plugin.yml` dosyasında `commands:` altında bildirilir | Kod içinde `Command::new(...)` kullanılarak oluşturulur |
+| **İzinler** | `plugin.yml` içinde bağlanır veya `player.hasPermission()` ile denetlenir | `register_command()` sırasında açık bir izin düğümü bağlanır |
+| **Sekme Tamamlama (Tab Completion)** | `TabCompleter` içinde manuel dize eşleştirme | İstemci tarafında otomatik ağaç tabanlı sekme tamamlama |
+| **Alt Komutlar** | Manuel `if (args[0].equalsIgnoreCase("..."))` kontrolü | İçe içe yerleştirilmiş `Command` ağaç düğümleri |
 
 ---
 
-## Code Comparison: Simple Command
+## Kod Karşılaştırması: Basit Komut
 
-Compare registering a `/feed` command in Bukkit vs. Pumpkin:
+Bukkit ve Pumpkin'da `/feed` komutunun nasıl kaydedildiğini karşılaştırın:
 
-### 1. Bukkit Implementation (Java)
+### 1. Bukkit Uygulaması (Java)
 
 ```java [FeedCommand.java]
 // 1. Registered in plugin.yml:
@@ -49,7 +49,7 @@ public class FeedCommand implements CommandExecutor {
 }
 ```
 
-### 2. Pumpkin Implementations
+### 2. Pumpkin Uygulamaları
 
 ::: code-group
 

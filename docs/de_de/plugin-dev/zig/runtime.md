@@ -2,42 +2,42 @@
 import ZigRuntime from '../../../.vitepress/components/ZigRuntime.vue'
 </script>
 
-# How a plugin runs
+# Wie ein Plugin läuft
 
-## Why do we need a Preview 1 adapter if Pumpkin uses Preview 3? {#adapter}
+## Warum braucht Pumpkin mit Preview 3 einen Preview-1-Adapter? {#adapter}
 
-Suppose you already have Zig code that reads a list of spawn points from a file. When you compile it for `wasm32-wasi` with Zig 0.17.1, the standard library can ask for `fd_read` from `wasi_snapshot_preview1`. Pumpkin exposes file access to v0.2 plugins through WASI Preview 3. Changing the target alone leaves that import unresolved.
+Du hast bereits Zig-Code, der Spawnpunkte aus einer Datei liest. Beim Kompilieren für `wasm32-wasi` kann die Standardbibliothek von Zig 0.17.1 `fd_read` aus `wasi_snapshot_preview1` anfordern. Pumpkin stellt Plugins der API v0.2 das Dateisystem über WASI Preview 3 bereit. Allein die Wahl des Ziels löst diesen Import nicht auf.
 
-We put the adapter inside the plugin so you can keep that code and ship one `.wasm` file. At build time, `addPlugin` uses [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) to connect the Preview 1 imports to a small WAT module. Its Zig implementation looks up the P3 file resource for the descriptor and reads from its stream. The server only needs to provide the P3 filesystem interface.
+Damit du den Code behalten und eine einzige `.wasm`-Datei installieren kannst, haben wir den Adapter ins Plugin eingebaut. Beim Bauen verbindet `addPlugin` über [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) die Preview-1-Importe mit einem kleinen WAT-Modul. Der Zig-Code dahinter sucht die P3-Ressource zum Dateideskriptor und liest aus ihrem Stream.
 
-<ZigRuntime diagram="build" standard="Zig standard library" direct="Async file read" />
+<ZigRuntime diagram="build" standard="Zig-Standardbibliothek" direct="Asynchrones Lesen" />
 
-The adapter keeps the call synchronous. `fd_read` waits for the read to finish. If you want Pumpkin to handle other events while the file loads, start a [`pumpkin.files.readAsync` request](./files) with `tasks.then` in a scheduled task. That path uses P3 streams directly. Game calls such as `player.hasPermission` use Pumpkin's own WIT interfaces and never pass through the Preview 1 adapter.
+`fd_read` wartet weiterhin auf das Ergebnis. Soll Pumpkin währenddessen andere Events bearbeiten, starte [`pumpkin.files.readAsync`](./files) mit `tasks.then` in einer geplanten Aufgabe. Dieser Weg nutzt P3-Streams direkt. Spielaufrufe wie `player.hasPermission` laufen über Pumpkins eigene WIT-Schnittstellen ohne den Adapter.
 
-### What does the server see?
+### Welche Schnittstellen sieht der Server?
 
 ```sh
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-Run this on the file you actually deploy. Look for `pumpkin:plugin/…@0.2.0` and `wasi:…@0.3.0`. The exact imports depend on the code you use. Seeing `wasi_snapshot_preview1` inside a core module is normal. If the command cannot read a component, check that you copied the output of `addPlugin`. A bare `zig build-exe` skips packaging.
+Prüfe die Datei im Plugin-Verzeichnis. Je nach Funktionsumfang erscheinen Importe wie `pumpkin:plugin/…@0.2.0` und `wasi:…@0.3.0`. Ein internes Modul darf `wasi_snapshot_preview1` enthalten. Erkennt das Werkzeug keine Komponente, prüfe, ob du die Ausgabe von `addPlugin` aus `zig-out/` kopiert hast.
 
-## When does the callback run? {#task}
+## Wann läuft der Callback? {#task}
 
-How many enchantments does this server have? One tick after the plugin loads, Pumpkin runs a scheduled function called `inspect`. It asks for the list of enchantment IDs and uses `tasks.then` to register `report`. That second function prints the Minecraft version and the number of IDs. Both names come from the [sample code](./async).
+Wie viele Verzauberungen kennt der Server? Einen Tick nach dem Laden ruft Pumpkin die geplante Funktion `inspect` auf. Sie fragt die Liste der Verzauberungs-IDs ab und registriert mit `tasks.then` die Funktion `report`. Diese schreibt die Minecraft-Version und die Anzahl der IDs ins Log. Beide Funktionen findest du im [Beispiel](./async).
 
 <ZigRuntime diagram="task" />
 
-If the list is ready when `inspect` returns, the SDK can run `report` in the same tick. Otherwise it returns `WAIT` and tells Pumpkin which handles to watch. When the list arrives, Pumpkin calls the SDK back. The SDK restores the task’s temporary memory and passes the IDs and the saved version string to `report`. Local variables on `inspect`’s stack are already gone.
+Liegt die Liste bei der Rückkehr aus `inspect` vor, kann `report` im selben Tick laufen. Andernfalls meldet das SDK mit `WAIT` die zu beobachtenden Handles. Sobald die Liste da ist, ruft Pumpkin das SDK erneut auf. Es aktiviert den temporären Speicher der Aufgabe und übergibt die IDs und die gespeicherte Version an `report`. Lokale Variablen von `inspect` sind schon ungültig.
 
 ## `.blocking` {#events}
 
-Now consider a player mining diamond ore. In a [`.block_break` handler](./events), set `ev.cancelled = true` to leave the block in place, or set `ev.should_drop = false` to let it break without dropping items. By default the SDK writes the whole record back when the handler returns, even if nothing changed. With `.blocking = false` it skips that step. A task on the next tick is too late to stop the break, and the `ev` pointer has expired.
+Ein Spieler baut Diamanterz ab. Im [`.block_break`-Handler](./events) lässt `ev.cancelled = true` den Block stehen. Mit `ev.should_drop = false` verschwindet er, ohne Gegenstände fallen zu lassen. Standardmäßig schreibt das SDK nach dem Handler den ganzen Datensatz zurück, auch wenn sich nichts geändert hat. Mit `.blocking = false` entfällt dieser Schritt. Im nächsten Tick ist `ev` ungültig und der Abbau lässt sich nicht mehr verhindern.
 
 ## `onUnload` {#unload}
 
-Declared commands and events are registered before `onLoad`. On shutdown your `onUnload` runs first. The SDK then cleans up HTTP, closes network resources, flushes stores and cancels helper tasks. A delayed save scheduled in `onUnload` may never run. If you need to report a write failure, call [`save(key)`](./player-data) there and handle its error.
+Deklarierte Befehle und Events sind vor `onLoad` registriert. Beim Entladen läuft zuerst `onUnload`. Dann schließt das SDK HTTP- und Netzwerkressourcen, speichert Änderungen und bricht Aufgaben ab. Eine für den nächsten Tick geplante Speicherung kann ausfallen. Prüfe Schreibfehler direkt mit [`save(key)`](./player-data).
 
-To trace a call in the SDK, start here.
+Hier findest du die Implementierung.
 
 [`addPlugin`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/build.zig) · [`register`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/src/pumpkin.zig) · [`tasks.zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/src/api/tasks.zig) · [`preview1.zig`](https://github.com/MegalithOfficial/zig-wasi-p3/blob/d58e98a14e5da1e9797aed5690735281335b8aaf/src/runtime/preview1.zig)

@@ -2,42 +2,42 @@
 import ZigRuntime from '../../../.vitepress/components/ZigRuntime.vue'
 </script>
 
-# How a plugin runs
+# Eklenti nasıl çalışır?
 
-## Why do we need a Preview 1 adapter if Pumpkin uses Preview 3? {#adapter}
+## Pumpkin Preview 3 kullanıyorsa neden Preview 1 adaptörü var? {#adapter}
 
-Suppose you already have Zig code that reads a list of spawn points from a file. When you compile it for `wasm32-wasi` with Zig 0.17.1, the standard library can ask for `fd_read` from `wasi_snapshot_preview1`. Pumpkin exposes file access to v0.2 plugins through WASI Preview 3. Changing the target alone leaves that import unresolved.
+Diyelim ki doğma noktalarını bir dosyadan okuyan Zig kodunuz var. Zig 0.17.1 ile `wasm32-wasi` hedefi için derlediğinizde standart kütüphane dosyayı okumak için `wasi_snapshot_preview1` içindeki `fd_read` fonksiyonunu çağırabiliyor. Pumpkin ise v0.2 eklentilerine dosya erişimini WASI Preview 3 üzerinden sunuyor. Tek başına derleme hedefini seçmek bu çağrıyı karşılamıyor.
 
-We put the adapter inside the plugin so you can keep that code and ship one `.wasm` file. At build time, `addPlugin` uses [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) to connect the Preview 1 imports to a small WAT module. Its Zig implementation looks up the P3 file resource for the descriptor and reads from its stream. The server only needs to provide the P3 filesystem interface.
+Mevcut dosya okuma kodunuzu koruyup sunucuya tek bir `.wasm` dosyası kopyalayabilmeniz için adaptörü eklentinin içine koyduk. Derleme sırasında `addPlugin`, [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) ile Preview 1 çağrılarını küçük bir WAT modülüne bağlar. Adaptörün Zig tarafı dosya numarasına karşılık gelen P3 kaynağını bulur ve onun veri akışından okur. Sunucunun dosya erişimi için yalnızca P3 arayüzünü sunması yeterli.
 
-<ZigRuntime diagram="build" standard="Zig standard library" direct="Async file read" />
+<ZigRuntime diagram="build" standard="Zig standart kütüphanesi" direct="Asenkron dosya okuma" />
 
-The adapter keeps the call synchronous. `fd_read` waits for the read to finish. If you want Pumpkin to handle other events while the file loads, start a [`pumpkin.files.readAsync` request](./files) with `tasks.then` in a scheduled task. That path uses P3 streams directly. Game calls such as `player.hasPermission` use Pumpkin's own WIT interfaces and never pass through the Preview 1 adapter.
+Peki bu kod artık asenkron mu çalışıyor? `fd_read` hâlâ okuma tamamlanana kadar bekler. Dosya okunurken Pumpkin’in başka olayları işlemesini istiyorsanız zamanlanmış bir görevde [`pumpkin.files.readAsync`](./files) isteğini `tasks.then` ile başlatın. Bu yol doğrudan P3 akışlarını kullanır. `player.hasPermission` gibi oyunla ilgili çağrılarsa Pumpkin’in kendi WIT arayüzlerini kullanır ve adaptörden geçmez.
 
-### What does the server see?
+### Sunucu hangi arayüzleri görüyor?
 
 ```sh
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-Run this on the file you actually deploy. Look for `pumpkin:plugin/…@0.2.0` and `wasi:…@0.3.0`. The exact imports depend on the code you use. Seeing `wasi_snapshot_preview1` inside a core module is normal. If the command cannot read a component, check that you copied the output of `addPlugin`. A bare `zig build-exe` skips packaging.
+Komutu sunucuya kopyaladığınız dosyada çalıştırın. Kullandığınız özelliklere göre listede `pumpkin:plugin/…@0.2.0` ve `wasi:…@0.3.0` arayüzlerini görürsünüz. İç modülde `wasi_snapshot_preview1` görmeniz normal. Araç dosyayı bileşen olarak okuyamıyorsa `zig-out/` altındaki `addPlugin` çıktısını kontrol edin. Tek başına `zig build-exe` paketleme adımını atlar.
 
-## When does the callback run? {#task}
+## Sonuç hazırsa işleyici ne zaman çalışır? {#task}
 
-How many enchantments does this server have? One tick after the plugin loads, Pumpkin runs a scheduled function called `inspect`. It asks for the list of enchantment IDs and uses `tasks.then` to register `report`. That second function prints the Minecraft version and the number of IDs. Both names come from the [sample code](./async).
+Sunucuda kaç farklı büyü var? Eklenti yüklendikten bir oyun adımı sonra Pumpkin, `inspect` adlı görevi çalıştırır. Bu fonksiyon büyü kimliklerinin listesini ister ve sonuç geldiğinde `report` çalışsın diye `tasks.then` çağırır. `report`, Minecraft sürümünü ve listedeki büyü sayısını günlüğe yazar. İki fonksiyonu da [örnek eklentide](./async) görebilirsiniz.
 
 <ZigRuntime diagram="task" />
 
-If the list is ready when `inspect` returns, the SDK can run `report` in the same tick. Otherwise it returns `WAIT` and tells Pumpkin which handles to watch. When the list arrives, Pumpkin calls the SDK back. The SDK restores the task’s temporary memory and passes the IDs and the saved version string to `report`. Local variables on `inspect`’s stack are already gone.
+`inspect` döndüğünde liste hazırsa SDK aynı oyun adımında `report` fonksiyonunu çalıştırabilir. Henüz hazır değilse `WAIT` ile Pumpkin’e hangi işlemleri izleyeceğini bildirir. Liste geldiğinde Pumpkin SDK’yı yeniden çağırır. SDK görevin geçici belleğini etkinleştirir ve büyü kimlikleriyle sakladığı sürüm metnini `report` fonksiyonuna verir. Bu sırada `inspect` içindeki yerel değişkenlerin ömrü çoktan bitmiştir.
 
 ## `.blocking` {#events}
 
-Now consider a player mining diamond ore. In a [`.block_break` handler](./events), set `ev.cancelled = true` to leave the block in place, or set `ev.should_drop = false` to let it break without dropping items. By default the SDK writes the whole record back when the handler returns, even if nothing changed. With `.blocking = false` it skips that step. A task on the next tick is too late to stop the break, and the `ev` pointer has expired.
+Bir oyuncu elmas cevheri kazıyor. [`.block_break` işleyicisinde](./events) `ev.cancelled = true` derseniz blok yerinde kalır. `ev.should_drop = false` derseniz blok kırılır ama eşya düşmez. SDK varsayılan olarak işleyici döndüğünde hiçbir alan değişmese bile kaydın tamamını geri yazar. `.blocking = false` bu adımı atlar. Bir sonraki oyun adımında bloğun kırılmasını engellemek için geç kalırsınız. `ev` işaretçisi de artık geçersizdir.
 
 ## `onUnload` {#unload}
 
-Declared commands and events are registered before `onLoad`. On shutdown your `onUnload` runs first. The SDK then cleans up HTTP, closes network resources, flushes stores and cancels helper tasks. A delayed save scheduled in `onUnload` may never run. If you need to report a write failure, call [`save(key)`](./player-data) there and handle its error.
+Bildirdiğiniz komut ve olaylar `onLoad` öncesinde kaydedilir. Kapanışta önce sizin `onUnload` fonksiyonunuz çalışır. Ardından SDK HTTP ve ağ kaynaklarını kapatır, kayıtları diske yazmayı dener ve bekleyen görevleri iptal eder. Burada bir sonraki oyun adımına kayıt işi bırakırsanız hiç çalışmayabilir. Yazma hatasını görmek istiyorsanız [`save(key)`](./player-data) çağrısının sonucunu doğrudan kontrol edin.
 
-To trace a call in the SDK, start here.
+Kodda bu akışı izlemek için şu dosyalardan başlayabilirsiniz.
 
 [`addPlugin`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/build.zig) · [`register`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/src/pumpkin.zig) · [`tasks.zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.3.0/src/api/tasks.zig) · [`preview1.zig`](https://github.com/MegalithOfficial/zig-wasi-p3/blob/d58e98a14e5da1e9797aed5690735281335b8aaf/src/runtime/preview1.zig)

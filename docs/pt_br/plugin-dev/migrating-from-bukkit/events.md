@@ -1,39 +1,39 @@
-# Migrating Events from Bukkit
+# Migrando Eventos do Bukkit
 
-In Bukkit, events are handled by creating classes that implement `Listener` and annotating methods with `@EventHandler`.
+No Bukkit, os eventos são manipulados criando classes que implementam `Listener` e anotando métodos com `@EventHandler`.
 
-In Pumpkin, event handlers are structs or objects registered explicitly via `context.register_event_handler(...)`. Pumpkin also differentiates between **Blocking** and **Non-blocking** events to maximize server concurrency.
+No Pumpkin, manipuladores de eventos (event handlers) são structs ou objetos registrados explicitamente via `context.register_event_handler(...)`. O Pumpkin também diferencia entre eventos **Bloqueantes** (Blocking) e **Não Bloqueantes** (Non-blocking) para maximizar a concorrência do servidor.
 
 ---
 
-## Key Differences
+## Principais Diferenças
 
-| Feature | Bukkit / Spigot | Pumpkin |
+| Recurso | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Listener Declaration** | `@EventHandler` annotation on methods | `EventHandler<E>` trait / interface implementation |
-| **Registration** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
-| **Execution Model** | Main thread execution (`EventPriority`) | Choice between **Blocking** (sequential/cancellable) and **Non-blocking** (concurrent) |
-| **Cancellation** | `event.setCancelled(true)` | Set `cancelled = true` with `event.update(...)` in a blocking handler |
+| **Declaração do Listener** | Anotação `@EventHandler` em métodos | Implementação de trait / interface `EventHandler<E>` |
+| **Registro** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
+| **Modelo de Execução** | Execução na thread principal (`EventPriority`) | Escolha entre **Bloqueante** (sequencial/cancelável) e **Não Bloqueante** (concorrente) |
+| **Cancelamento** | `event.setCancelled(true)` | Definir `cancelled = true` com `event.update(...)` em um handler bloqueante |
 
 ---
 
-## Blocking vs. Non-Blocking Events in Pumpkin
+## Eventos Bloqueantes vs. Não Bloqueantes no Pumpkin
 
-Unlike Bukkit where all event handlers run sequentially on the main server thread, Pumpkin lets you specify whether an event handler is **blocking**:
+Ao contrário do Bukkit, onde todos os manipuladores de eventos são executados sequencialmente na thread principal do servidor, o Pumpkin permite especificar se um manipulador de eventos é **bloqueante**:
 
 ```rust
-// Registration signature in Rust:
+// Assinatura de registro em Rust:
 context.register_event_handler(handler, priority, is_blocking);
 ```
 
-- **Blocking (`is_blocking = true`)**: Executes in sequential priority order. Can modify event data (e.g. edit join message) or cancel the event.
-- **Non-blocking (`is_blocking = false`)**: Executes concurrently across worker threads. Ideal for logging, metrics, or external notifications where cancellation is not needed.
+- **Bloqueante (`is_blocking = true`)**: Executa em ordem de prioridade sequencial. Pode modificar dados de eventos (por exemplo, editar mensagem de entrada) ou cancelar o evento.
+- **Não Bloqueante (`is_blocking = false`)**: Executa concorrentemente através de worker threads. Ideal para logging, métricas ou notificações externas onde o cancelamento não é necessário.
 
 ---
 
-## Code Comparison: Player Join Event
+## Comparação de Código: Evento de Entrada de Jogador (Player Join)
 
-### 1. Bukkit Implementation (Java)
+### 1. Implementação no Bukkit (Java)
 
 ```java [JoinListener.java]
 public class JoinListener implements Listener {
@@ -48,7 +48,7 @@ public class JoinListener implements Listener {
 // getServer().getPluginManager().registerEvents(new JoinListener(), this);
 ```
 
-### 2. Pumpkin Implementations
+### 2. Implementações no Pumpkin
 
 ::: code-group
 

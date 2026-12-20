@@ -1,9 +1,8 @@
-# Writing the basic logic
+# Escrevendo a Lógica Básica
 
-## Plugin base
+## Base do Plugin
 
-Even in a basic plugin, there is a lot going on under the hood, so to greatly simplify plugin development
-we will use the `pumpkin-plugin-api` crate to create a basic empty plugin.
+Mesmo em um plugin básico, há muita coisa acontecendo nos bastidores, então, para simplificar bastante o desenvolvimento de plugins, usaremos o crate `pumpkin-plugin-api` para criar um plugin básico vazio.
 
 :::code-group
 
@@ -44,21 +43,21 @@ pumpkin_plugin_api::register_plugin!(HelloPlugin);
 
 :::
 
-This will create an empty plugin and implement all the necessary methods for it to be loaded by Pumpkin.
+Isso criará um plugin vazio e implementará todos os métodos necessários para que ele seja carregado pelo Pumpkin.
 
-`new` and `metadata` are plain functions, while `on_load` and `on_unload` are `async`. This lets them `.await`
-host calls, such as registering a command.
+`new` e `metadata` são funções comuns, enquanto `on_load` e `on_unload` são `async`. Isso permite que elas usem
+`.await` em chamadas ao host, como o registro de um comando.
 
-We can now try to compile our plugin for the first time. To do so, run this command in your project folder:
+Agora podemos tentar compilar nosso plugin pela primeira vez. Para isso, execute o seguinte comando na pasta do seu projeto:
 
 ```bash
 cargo build --release
 ```
 
-You do not need to build in release mode, but it greatly reduces the size of the wasm plugin and
-reduces startup times.
+Você não precisa compilar em modo release, mas isso reduz bastante o tamanho do plugin wasm e diminui o tempo de
+inicialização.
 
-If all went well, you should be left with a message like this:
+Se tudo correr bem, você deverá ver uma mensagem como esta:
 
 ```log
 ╰─ cargo build --release
@@ -66,52 +65,50 @@ If all went well, you should be left with a message like this:
     Finished `release` profile [optimized] target(s) in 0.05s
 ```
 
-Now you can go to the `./target/wasm32-wasip3/release` folder (or `./target/wasm32-wasip3/debug`
-if you didn't use `--release`) and locate your plugin binary. The filename will then be like the following.
+Agora você pode ir para a pasta `./target/wasm32-wasip3/release` (ou `./target/wasm32-wasip3/debug` se não usou `--release`) e localizar o binário do seu plugin. O nome do arquivo será parecido com o seguinte.
 
 ```
 hello_pumpkin_wasm.wasm
 ```
 
-::: info NOTE
-If you used a different project name in the `Cargo.toml` file, look for a file which contains your project name.
+::: info NOTA
+Se você usou um nome de projeto diferente no arquivo `Cargo.toml`, procure o arquivo que contenha o nome do seu projeto.
 :::
 
-You can rename this file to whatever you like, however you must keep the file extension (`.wasm`) the same.
+Você pode renomear este arquivo como quiser, mas deve manter a extensão do arquivo (`.wasm`) a mesma.
 
-## Testing the plugin
+## Testando o Plugin
 
-Now that we have our plugin binary, we can go ahead and test it on the Pumpkin server. Installing a plugin is as
-simple as putting the plugin binary that we just built into the `plugins/` folder of your Pumpkin server!
+Agora que temos o binário do plugin, podemos testá-lo no servidor Pumpkin. Instalar um plugin é tão simples quanto colocar o binário do plugin que acabamos de construir na pasta `plugins/` do seu servidor Pumpkin!
 
-When you start up the server and run the `/plugins` command, you should see an output like this:
+Quando você iniciar o servidor e executar o comando `/plugins`, deverá ver uma saída como esta:
 
 ```text
 Plugins (1):  Hello Plugin
 ```
 
-## Methods implemented on the `Context` object
+## Métodos implementados no objeto `Context`
 
 ```rust
 fn get_server(&self) -> Server
 ```
 
-Returns an instance of the server.
+Retorna uma instância do servidor.
 
 ```rust
 async fn register_command(&self, command: Command, permission: String)
 ```
 
-Registers a new command handler, with the permission that is for the command.
+Registra um novo gerenciador de comandos, com a permissão correspondente ao comando.
 
 ```rust
 fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-Registers a new permission node with the server.
+Registra um novo nó de permissão no servidor.
 
 ```rust
 fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
 ```
 
-Registers a new event handler with a set priority and if it is blocking or not, and returns the id of the handler.
+Registra um novo gerenciador de eventos com uma prioridade definida e se é bloqueante ou não, e retorna o id do gerenciador.
