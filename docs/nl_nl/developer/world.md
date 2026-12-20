@@ -28,6 +28,9 @@ More details can be found at the github page for [LinearRegionFileFormatTools](h
 
 #### Slime File Format
 
+> [!NOTE]
+> This format is not yet implemented.
+
 Developed by Hypixel to fix many of the pitfalls of the Anvil file format, Slime also replaces zlib and saves space compared to Anvil, in addition to saving the entire world in a single save
 file, and allowing that file to be loaded into multiple instances.
 

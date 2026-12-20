@@ -26,6 +26,9 @@ Mais detalhes podem ser encontrados na página do GitHub para [LinearRegionFileF
 
 #### Formato de Arquivo Slime
 
+> [!NOTE]
+> Este formato ainda não foi implementado.
+
 Desenvolvido pela Hypixel para corrigir muitos dos problemas do formato de arquivo Anvil, o Slime também substitui o zlib e economiza espaço em comparação com o Anvil. Ele salva o mundo inteiro em um único arquivo de salvamento e permite que esse arquivo seja carregado em várias instâncias.
 
 Os arquivos armazenados nesse formato são arquivos `.slime`.

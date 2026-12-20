@@ -26,6 +26,9 @@ Daha fazla ayrıntı [LinearRegionFileFormatTools](https://github.com/xymb-endcr
 
 ## Slime Dosya Formatı
 
+> [!NOTE]
+> Bu format henüz uygulanmadı.
+
 Anvil dosya formatının birçok zayıf yönünü gidermek için Hypixel tarafından geliştirilen Slime, zlib'i de değiştirir ve Anvil'e kıyasla alan tasarrufu sağlar. Tüm dünyayı tek bir kayıt dosyasında saklar ve bu dosyanın birden fazla örneğe yüklenmesine izin verir.
 
 Bu formatta saklanan dosyalar `.slime` dosyalarıdır.

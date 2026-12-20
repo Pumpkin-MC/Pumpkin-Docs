@@ -49,7 +49,7 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
   - Supports multiple chunk storage formats:
     - **Vanilla Anvil (`.mca`)**: Reading and writing standard region files.
     - **Linear (`.linear`)**: High-efficiency zstd-compressed region format saving 50–95% disk space.
-    - **Slime (`.slime`)**: Single-file world format.
+    - **Slime (`.slime`)**: Single-file world format (not yet implemented).
     - **Pump**: Native Pumpkin chunk storage format.
   - Implements world generation pipelines: Perlin noise heightmaps, 3D noise routers, biome climate parameters, placed features, carvers, and superflat terrain.
   - Manages block lighting and sky lighting propagation.

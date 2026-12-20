@@ -42,7 +42,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 | **[實體與生物](/zh_hk/developer/entities/)** | 實體 trait 層次結構、[生成與追蹤](/zh_hk/developer/entities/spawning-and-tracking)，以及[生物 AI 與路徑尋找](/zh_hk/developer/entities/ai-and-mobs)。 |
 | **[指令](/zh_hk/developer/commands/)** | 純 Rust 的 Brigadier 指令樹、[新增指令](/zh_hk/developer/commands/adding-commands)、[參數與建議](/zh_hk/developer/commands/arguments-and-suggestions)，以及[執行上下文](/zh_hk/developer/commands/execution-and-context)。 |
 | **[插件引擎](/zh_hk/developer/plugins/)** | 內部插件引擎架構、[新增插件載入器](/zh_hk/developer/plugins/loaders)，以及 [WASM 簽名與許可](/zh_hk/developer/plugins/wasm-signing)。 |
-| **[世界引擎與格式](/zh_hk/developer/world)** | 區塊載入、儲存、Anvil/Linear/Slime/Pump 格式、地形生成和光照。 |
+| **[世界引擎與格式](/zh_hk/developer/world)** | 區塊載入、儲存、Anvil/Linear/Pump 格式、Slime（待實作）、地形生成和光照。 |
 | **[程式碼生成](/zh_hk/developer/codegen)** | `tools/pumpkin-codegen` 如何處理原版 Minecraft 資料並生成 `pumpkin-data`。 |
 | **[移植 Minecraft 版本](/zh_hk/developer/porting-versions)** | 升級 Pumpkin 的端到端指南：資料提取、資源與資料包、程式碼生成、編譯器修復、新的方塊/物品/實體邏輯，以及 ViaVersion 重對映。 |
 | **[流動裝置開發](/zh_hk/developer/mobile)** | 在 Android（Termux）等流動裝置環境中開發和編譯 Pumpkin。 |
