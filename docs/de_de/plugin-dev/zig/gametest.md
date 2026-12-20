@@ -1,6 +1,13 @@
-# GameTest in Zig
+# GameTest bindings
 
-[Pumpkin 593f95d71](https://github.com/Pumpkin-MC/Pumpkin/blob/593f95d718f3b36c0bf60f068bcb870b182bcd22/crates/pumpkin-wasm-host/src/gametest.rs) liefert für `register` und `registerAsync` den Fehler `not implemented`. Prüfe das Ergebnis, bevor du den Registrierungswert verwendest. Das Beispiel protokolliert den Fehler und lässt das Plugin geladen.
+If you see `gametest.register not implemented` in the log, the call reached Pumpkin. Check the server revision before changing your callback.
+
+> [!WARNING]
+> In [Pumpkin revision `593f95d71`](https://github.com/Pumpkin-MC/Pumpkin/blob/593f95d718f3b36c0bf60f068bcb870b182bcd22/crates/pumpkin-wasm-host/src/gametest.rs), `register` and `registerAsync` return an implementation error. The example logs that error and leaves the plugin loaded.
+
+## Register a callback
+
+Pass a function pointer to `pumpkin.handlerId` and put the ID in the matching callback record. Check the WIT result before using a registration builder.
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -33,9 +40,11 @@ comptime {
 }
 ```
 
-`pumpkin.register` exportiert die Rückrufe. Die ID aus `pumpkin.handlerId` enthält keine Typinformation. Verwende die passende Signatur.
+## Callback signatures
 
-| `pumpkin.gametest` | Zig |
+The integer ID does not encode the Zig function signature. Match it to the record expected by the method.
+
+| Record in `pumpkin.gametest` | Handler |
 | --- | --- |
 | `VoidCallbackId` | `fn () void` |
 | `TestCallbackId` | `fn (gt.Test) void` |
@@ -43,4 +52,4 @@ comptime {
 | `BlockPredicateCallbackId` | `fn (gt.BlockPermutation) bool` |
 | `EntityPredicateCallbackId` | `fn (pumpkin.Entity) bool` |
 
-Die Entität ist nur für den Aufruf geliehen. Auf unterstützten Servern prüfe bei `idle` und `until` zuerst das Ergebnis und rufe anschließend einmal `try future.wait()` auf.
+The predicate borrows its entity for the duration of the call. Never save or release that handle. `registerAsync` names a GameTest registration method returning a WIT result directly. On hosts implementing `idle` or `until`, check the result before calling `try future.wait()` once on the returned unit future. See [Async calls](./async) for the separate task API.

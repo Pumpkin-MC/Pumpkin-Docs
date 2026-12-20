@@ -1,113 +1,34 @@
-﻿# Günlükleme
+# Logging
 
-Pumpkin, loglarınızda ne görmek istediğinizi özelleştirmenize izin verir.
+Pumpkin provides customizable logging options in `pumpkin.toml`.
 
-## Günlüklemeyi Yapılandırma
-
-#### `enabled`: Boolean
-
-Günlüklemenin etkin olup olmadığını ayarlar.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[logging]
-enabled = true
-```
-
-:::
-
-#### `level`: Enum
-
-Günlük ayrıntı seviyesi. Olası değerler:
-
-- Off
-- Error
-- Warn
-- Info
-- Debug
-- Trace
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-level = "Debug"
-```
-
-:::
-
-#### `env`: Boolean
-
-`RUST_LOG` ortam değişkeniyle log seviyesini seçmeye izin verilip verilmeme davranışını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-env = true
-```
-
-:::
-
-#### `threads`: Boolean
-
-Log mesajında iş parçacıklarının yazdırılıp yazdırılmamasını düzenler.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-threads = false
-```
-
-:::
-
-#### `color`: Boolean
-
-Konsola renkli yazdırılıp yazdırılmamasını düzenler.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-color = false
-```
-
-:::
-
-#### `timestamp`: Boolean
-
-Mesajda zaman damgasının yazdırılıp yazdırılmama davranışını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-timestamp = false
-```
-
-:::
-
-## Varsayılan Yapılandırma
-
-Varsayılan olarak günlükleme `Info` seviyesinde etkindir ve renk, iş parçacığı ve zaman damgalarıyla yazdırır.
+## Configuration
 
 :::code-group
 
 ```toml [pumpkin.toml]
 [logging]
 enabled = true
-level = "Info"
-env = false
-threads = true
+level = "info"
+threads = false
+thread_ids = false
+target = false
 color = true
 timestamp = true
+timestamp_format = "[hour]:[minute]:[second]"
+file = "latest.log"
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Master switch to enable or disable server logging (default: `true`).
+- **`level`**: Minimum log level for console and file output. Available levels are `"trace"`, `"debug"`, `"info"`, `"warn"`, `"error"`, and `"off"` (default: `"info"`). Can also be overridden with the `RUST_LOG` environment variable.
+- **`threads`**: Whether to include thread names in log messages (default: `false`).
+- **`thread_ids`**: Whether to include numeric thread IDs in log messages (default: `false`).
+- **`target`**: Whether to include module and component targets in log entries (default: `false`).
+- **`color`**: Whether to enable ANSI colored log output in the console (default: `true`).
+- **`timestamp`**: Whether to include timestamps in log entries (default: `true`).
+- **`timestamp_format`**: Timestamp format string using `time` format description syntax (default: `"[hour]:[minute]:[second]"`).
+- **`file`**: File path to write log output to (default: `"latest.log"`).

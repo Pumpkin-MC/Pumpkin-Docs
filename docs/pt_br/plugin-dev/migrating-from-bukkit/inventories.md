@@ -1,25 +1,25 @@
-# Migrando Inventários e GUIs do Bukkit
+# Migrating Inventories & GUIs from Bukkit
 
-Criar GUIs de inventário (como menus de baú, interfaces de loja ou janelas personalizadas de jogador) é uma tarefa comum no desenvolvimento de plugins para Minecraft.
+Creating inventory GUIs (like chest menus, shop interfaces, or custom player windows) is a common task in Minecraft plugin development.
 
-No Bukkit, GUIs personalizadas são criadas usando `Bukkit.createInventory()` e manipuladas via `InventoryClickEvent`. No Pumpkin, os plugins criam menus com a **API de GUI** (`Gui`) e interceptam cliques com um handler de `InventoryClickEvent`.
+In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled via `InventoryClickEvent`. In Pumpkin, plugins build menus with the **GUI API** (`Gui`) and intercept clicks with an `InventoryClickEvent` handler.
 
 ---
 
-## Principais Diferenças
+## Key Differences
 
-| Recurso | Bukkit / Spigot | Pumpkin |
+| Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Criação de Inventário** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
-| **Abertura de Janelas** | `player.openInventory(inv)` | `player.open_gui(gui)` |
-| **Interceptação de Cliques** | Manipulação via `InventoryClickEvent` | `EventHandler<InventoryClickEvent>` |
-| **Empilhamento de Itens** | `ItemStack` com `ItemMeta` | `ItemStack` com componentes / NBT |
+| **Inventory Creation** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
+| **Opening Windows** | `player.openInventory(inv)` | `player.open_gui(gui)` |
+| **Click Interception** | `InventoryClickEvent` handling | `EventHandler<InventoryClickEvent>` |
+| **Item Stacking** | `ItemStack` with `ItemMeta` | `ItemStack` with components / NBT |
 
 ---
 
-## Comparação de Código: Abrindo uma GUI de Menu Personalizada
+## Code Comparison: Opening a Custom Menu GUI
 
-### 1. Implementação no Bukkit (Java)
+### 1. Bukkit Implementation (Java)
 
 ```java [MenuGUI.java]
 public class MenuGUI implements Listener {
@@ -48,9 +48,9 @@ public class MenuGUI implements Listener {
 }
 ```
 
-### 2. Implementação no Pumpkin (Rust)
+### 2. Pumpkin Implementation (Rust)
 
-Este exemplo requer Pumpkin `0.3.0+26.4-26.70`. No `Cargo.toml`, substitua a dependência `pumpkin-plugin-api` do guia de configuração do Rust pela linha abaixo.
+This example requires Pumpkin `0.3.0+26.4-26.70`. In `Cargo.toml`, replace the Rust setup guide's `pumpkin-plugin-api` dependency with the following entry.
 
 ```toml [Cargo.toml]
 pumpkin-plugin-api = "0.3.0+26.4-26.70"
@@ -95,7 +95,7 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 }
 ```
 
-`window_type` indica o tipo de janela. O `InventoryClickEvent` não inclui o título do inventário nem o ID do contêiner. Este exemplo cancela cliques em todas as janelas `Generic9x1`, inclusive em menus abertos por outros plugins, e envia a mensagem ao clicar no slot 4. Em produção, verifique se o menu atual do jogador pertence ao seu plugin antes de cancelar cliques ou enviar a mensagem. Registre o handler como bloqueante em `on_load` para que possa cancelar cliques.
+`window_type` identifies the screen type. `InventoryClickEvent` provides neither the inventory title nor a container ID. This demonstration cancels clicks in every `Generic9x1` window, including menus opened by other plugins, and sends the message on slot 4 in any matching window. In a production plugin, verify that the player's current menu belongs to your plugin before cancelling clicks or sending the message. Register the handler as blocking in `on_load` to allow it to cancel clicks.
 
 ```rust
 context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);

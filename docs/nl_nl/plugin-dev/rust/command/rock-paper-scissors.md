@@ -137,7 +137,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
     ) -> Result<i32, CommandError> {
         let player_choice = self.0;
         let computer_choice = get_random_choice();
-        
+
         // [!code ++:9]
         let you_chose = TextComponent::text("You chose: ")
             .add_child(TextComponent::text(&format!("{:?}", player_choice)))

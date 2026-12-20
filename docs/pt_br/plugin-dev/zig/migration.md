@@ -1,28 +1,38 @@
-# Migração da API v0.1 para a v0.2
+# Migrating from plugin API v0.1 to v0.2
 
-Se o seu plugin só registra comandos, tente compilá-lo com o novo SDK. Chamadas como `player.hasPermission(...)` continuam funcionando. Para eventos, em geral basta alterar duas linhas por manipulador.
+If your plugin only registers commands, try rebuilding it with the new SDK first. Calls like `player.hasPermission(...)` still work. If you listen for events, [search for `_event`](#event-names) in your source. You'll usually find two places to edit per handler.
 
-## Qual versão devo usar?
+Already building successfully? Check [handles you save for later](#saved-handles). That change is easy to miss because the old code still compiles.
 
-Use o SDK Zig `v0.3.0` com a API `pumpkin:plugin@0.2.0`. O Zig baixa [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automaticamente.
+## Which v0.2 do I need?
+
+Open `src/bindings/plugin.wit` in your copy of `pumpkin-api-zig`. Look for `package pumpkin:plugin@0.2.0;`.
+
+Use Zig SDK `v0.3.0` for plugin API `pumpkin:plugin@0.2.0`. The SDK pulls in [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatically.
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
-Use Zig 0.17.1, `wasm-tools`, [WIT 6b55751](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) e um servidor com WASI Preview 3. Procure `package pumpkin:plugin@0.2.0;` em `src/bindings/plugin.wit`. A versão `v0.2.1` do pacote Zig ainda usa a API v0.1. `metadata.version` identifica a versão do seu plugin. Compare também as revisões WIT do SDK e do servidor.
+The old **Zig package tags `v0.2.0` and `v0.2.1`** shipped with the v0.1 plugin API. If you pinned either tag when you followed the previous quick start, update the dependency in `build.zig.zon`. You can leave your plugin's `metadata.version` alone.
 
-## Preciso alterar o `build.zig`?
-
-Escolha uma versão compatível no [guia inicial](./quick-start). Se o SDK e o projeto estiverem no mesmo diretório pai, substitua a entrada em `.dependencies` no arquivo `build.zig.zon`.
+For a local checkout next to your plugin, replace the `pumpkin_api_zig` entry under `.dependencies` with this line.
 
 ```zig
 .pumpkin_api_zig = .{ .path = "../pumpkin-api-zig" },
 ```
 
-Continue usando `pumpkin_api.addPlugin`, `pumpkin_api.target(b)` e `pumpkin.register`. O Zig compila para `wasm32-wasi`. O SDK converte as chamadas Preview 1 da biblioteca padrão para Preview 3. Remova qualquer etapa manual que adicione o adaptador Preview 2 e recompile o componente.
+For a published package, follow [Quick Start](./quick-start) and pick a release that lists the WIT revision your server uses. The examples here use Zig 0.17.1, `wasm-tools` and [WIT `6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58).
 
-## Os eventos perderam o sufixo `_event`
+### Do I need to change my build script?
+
+If you use `pumpkin_api.addPlugin`, keep it. You can also keep `pumpkin_api.target(b)` for dependencies and `pumpkin.register` in your plugin.
+
+If you package the component yourself, remove the step that adds the Preview 2 reactor. Zig still targets `wasm32-wasi`. The SDK now adapts the standard library's Preview 1 calls to WASI Preview 3. Your server needs to provide Preview 3.
+
+## Event names lost the `_event` suffix {#event-names}
+
+Change the registration and the handler parameter together.
 
 ```diff
 -pub const events = .{ .player_join_event = joined };
@@ -34,11 +44,19 @@ Continue usando `pumpkin_api.addPlugin`, `pumpkin_api.target(b)` e `pumpkin.regi
  }
 ```
 
-Altere tanto o registro em `events` ou `pumpkin.on` quanto o tipo em `EventData`. Troque `.player_chat_event` por `.player_chat` e `PlayerJoinEventData` por `PlayerJoinEvent`. Confira os campos em `src/bindings/pumpkin/event.zig`.
+The same change applies to `pumpkin.on(ctx, .player_join, joined, .{})`. If you use the generated records directly, their names changed too.
 
-## Qual evento recebe o comando digitado?
+| v0.1 | v0.2 |
+| --- | --- |
+| `.player_chat_event` | `.player_chat` |
+| `.block_break_event` | `.block_break` |
+| `pumpkin.event.PlayerJoinEventData` | `pumpkin.event.PlayerJoinEvent` |
 
-Se você lia `ev.command` ou alterava `ev.cancelled` em `.player_command_send_event`, use `.player_command_preprocess` no registro e no tipo do parâmetro. Se remover apenas `_event`, o plugin vai escutar outro evento.
+Prefer `pumpkin.EventData(.player_join)` in a handler. Zig infers the record from the tag. If you used to switch on the raw event union, register a handler for each tag instead. The SDK reads the matching payload from the host's event resource. You'll find the fields in `src/bindings/pumpkin/event.zig`.
+
+## Which command event should I use?
+
+If your old `.player_command_send_event` handler checked `ev.command` or set `ev.cancelled`, change the registration **and** the parameter to `.player_command_preprocess`. A simple rename to `.player_command_send` gives you a different event.
 
 ```diff
 -pub const events = .{ .player_command_send_event = intercept };
@@ -50,26 +68,26 @@ Se você lia `ev.command` ou alterava `ev.cancelled` em `.player_command_send_ev
  }
 ```
 
-Digite `/oldspawn` e depois `/oldspawn home` em um servidor de teste. Só o primeiro comando será cancelado. O texto chega sem a barra inicial habitual.
+Try this on a test server. Enter `/oldspawn` and then `/oldspawn home`. Only the exact first command is cancelled. The handler receives the command without the usual leading slash.
 
-Para ocultar sugestões, remova nomes de `ev.commands` em `.player_command_send`. O servidor ignora acréscimos à lista. O jogador ainda pode digitar comandos ocultos. Verifique a permissão no próprio comando.
+To hide a suggestion, use `.player_command_send` instead. Its `ev.commands` contains the names sent to the client. You can remove names, but adding names has no effect. Players can still type a hidden command. Enforce permissions in the command itself.
 
-### Quando o servidor recebe as alterações?
+### When does Pumpkin see my edits?
 
-Com o padrão `.blocking = true`, o SDK lê os dados e grava o registro inteiro assim que o manipulador retorna, mesmo sem alterações. Use `.blocking = false` para apenas registrar a atividade. Uma tarefa posterior já não pode cancelar o comando.
+With the default `.blocking = true`, the SDK reads the record, calls your handler and writes it back as soon as the handler returns, even if you changed nothing. With `.blocking = false`, it skips the setter. Use that for logging. A later task cannot cancel the command.
 
-Se você cria eventos nos testes, inclua `target_world` em `.block_break`. Em `.player_interact`, confira `hand` e verifique se `clicked_face` tem valor antes de usá-lo.
+If you construct event records in tests, check `.block_break` for the new `target_world` field. For `.player_interact`, check `hand` and unwrap `clicked_face` only when present.
 
-## Três chamadas que mudaram
+## Three calls worth searching for
 
-Remova o argumento do servidor em `CommandSender`. Para jogadores, `player.hasPermission(node)` continua igual.
+Drop the server argument from **command sender** permission checks. A player's `player.hasPermission(node)` call stays the same.
 
 ```diff
 -const allowed = sender.hasPermission(server, "minecraft:command.gamemode");
 +const allowed = sender.hasPermission("minecraft:command.gamemode");
 ```
 
-`transfer` agora retorna um booleano. `true` indica que o pacote entrou na fila de envio. O jogador ainda pode se desconectar antes de chegar ao destino. Use `_ =` para descartar o resultado.
+`transfer` now returns a boolean. A true result means the server queued the packet. The client could still disconnect before reaching the destination. If you only care about sending the request, explicitly discard the result with `_ =`.
 
 ```diff
 -player.transfer(host, port);
@@ -77,25 +95,31 @@ Remova o argumento do servidor em `CommandSender`. Para jogadores, `player.hasPe
 +if (!queued) std.log.warn("Transfer failed for {s}", .{player.getName()});
 ```
 
-Guarde a idade do mundo em um inteiro com sinal. Se o arquivo exige `u64`, trate os valores negativos antes da conversão.
+Keep world age signed when storing it. If your file format needs `u64`, decide how to handle negative values before converting.
 
 ```diff
 -const ticks: u64 = world.getWorldAge();
 +const ticks: i64 = world.getWorldAge();
 ```
 
-## `Server.broadcast` → `pumpkin.msg.broadcast`
+## `Server.broadcast` was removed
+
+For a plain announcement, change one line.
 
 ```diff
 -server.broadcast("Restart in five minutes.");
 +pumpkin.msg.broadcast(server, "Restart in five minutes.");
 ```
 
-Use `pumpkin.msg.broadcast` para mensagens do sistema. `server.broadcastMessage(message, sender)` assume a propriedade dos dois componentes de texto. `net.Listener.broadcast` continua disponível para TCP. `item.copy` e `item.canStack` preservam os identificadores originais.
+For chat with a sender, use `server.broadcastMessage(message, sender)`. The call takes ownership of [both text components](./text). If your plugin also runs a TCP server, leave `net.Listener.broadcast` alone. It still writes to connected clients.
 
-## Por que a mensagem de boas-vindas parou de chegar?
+## Saving a player from an event {#saved-handles}
 
-Se você guardar o jogador original com `ev.player.keep()`, o SDK usa outro handle para devolver o evento. Libere o handle guardado com `deinit()` após o uso. Os demais voltam para o Pumpkin. Para enviar uma mensagem mais tarde, busque o jogador pelo UUID. Ele pode ter saído.
+Two seconds after joining, a player might already be offline. Keeping a handle won't tell you whether they're still connected.
+
+If you keep the original `ev.player` with `ev.player.keep()`, the SDK uses a fresh handle to write the event back. Call `deinit()` when you're done with the retained player. Other handles in the event still transfer to Pumpkin.
+
+Pass the UUID to the timer and look up the player when you need them.
 
 ```zig
 fn joined(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
@@ -108,11 +132,15 @@ fn greet(server: pumpkin.Server, id: pumpkin.uuid.Uuid) void {
 }
 ```
 
-Copie o texto que precisar guardar para memória própria. Com `.blocking = false`, as alterações são descartadas. Cancele mensagens de chat no manipulador bloqueante. Agende o trabalho demorado em uma [tarefa assíncrona](./async). Verifique novamente as permissões e o saldo antes de entregar uma recompensa.
+Try disconnecting during those two seconds. `getPlayerByUuid` returns `null` and the task exits quietly. If you're saving the text of a chat message, [copy the bytes](./memory) too. Copying a slice only copies its pointer and length.
 
-### O que pode esperar até o próximo tick?
+### Can I cancel an event from a task?
 
-Ao entrar no servidor, o jogador recebe uma mensagem dizendo se tem permissão para usar `/gamemode`. Passe o UUID para a tarefa e inicie a consulta nela. Procure o jogador de novo antes de responder, pois ele pode ter saído.
+No. Decide whether to cancel the event before the blocking handler returns. With `.blocking = false`, Pumpkin ignores your edits altogether. Use a task for work that can happen afterwards, like recording a moderation action.
+
+### What can wait until the next tick?
+
+Tell a player on join whether they have permission to use `/gamemode`. Pass their UUID to the task and start the check there. Look up the player again before sending the reply in case they disconnected.
 
 ```zig
 fn scheduleCheck(player: pumpkin.Player) void {
@@ -132,15 +160,26 @@ fn reply(allowed: bool, data: anytype) void {
 }
 ```
 
-Chame `scheduleCheck(ev.player)` ao entrar. Teste com e sem permissão e saia antes da resposta. Nesse caso, a busca retorna `null`. Se precisa impedir o evento atual, consulte `player.hasPermission` no próprio manipulador bloqueante.
+Call `scheduleCheck(ev.player)` from the join handler. Test with and without the permission, then disconnect before the reply. The last lookup should simply return `null`. For a decision that must affect the current event, call `player.hasPermission` in the blocking handler instead.
 
-Se aparecer `error.Consumed`, veja se passou a mesma operação a `tasks.then` e `wait()`. As cópias compartilham o resultado. A chamada `http.getAsync` exige `http.outbound` e começa quando você a associa à tarefa. Veja [chamadas assíncronas](./async).
+If you see `error.Consumed`, check whether you passed the same operation to `tasks.then` and `wait()`. A copy shares the result. A call to `http.getAsync` needs `http.outbound` and starts when attached to the task. See [async calls](./async).
 
-## O plugin compila, mas o Pumpkin não o carrega
+## Do I have to use async?
 
-Revise os tipos de pacote Java e Bedrock e atualize comandos dinâmicos com `ctx.reloadCommandsForEveryone()`. Verifique o resultado do [registro de GameTest](./gametest). Preserve os nomes de arquivo, as chaves e o formato dos dados durante a migração.
+No. Keep `player.hasPermission(node)` if you need the answer to decide whether a command can run. When two checks are independent, [start both before waiting](./async). For a reply that can arrive later, pass a UUID to `tasks.after` and call `tasks.then` inside the task.
 
-Faça uma cópia do componente, da configuração e de `plugins/data/<plugin-name>/`. Teste em uma cópia do servidor e mantenha o nome do plugin.
+If you're moving a web request out of a command, there's one more change. Scheduling `http.get` only postpones the blocking call. `http.getAsync` lets the task yield and uses the host's TLS settings. Request `http.outbound` for that path. The [synchronous client](./networking) still uses sockets and a CA file.
+
+## Other changes to check
+
+- **Items.** Replace manual component copying with `item.copy(stack)`. Use `item.canStack(a, b)` if you'll use both stacks again. The raw `a.isSimilar(b)` consumes `b`.
+- **Packets.** Compare your switches with the regenerated Java and Bedrock types. `ctx.registerJavaVersions` takes Java version values. `ctx.registerBedrockVersions` takes protocol numbers.
+- **Commands.** If you change the command tree at runtime, call `ctx.reloadCommandsForEveryone()` to refresh it for players already online.
+- **GameTest.** [Check the registration result](./gametest) before using the builder. Some hosts expose the interface but return an error.
+
+## My plugin builds, but Pumpkin won't load it
+
+Build the component and check its imports. Use your plugin’s filename. If you already copied it to the server, run the same two `wasm-tools` commands on the copy in `plugins/`.
 
 ```bash
 zig build
@@ -148,4 +187,6 @@ wasm-tools validate zig-out/my-zig-plugin.wasm
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-Procure importações como `pumpkin:plugin/event@0.2.0` e `wasi:cli/environment@0.3.0`. Se encontrar versões antigas, confira a dependência e o arquivo copiado para `plugins/`. Reinicie o servidor de teste, confira as permissões, altere uma mensagem e desconecte-se antes da resposta agendada. Verifique os dados após uma segunda reinicialização. Se precisar voltar, restaure servidor, plugin e dados juntos.
+Look for imports such as `pumpkin:plugin/event@0.2.0` and `wasi:cli/environment@0.3.0`. If you see Pumpkin `@0.1.0`, check which dependency Zig resolved and whether the server still has an older copy. If the versions look right but Pumpkin reports a different API iteration, compare the WIT revisions. Development builds can change a record without changing the package version.
+
+Before replacing a working installation, back up the component, configuration and `plugins/data/<plugin-name>/`. Try the upgrade with an existing profile on a test server. Keep the plugin name and [store format](./player-data) unchanged so you can tell whether the same file was read. Restart once more and check that new data survived. If you roll back, restore the matching server, plugin and data together.

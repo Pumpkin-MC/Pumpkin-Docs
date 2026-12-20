@@ -1,8 +1,9 @@
-# Temel mantığı yazma
+# Writing the basic logic
 
-## Eklenti temeli
+## Plugin base
 
-Basit bir eklentide bile perde arkasında çok şey olur, bu yüzden eklenti geliştirmeyi büyük ölçüde basitleştirmek için `pumpkin-plugin-api` crate'ini kullanarak temel, boş bir eklenti oluşturacağız.
+Even in a basic plugin, there is a lot going on under the hood, so to greatly simplify plugin development
+we will use the `pumpkin-plugin-api` crate to create a basic empty plugin.
 
 :::code-group
 
@@ -43,21 +44,21 @@ pumpkin_plugin_api::register_plugin!(HelloPlugin);
 
 :::
 
-Bu, boş bir eklenti oluşturur ve Pumpkin tarafından yüklenebilmesi için gerekli tüm yöntemleri uygular.
+This will create an empty plugin and implement all the necessary methods for it to be loaded by Pumpkin.
 
-`new` ve `metadata` sıradan fonksiyonlardır; `on_load` ve `on_unload` ise `async`'tir. Bu sayede ana makineye (host)
-yapılan çağrıları, örneğin bir komut kaydetmeyi, `.await` ile bekleyebilirler.
+`new` and `metadata` are plain functions, while `on_load` and `on_unload` are `async`. This lets them `.await`
+host calls, such as registering a command.
 
-Artık eklentimizi ilk kez derlemeyi deneyebiliriz. Bunun için proje klasörünüzde şu komutu çalıştırın:
+We can now try to compile our plugin for the first time. To do so, run this command in your project folder:
 
 ```bash
 cargo build --release
 ```
 
-Release modunda derlemek zorunda değilsiniz, ancak bu wasm eklentisinin boyutunu büyük ölçüde küçültür ve başlangıç
-sürelerini kısaltır.
+You do not need to build in release mode, but it greatly reduces the size of the wasm plugin and
+reduces startup times.
 
-Her şey yolunda gittiyse aşağıdakine benzer bir mesaj görmelisiniz:
+If all went well, you should be left with a message like this:
 
 ```log
 ╰─ cargo build --release
@@ -65,50 +66,52 @@ Her şey yolunda gittiyse aşağıdakine benzer bir mesaj görmelisiniz:
     Finished `release` profile [optimized] target(s) in 0.05s
 ```
 
-Artık `./target/wasm32-wasip3/release` klasörüne (veya `--release` kullanmadıysanız `./target/wasm32-wasip3/debug` klasörüne) gidip eklenti ikili dosyanızı bulabilirsiniz. Dosya adı aşağıdakine benzer olacaktır.
+Now you can go to the `./target/wasm32-wasip3/release` folder (or `./target/wasm32-wasip3/debug`
+if you didn't use `--release`) and locate your plugin binary. The filename will then be like the following.
 
 ```
 hello_pumpkin_wasm.wasm
 ```
 
 ::: info NOTE
-`Cargo.toml` dosyasında farklı bir proje adı kullandıysanız, proje adınızı içeren bir dosya arayın.
+If you used a different project name in the `Cargo.toml` file, look for a file which contains your project name.
 :::
 
-Bu dosyayı istediğiniz gibi yeniden adlandırabilirsiniz; ancak dosya uzantısını (`.wasm`) aynı tutmalısınız.
+You can rename this file to whatever you like, however you must keep the file extension (`.wasm`) the same.
 
-## Eklentiyi test etmek
+## Testing the plugin
 
-Artık eklenti ikili dosyamız olduğuna göre, Pumpkin sunucusunda test edebiliriz. Eklenti yüklemek, yeni derlediğimiz eklenti ikili dosyasını Pumpkin sunucunuzun `plugins/` klasörüne koymak kadar basittir!
+Now that we have our plugin binary, we can go ahead and test it on the Pumpkin server. Installing a plugin is as
+simple as putting the plugin binary that we just built into the `plugins/` folder of your Pumpkin server!
 
-Sunucuyu başlattığınızda ve `/plugins` komutunu çalıştırdığınızda şöyle bir çıktı görmelisiniz:
+When you start up the server and run the `/plugins` command, you should see an output like this:
 
 ```text
 Plugins (1):  Hello Plugin
 ```
 
-## `Context` nesnesinde uygulanan yöntemler
+## Methods implemented on the `Context` object
 
 ```rust
 fn get_server(&self) -> Server
 ```
 
-Sunucunun bir örneğini döndürür.
+Returns an instance of the server.
 
 ```rust
 async fn register_command(&self, command: Command, permission: String)
 ```
 
-Komut için gereken yetkiyle birlikte yeni bir komut işleyicisi kaydeder.
+Registers a new command handler, with the permission that is for the command.
 
 ```rust
 fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-Sunucuya yeni bir yetki düğümü (permission node) kaydeder.
+Registers a new permission node with the server.
 
 ```rust
 fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
 ```
 
-Belirli bir öncelik ve bloklayıcı olup olmadığıyla birlikte yeni bir olay işleyicisi kaydeder ve işleyicinin kimliğini (id) döndürür.
+Registers a new event handler with a set priority and if it is blocking or not, and returns the id of the handler.

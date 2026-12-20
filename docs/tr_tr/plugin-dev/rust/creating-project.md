@@ -1,33 +1,35 @@
-# Yeni bir proje oluşturma
+# Creating a new project
 
-Pumpkin eklentileri, [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) derleme sistemini kullanır.
+Pumpkin plugins use the [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) build system.
 
-Bu eklenti için tam kod, [GitHub'da bir şablon](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm) olarak bulunabilir.
+The complete code for this plugin can be found as a [template on GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
 
-## Toolchain'i kurma
+## Installing the toolchain
 
-Bir eklentiyi derleyebilmemiz için `wasm32-wasip3` hedefinin kurulu olması gerekir. Hedefi şu komutla kurabilirsiniz:
+Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
+by running:
 
 ```bash
 rustup target add wasm32-wasip3
 ```
 
-## Yeni bir crate başlatma
+## Initializing a new crate
 
-Önce yeni bir proje klasörü oluşturmamız gerekiyor. Bunu, oluşturduğunuz klasörde şu komutu çalıştırarak yapabilirsiniz:
+First we need to create a new project folder. You can do this by running this command in the folder you created:
 
 ```bash
 cargo new <project-name> --lib
 ```
 
-Bunun ardından `.cargo` adlı yeni bir klasör oluşturup içine aşağıdaki içeriğe sahip bir `config.toml` dosyası ekleyeceğiz:
+After adding this, we want to create a new directory called `.cargo` and add in a `config.toml` file with the following
+contents
 
 ```toml [config.toml]
 [build]
 target = "wasm32-wasip3"
 ```
 
-Sonuçta yeni klasör yapınız şöyle görünmelidir:
+Altogether your new folder structure should look like this:
 
 ```bash
 ├── .cargo/
@@ -38,9 +40,9 @@ Sonuçta yeni klasör yapınız şöyle görünmelidir:
 └── Cargo.lock
 ```
 
-## Crate'i yapılandırma
+## Configuring the crate
 
-Pumpkin eklentileri çalışma zamanında dinamik kütüphaneler olarak yüklendiği için, Cargo'ya bu crate'i bu şekilde derlemesini söylememiz gerekir.
+Since Pumpkin plugins are loaded at runtime as dynamic libraries, we need to tell Cargo to build this crate as one.
 :::code-group
 
 ```toml [Cargo.toml]
@@ -57,7 +59,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Sonra [crates.io](https://crates.io) üzerinden bazı temel bağımlılıklar eklememiz gerekiyor:
+Next we need to add some basic dependencies from [crates.io](https://crates.io):
 :::code-group
 
 ```toml [Cargo.toml]
@@ -71,15 +73,15 @@ crate-type = ["cdylib"]
 
 [dependencies]
 // [!code ++:3]
-# Eklenti oluşturmayı kolaylaştıran ve WIT tanımlarını içeren API crate'i
+# This is the api crate that makes creating plugins easier, and has wit definitions
 pumpkin-plugin-api = "0.3.0+26.4-26.70"
 tracing = "0.1"
 ```
 
 :::
 
-Daha iyi performans ve daha küçük dosya boyutları için Link-Time Optimization (LTO) etkinleştirmenizi öneririz.
-Bunun derleme süresini artıracağını unutmayın.
+For improved performance and smaller file sizes, we recommend enabling Link-Time Optimization (LTO).
+Be aware that this will increase compilation time.
 :::code-group
 
 ```toml [Cargo.toml]
@@ -88,4 +90,4 @@ lto = true
 ```
 
 :::
-<small>LTO'yu yalnızca release derlemeleri için etkinleştirir.</small>
+<small>Enables LTO only for release builds.</small>

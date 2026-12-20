@@ -1,25 +1,25 @@
-# Konfiguration & Datenspeicherung von Bukkit migrieren
+# Migrating Configuration & Data Storage
 
-Bukkit-Plugins stützen sich stark auf `config.yml`, `YamlConfiguration` und das Serialisierungssystem von Bukkit.
+Bukkit plugins heavily rely on `config.yml`, `YamlConfiguration`, and the Bukkit configuration serializing system.
 
-In Pumpkin laufen WebAssembly-Plugins in einer sicheren Sandbox-Umgebung, in der Konfigurationsdateien nativ über Standardformate wie **TOML**, **JSON** oder **YAML** verarbeitet werden können.
+In Pumpkin, WebAssembly plugins run in a secure sandbox environment where configuration files can be handled natively using standard formats like **TOML**, **JSON**, or **YAML**.
 
 ---
 
-## Wesentliche Unterschiede
+## Key Differences
 
-| Merkmal | Bukkit / Spigot | Pumpkin |
+| Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Konfigurationsdateiformat** | `config.yml` (YAML-Format) | Flexibel: TOML, JSON oder eigene Dateien |
-| **Generierung von Standard-Konfigurationen** | `saveDefaultConfig()` | Lesen der Konfiguration aus dem Plugin-Verzeichnis oder eingebetteten WASM-Assets |
-| **Daten-Parsing** | `getConfig().getString(...)` | Native Deserialisierung über Serde / JSON / TOML |
-| **Dateisystem-Sandboxing** | Beliebiger direkter Dateisystemzugriff | Dem WASM-Plugin zugewiesener, isolierter Verzeichniszugriff |
+| **Config File Format** | `config.yml` (YAML format) | Flexible: TOML, JSON, or custom files |
+| **Default Config Generation** | `saveDefaultConfig()` | Reading config from plugin directory or embedded WASM asset |
+| **Data Parsing** | `getConfig().getString(...)` | Native serde / JSON / TOML deserialization |
+| **File I/O Sandboxing** | Direct filesystem access anywhere | Sandboxed directory access granted to WASM plugin |
 
 ---
 
-## Code-Vergleich: Laden der Konfiguration
+## Code Comparison: Loading Configuration
 
-### 1. Bukkit-Implementierung (Java)
+### 1. Bukkit Implementation (Java)
 
 ```java [ConfigExample.java]
 public class ConfigExample extends JavaPlugin {
@@ -35,9 +35,9 @@ public class ConfigExample extends JavaPlugin {
 }
 ```
 
-### 2. Pumpkin-Implementierung (Rust)
+### 2. Pumpkin Implementation (Rust)
 
-In Pumpkin kannst du `serde::Deserialize` ableiten, um saubere TOML-Konfigurationsdateien einzulesen:
+In Pumpkin, you can derive `serde::Deserialize` to parse clean TOML configuration files:
 
 ```rust [config.rs]
 use serde::Deserialize;

@@ -1,8 +1,8 @@
 # Bedrock & NetherNet
 
-Pumpkin bevat ingebouwde ondersteuning voor Minecraft Bedrock Edition-clients, inclusief NetherNet WebRTC/ICE-transport en aanpasbare gebruikersnamen.
+Pumpkin includes native support for Minecraft Bedrock Edition clients, including NetherNet WebRTC/ICE transport and username customization.
 
-## Configuratie
+## Configuration
 
 :::code-group
 
@@ -21,30 +21,31 @@ chunk_caching = true
 [networking.bedrock.nethernet]
 enabled = true
 address = "0.0.0.0:19132"
+external_ip = ""
 identity_key = "nethernet-key.der"
 stun_servers = []
 ```
 
 :::
 
-### Bedrock-opties
+### Bedrock Options
 
-- **`enabled`**: Of verbindingen van Bedrock Edition-clients worden geaccepteerd (standaard: `true`).
-- **`online_mode`**: Of Xbox Live-authenticatie wordt afgedwongen voor Bedrock-spelers (standaard: `true`).
-- **`max_players`**: Maximaal aantal gelijktijdige Bedrock-spelers (`0` schakelt de limiet uit, standaard: `1000`).
-- **`view_distance`**: Maximale chunk-zichtafstand die naar Bedrock-clients wordt verzonden (standaard: `16`).
-- **`simulation_distance`**: Maximale tick-simulatieafstand voor Bedrock-spelers (standaard: `16`).
-- **`motd`**: Message of the Day weergegeven in de Bedrock-serverlijst.
-- **`username_prefix`**: Optioneel voorvoegsel dat vóór Bedrock-gamertags wordt geplaatst (bijv. `"."` of `"*"`), om naamconflicten met Java Edition-accounts op cross-play-servers te voorkomen (standaard: `""`).
-- **`replace_username_spaces`**: Of spaties in Bedrock-gamertags automatisch worden vervangen door underscores `_`, zodat spelersnamen kunnen worden gebruikt in Minecraft-slashcommando's (standaard: `true`).
-- **`chunk_caching`**: Of chunk-blob-caching aan de clientzijde is ingeschakeld om netwerkbandbreedte te besparen (standaard: `true`).
+- **`enabled`**: Whether connections from Bedrock Edition clients are accepted (default: `true`).
+- **`online_mode`**: Whether Xbox Live authentication is enforced for Bedrock players (default: `true`).
+- **`max_players`**: Maximum number of concurrent Bedrock players (`0` disables the limit, default: `1000`).
+- **`view_distance`**: Maximum chunk view distance sent to Bedrock clients (`2` to `64`, default: `16`).
+- **`simulation_distance`**: Maximum tick simulation distance for Bedrock players (default: `16`).
+- **`motd`**: Message of the Day displayed in the Bedrock server list.
+- **`username_prefix`**: Optional prefix prepended to Bedrock player gamertags (e.g. `"."` or `"*"`), preventing name collisions with Java Edition accounts on cross-play servers (default: `""`).
+- **`replace_username_spaces`**: Whether spaces in Bedrock gamertags are automatically replaced with underscores `_`, ensuring player names can be referenced in Minecraft slash commands (default: `true`).
+- **`chunk_caching`**: Whether client-side chunk blob caching is enabled to conserve network bandwidth (default: `true`).
 
-### NetherNet-transportinstellingen
+### NetherNet Transport Settings
 
-NetherNet is het moderne WebRTC/ICE-netwerktransport van Minecraft Bedrock:
+NetherNet is Minecraft Bedrock's modern WebRTC/ICE networking transport:
 
-- **`enabled`**: Of clients verbinding mogen maken via NetherNet (standaard: `true`).
-- **`address`**: Netwerksocketadres voor TCP-signalering en UDP-ICE-multiplexing (standaard: `"0.0.0.0:19132"`).
-- **`external_ip`**: Optioneel openbaar IP-adres dat wordt geadverteerd wanneer de server achter NAT wordt gehost.
-- **`identity_key`**: Bestandspad naar het PKCS#8 P-384 privésleutelbestand voor identiteit, behouden tussen herstarts voor Trust On First Use (TOFU) van de client (standaard: `"nethernet-key.der"`).
-- **`stun_servers`**: Optionele lijst van STUN-server-URL's voor ICE-NAT-traversal.
+- **`enabled`**: Whether clients may connect using NetherNet (default: `true`).
+- **`address`**: Network socket address for TCP signaling and UDP ICE multiplexing (default: `"0.0.0.0:19132"`).
+- **`external_ip`**: Optional public IP address advertised when the server is hosted behind NAT (default: `""` for automatic detection).
+- **`identity_key`**: File path to the PKCS#8 P-384 private identity key file retained across restarts for client Trust On First Use (TOFU) (default: `"nethernet-key.der"`).
+- **`stun_servers`**: Optional list of STUN server URLs for ICE NAT traversal.

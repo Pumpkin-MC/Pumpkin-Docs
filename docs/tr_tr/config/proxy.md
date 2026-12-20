@@ -1,78 +1,8 @@
-﻿# Proxy
+# Proxy
 
-Birçok sunucu, bağlantıları yönetmek ve oyuncuları sunucular arasında dağıtmak için proxy kullanır. Pumpkin aşağıdaki proxy protokollerini destekler:
+Pumpkin supports proxy protocols for network server setups. Support for Velocity, BungeeCord, Vine, and the HAProxy PROXY protocol is configured under `[networking.proxy]` in `pumpkin.toml`.
 
-- [Velocity](https://papermc.io/software/velocity)
-- [BungeeCord](https://www.spigotmc.org/wiki/bungeecord-installation/)
-
-> [!TIP]
-> Velocity, çoğu sunucu ağı için önerilir. Velocity, BungeeCord'a kıyasla daha modern ve daha performanslıdır.
-
-## Proxy'yi Yapılandırma
-
-#### `enabled`: Boolean
-
-Proxy desteğini etkinleştirir.
-
-:::code-group
-
-```toml [pumpkin.toml]{2}
-[networking.proxy]
-enabled = true
-```
-
-:::
-
-### Velocity
-
-#### `enabled`: Boolean
-
-Velocity desteğinin etkin olup olmadığı davranışını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml]{2}
-[proxy.velocity]
-enabled = true
-```
-
-:::
-
-#### `secret`: String
-
-Velocity'de yapılandırılan gizli anahtar.
-
-:::code-group
-
-```toml [pumpkin.toml]{3}
-[proxy.velocity]
-enabled = true
-secret = "[proxy secret here]"
-```
-
-:::
-
-### BungeeCord
-
-#### `enabled`: Boolean
-
-BungeeCord desteğinin etkin olup olmadığı ayarını değiştirir.
-
-:::code-group
-
-```toml [pumpkin.toml]{2}
-[proxy.bungeecord]
-enabled = true
-```
-
-:::
-
-> [!CAUTION]
-> BungeeCord, oyuncu bilgilerinin proxy'nizden mi yoksa bir sahtekârdan mı geldiğini doğrulayamaz. Sunucunun güvenlik duvarının doğru yapılandırıldığından emin olun.
-
-## Varsayılan Yapılandırma
-
-Varsayılan olarak proxy desteği devre dışıdır. Varsayılan yapılandırma şöyledir:
+## Configuration
 
 :::code-group
 
@@ -80,12 +10,33 @@ Varsayılan olarak proxy desteği devre dışıdır. Varsayılan yapılandırma 
 [networking.proxy]
 enabled = false
 
-[proxy.velocity]
+[networking.proxy.haproxy]
+enabled = false
+
+[networking.proxy.velocity]
 enabled = false
 secret = ""
 
-[proxy.bungeecord]
+[networking.proxy.bungeecord]
 enabled = false
+secret = ""
+
+[networking.proxy.vine]
+enabled = false
+public_key = ""
+secret = ""
 ```
 
 :::
+
+### Configuration Options
+
+- **`[networking.proxy].enabled`**: Master switch to enable proxy support.
+- **`[networking.proxy.haproxy].enabled`**: Enables HAProxy PROXY protocol (v1 and v2) support (default: `false`).
+- **`[networking.proxy.velocity].enabled`**: Enables Velocity modern forwarding protocol.
+- **`[networking.proxy.velocity].secret`**: Forwarding secret matching the Velocity proxy configuration.
+- **`[networking.proxy.bungeecord].enabled`**: Enables BungeeCord player info forwarding protocol.
+- **`[networking.proxy.bungeecord].secret`**: Optional shared secret for authenticating connections from the BungeeCord proxy via BungeeGuard (`bungeeguard-token`). When set, incoming connections must provide this token, preventing players from bypassing the proxy to connect directly.
+- **`[networking.proxy.vine].enabled`**: Enables Vine modern proxy integration with Ed25519 authentication and replay protection.
+- **`[networking.proxy.vine].public_key`**: Ed25519 public key (64 hex characters) of the Vine proxy used to verify forwarded player identities.
+- **`[networking.proxy.vine].secret`**: Optional shared secret string. If provided and `public_key` is empty, the public key is automatically derived from this secret.

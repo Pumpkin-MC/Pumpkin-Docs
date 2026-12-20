@@ -1,8 +1,8 @@
 # Plugins
 
-Pumpkin bietet eine WebAssembly (WASM)-Plugin-Laufzeitumgebung mit fähigkeitenbasierter Sicherheit (Capability-based Security). Das Verhalten von Plugins, Signaturverifizierung und Berechtigungen werden unter `[plugins]` in `pumpkin.toml` konfiguriert.
+Pumpkin provides a WebAssembly (WASM) plugin runtime with capability-based security. Plugin behavior, signature verification, and permissions are configured under `[plugins]` in `pumpkin.toml`.
 
-## Konfiguration
+## Configuration
 
 :::code-group
 
@@ -33,27 +33,27 @@ API_KEY = "example_secret"
 
 :::
 
-### Globale Plugin-Einstellungen
+### Global Plugin Settings
 
-- **`enabled`**: Hauptschalter zum Aktivieren oder Deaktivieren der Plugin-Laufzeitumgebung (Standard: `true`).
-- **`hot_reload`**: Überwacht das `plugins/`-Verzeichnis und lädt geänderte Plugins zur Laufzeit automatisch neu (Standard: `false`).
-- **`ask_permission_confirmation`**: Fragt in der Serverkonsole nach Bestätigung, wenn ein Plugin nicht vorab genehmigte Berechtigungen anfordert (Standard: `true`).
-- **`allow_unsigned`**: Erlaubt das Laden von unsignierten WASM-Plugins (Standard: `true`).
-- **`allowed_permissions`**: Liste von Berechtigungen, die global für alle Plugins vorab genehmigt sind, wodurch interaktive Konsolenabfragen übersprungen werden (Standard: `[]`).
-- **`blocked_permissions`**: Liste von Berechtigungen, die für alle Plugins global verweigert werden (Standard: `[]`).
-- **`inherit_env`**: Gibt an, ob Umgebungsvariablen des Hosts standardmäßig in die WASI-Sandboxen der Plugins vererbt werden (Standard: `false`).
-- **`loopback_only`**: Gibt an, ob ausgehende Netzwerkverbindungen von Plugins auf `127.0.0.1` / localhost beschränkt sind (Standard: `false`).
-- **`max_memory_mb`**: (Optional) Globales maximales Speicherlimit in Megabyte (MB) pro Plugin-Instanz.
-- **`verify_signatures`**: Gibt an, ob Pumpkin kryptografische Signaturen von WASM-Plugins vor dem Laden überprüft (Standard: `true`).
+- **`enabled`**: Master switch to enable or disable the plugin runtime (default: `true`).
+- **`hot_reload`**: Watch the `plugins/` directory and automatically reload modified plugins at runtime (default: `false`).
+- **`ask_permission_confirmation`**: Prompt in the server console when a plugin requests unapproved capabilities/permissions (default: `true`).
+- **`allow_unsigned`**: Allow loading unsigned WASM plugins (default: `true`).
+- **`allowed_permissions`**: List of permissions globally pre-approved for all plugins, bypassing interactive console prompts (default: `[]`).
+- **`blocked_permissions`**: List of permissions globally denied to all plugins (default: `[]`).
+- **`inherit_env`**: Whether host environment variables are inherited into plugin WASI sandboxes by default (default: `false`).
+- **`loopback_only`**: Whether outbound network connections from plugins are restricted to `127.0.0.1` / localhost (default: `false`).
+- **`max_memory_mb`**: (Optional) Global maximum memory limit in megabytes (MB) per plugin instance.
+- **`verify_signatures`**: Whether Pumpkin verifies cryptographic signatures on WASM plugins before loading (default: `true`).
 
-### Plugin-spezifische Überschreibungen
+### Per-Plugin Overrides
 
-Berechtigungen und Umgebungsvariablen für bestimmte Plugins können unter `[plugins.overrides.<plugin_name>]` fein abgestimmt werden:
+Fine-tune permissions and environment variables for specific plugins under `[plugins.overrides.<plugin_name>]`:
 
-- **`enabled`**: Aktiviert oder deaktiviert dieses spezifische Plugin (Standard: `true`).
-- **`allow_unsigned`**: Überschreibt, ob dieses spezifische Plugin unsigniert ausgeführt werden darf (`true`/`false`).
-- **`max_memory_mb`**: Maximales Speicherlimit in MB, das speziell für dieses Plugin zugewiesen wird.
-- **`allowed_permissions`**: Vorab genehmigte Berechtigungen für dieses Plugin.
-- **`blocked_permissions`**: Explizit blockierte Berechtigungen für dieses Plugin.
-- **`loopback_only`**: Überschreibt die Loopback-Netzwerkbeschränkung für dieses Plugin.
-- **`environment`**: Tabelle benutzerdefinierter Umgebungsvariablen, die direkt an die WASI-Umgebung des Plugins übergeben werden.
+- **`enabled`**: Enable or disable this specific plugin (default: `true`).
+- **`allow_unsigned`**: Override whether this specific plugin can run unsigned (`true`/`false`).
+- **`max_memory_mb`**: Maximum memory limit in MB allocated specifically for this plugin.
+- **`allowed_permissions`**: Pre-approved permissions for this plugin.
+- **`blocked_permissions`**: Explicitly blocked permissions for this plugin.
+- **`loopback_only`**: Override loopback network restriction for this plugin.
+- **`environment`**: Table of custom environment variables passed directly into the plugin's WASI environment.

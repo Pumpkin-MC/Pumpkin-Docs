@@ -1,25 +1,25 @@
-# Inventare & GUIs von Bukkit migrieren
+# Migrating Inventories & GUIs from Bukkit
 
-Das Erstellen von Inventar-GUIs (wie Kisten-Menüs, Shop-Oberflächen oder benutzerdefinierten Spielerfenstern) ist eine alltägliche Aufgabe bei der Minecraft-Plugin-Entwicklung.
+Creating inventory GUIs (like chest menus, shop interfaces, or custom player windows) is a common task in Minecraft plugin development.
 
-In Bukkit werden benutzerdefinierte GUIs über `Bukkit.createInventory()` erstellt und via `InventoryClickEvent` verarbeitet. In Pumpkin erstellen Plugins Menüs mit der **GUI-API** (`Gui`) und fangen Klicks mit einem `InventoryClickEvent`-Handler ab.
+In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled via `InventoryClickEvent`. In Pumpkin, plugins build menus with the **GUI API** (`Gui`) and intercept clicks with an `InventoryClickEvent` handler.
 
 ---
 
-## Wesentliche Unterschiede
+## Key Differences
 
-| Merkmal | Bukkit / Spigot | Pumpkin |
+| Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Inventar-Erstellung** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
-| **Öffnen von Fenstern** | `player.openInventory(inv)` | `player.open_gui(gui)` |
-| **Klicks abfangen** | Verarbeitung via `InventoryClickEvent` | `EventHandler<InventoryClickEvent>` |
-| **Item-Stacking** | `ItemStack` mit `ItemMeta` | `ItemStack` mit Komponenten / NBT |
+| **Inventory Creation** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
+| **Opening Windows** | `player.openInventory(inv)` | `player.open_gui(gui)` |
+| **Click Interception** | `InventoryClickEvent` handling | `EventHandler<InventoryClickEvent>` |
+| **Item Stacking** | `ItemStack` with `ItemMeta` | `ItemStack` with components / NBT |
 
 ---
 
-## Code-Vergleich: Öffnen eines benutzerdefinierten GUI-Menüs
+## Code Comparison: Opening a Custom Menu GUI
 
-### 1. Bukkit-Implementierung (Java)
+### 1. Bukkit Implementation (Java)
 
 ```java [MenuGUI.java]
 public class MenuGUI implements Listener {
@@ -48,9 +48,9 @@ public class MenuGUI implements Listener {
 }
 ```
 
-### 2. Pumpkin-Implementierung (Rust)
+### 2. Pumpkin Implementation (Rust)
 
-Dieses Beispiel benötigt Pumpkin `0.3.0+26.4-26.70`. Ersetze in `Cargo.toml` den Eintrag für `pumpkin-plugin-api` aus der Rust-Einrichtungsanleitung durch den folgenden Eintrag.
+This example requires Pumpkin `0.3.0+26.4-26.70`. In `Cargo.toml`, replace the Rust setup guide's `pumpkin-plugin-api` dependency with the following entry.
 
 ```toml [Cargo.toml]
 pumpkin-plugin-api = "0.3.0+26.4-26.70"
@@ -65,15 +65,15 @@ use pumpkin_plugin_api::{
 };
 
 pub async fn open_custom_menu(player: &Player) {
-    // 1. Erstelle ein Truhenfenster mit 9 Slots
+    // 1. Create a 9-slot chest window
     let gui = Gui::new(Screen::Generic9x1, TextComponent::text("Custom Menu"));
 
-    // 2. Setze Gegenstand in Slot 4
+    // 2. Set item in slot 4
     let item = ItemStack::new("minecraft:diamond", 1);
     item.set_custom_name(Some(TextComponent::text("Click Me!"))).await;
     gui.set_item(4, item).await;
 
-    // 3. Öffne Fenster für den Spieler
+    // 3. Open window for player
     player.open_gui(gui).await;
 }
 
@@ -95,7 +95,7 @@ impl EventHandler<InventoryClickEvent> for MenuClickHandler {
 }
 ```
 
-`window_type` gibt den Fenstertyp an. `InventoryClickEvent` enthält weder den Inventartitel noch eine Container-ID. Das Beispiel bricht Klicks in allen `Generic9x1`-Fenstern ab, auch in Menüs anderer Plugins, und sendet bei Klicks auf Slot 4 die Nachricht. Prüfe im produktiven Einsatz vor dem Abbrechen eines Klicks oder dem Senden der Nachricht, ob das aktuelle Menü des Spielers zu deinem Plugin gehört. Registriere den Handler in `on_load` als blockierend, damit er Klicks abbrechen kann.
+`window_type` identifies the screen type. `InventoryClickEvent` provides neither the inventory title nor a container ID. This demonstration cancels clicks in every `Generic9x1` window, including menus opened by other plugins, and sends the message on slot 4 in any matching window. In a production plugin, verify that the player's current menu belongs to your plugin before cancelling clicks or sending the message. Register the handler as blocking in `on_load` to allow it to cancel clicks.
 
 ```rust
 context.register_event_handler(MenuClickHandler, EventPriority::Normal, true);

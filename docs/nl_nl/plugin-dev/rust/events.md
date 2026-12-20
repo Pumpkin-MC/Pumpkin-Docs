@@ -1,47 +1,45 @@
-# Een eventhandler schrijven
+# Writing a Event Handler
 
-Eventhandlers zijn een van de belangrijkste functies van plugins. Ze laten een plugin meekijken in de interne werking van
-de server en het gedrag ervan aanpassen om een andere actie uit te voeren. Als eenvoudig voorbeeld implementeren we een
-handler voor de `PlayerJoinEvent` en de `PlayerLeaveEvent`.
+Event handlers are one of the main functions of plugins. They allow a plugin to tap into the
+internal workings of the server and alter its behavior to perform some other action. For a
+simple example, we will implement a handler for the `PlayerJoinEvent` and the `PlayerLeaveEvent`.
 
-## Een event implementeren
+## Implementing an Event
 
-Individuele eventhandlers zijn gewoon structs die de trait `EventHandler<E>` implementeren (waarbij `E` een specifiek event is, zoals `PlayerJoinEvent`).
+Individual event handlers are just structs which implement the `EventHandler<E>` trait (where `E` is a specific event, such as `PlayerJoinEvent`).
 
-### Wat zijn blokkerende events?
+### What are blocking events?
 
-Het eventsysteem van Pumpkin-plugins maakt onderscheid tussen twee soorten events: blokkerend en niet-blokkerend. Elk soort
-heeft zijn voordelen:
+The Pumpkin plugin event system differentiates between two types of events: blocking and non-blocking. Each have their benefits:
 
-#### Blokkerende events
-
-```diff
-Voordelen:
-+ Kunnen het event aanpassen (bijvoorbeeld het join-bericht bewerken)
-+ Kunnen het event annuleren
-+ Hebben een prioriteitssysteem
-Nadelen:
-- Worden achter elkaar uitgevoerd
-- Kunnen de server vertragen als ze niet goed zijn geïmplementeerd
-```
-
-#### Niet-blokkerende events
+#### Blocking events
 
 ```diff
-Voordelen:
-+ Worden gelijktijdig uitgevoerd
-+ Worden uitgevoerd nadat alle blokkerende events klaar zijn
-+ Kunnen het event nog steeds lezen en erop reageren (bijvoorbeeld de speler een bericht sturen)
-Nadelen:
-- Kunnen het event niet aanpassen of annuleren
-- Hebben geen prioriteitssysteem
-- Bieden minder controle over het event
+Pros:
++ Can modify the event (like editing the join message)
++ Can cancel the event
++ Have a priority system
+Cons:
+- Are executed in sequence
+- Can slow down the server if not implemented well
 ```
 
-### Een handler schrijven
+#### Non-blocking events
 
-Omdat ons hoofddoel hier is om het welkomstbericht te veranderen dat de speler ziet bij het joinen van een server, kiezen we
-het blokkerende eventtype met een normale prioriteit.
+```diff
+Pros:
++ Are executed concurrently
++ Are executed after all blocking events finish
++ Can still read the event and act on it (like sending the player a message)
+Cons:
+- Cannot modify or cancel the event
+- Have no priority system
+- Allow for less control over the event
+```
+
+### Writing a handler
+
+Since our main aim here is to change the welcome message that the player sees when they join a server, we will be choosing the blocking event type with a normal priority.
 
 :::code-group
 
@@ -64,16 +62,15 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 
 :::
 
-**Uitleg**:
+**Explanation**:
 
-- `struct MyJoinHandler;`: De struct voor onze eventhandler
-- `handle` is `async` en geeft niets terug. De `EventRef` geeft toegang tot het actuele event: `get` leest het, `set` vervangt het, en `update` leest het, past er een closure op toe en schrijft het terug.
-- Alleen een blokkerende handler kan het event aanpassen. In een niet-blokkerende handler geven `set` en `update` een `EventAccessError` terug. We registreren deze handler als blokkerend, dus de aanpassing wordt doorgevoerd.
+- `struct MyJoinHandler;`: The struct for our event handler
+- `handle` is `async` and returns nothing. The `EventRef` gives access to the live event: `get` reads it, `set` replaces it, and `update` reads it, applies a closure and writes it back.
+- Only a blocking handler can modify the event. In a non-blocking handler, `set` and `update` return an `EventAccessError`. We will register this handler as blocking, so the update goes through.
 
-### De handler registreren
+### Registering the handler
 
-Nu we de eventhandler hebben geschreven, moeten we de plugin vertellen dat hij hem moet gebruiken. Dat doen we door één
-regel toe te voegen aan de methode `on_load`:
+Now that we have written the event handler, we need to tell the plugin to use it. We can do that by adding a single line into the `on_load` method:
 :::code-group
 
 ```rust [lib.rs]
@@ -101,8 +98,8 @@ impl Plugin for HelloPlugin {
 ```
 
 :::
-Als we de plugin nu bouwen en de server joinen, zouden we het bericht "Hello, world!" moeten zien!
+Now if we build the plugin and join the server, we should see a "Hello, World!" message!
 
-## Een leave-event toevoegen
+## Adding a leave event
 
-Probeer als oefening voor de lezer een `PlayerLeaveEvent` toe te voegen.
+As an exercise for the reader, try adding a PlayerLeaveEvent

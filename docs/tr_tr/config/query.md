@@ -1,47 +1,20 @@
-﻿# Query
+# Query
 
-Query protokolü, sunucunun durumu hakkında sorgu yapmak için basit bir yöntemdir. Pumpkin Query protokolünü tamamen
-destekler.
+The Query protocol allows external applications (such as server lists or monitoring systems) to request status details from Pumpkin.
 
-## Query'yi Yapılandırma
-
-#### `enabled`: Boolean
-
-Query protokolü isteklerini dinleyip dinlememesi.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[networking.query]
-enabled = true
-```
-
-:::
-
-#### `port`: Integer (0-65535) (optional)
-
-Query protokolü isteklerinin dinleneceği port. Belirtilmezse sunucu portuyla aynı portu kullanır.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[networking.query]
-enabled = true
-address = "0.0.0.0:12345"
-```
-
-:::
-
-## Varsayılan Yapılandırma
-
-Varsayılan olarak Query devre dışıdır. Etkinleştirilirse, açıkça belirtilmediği sürece sunucu portunda çalışır.
+## Configuration
 
 :::code-group
 
 ```toml [pumpkin.toml]
 [networking.query]
-enabled = true
+enabled = false
 address = "0.0.0.0:25565"
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Enables or disables the GS4 Query listener (default: `false`).
+- **`address`**: Network address and port to bind the Query listener to (default: `"0.0.0.0:25565"`).

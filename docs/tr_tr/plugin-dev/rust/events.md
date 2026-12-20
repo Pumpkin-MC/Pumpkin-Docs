@@ -1,43 +1,45 @@
-# Bir Olay İşleyicisi Yazma
+# Writing a Event Handler
 
-Olay işleyicileri, eklentilerin ana işlevlerinden biridir. Bir eklentinin sunucunun iç işleyişine dokunmasına ve davranışını değiştirerek başka bir eylem gerçekleştirmesine olanak tanırlar. Basit bir örnek olarak `PlayerJoinEvent` ve `PlayerLeaveEvent` için işleyiciler uygulayacağız.
+Event handlers are one of the main functions of plugins. They allow a plugin to tap into the
+internal workings of the server and alter its behavior to perform some other action. For a
+simple example, we will implement a handler for the `PlayerJoinEvent` and the `PlayerLeaveEvent`.
 
-## Bir olayı uygulama
+## Implementing an Event
 
-Tekil olay işleyicileri, `EventHandler<E>` trait'ini uygulayan struct'lardır (`E`, `PlayerJoinEvent` gibi belirli bir olaydır).
+Individual event handlers are just structs which implement the `EventHandler<E>` trait (where `E` is a specific event, such as `PlayerJoinEvent`).
 
-### Bloklayıcı olaylar nedir?
+### What are blocking events?
 
-Pumpkin eklenti olay sistemi iki tür olayı ayırt eder: bloklayıcı ve bloklayıcı olmayan. Her birinin faydaları vardır:
+The Pumpkin plugin event system differentiates between two types of events: blocking and non-blocking. Each have their benefits:
 
-#### Bloklayıcı olaylar
-
-```diff
-Artılar:
-+ Olayı değiştirebilir (ör. katılma mesajını düzenlemek)
-+ Olayı iptal edebilir
-+ Öncelik sistemi vardır
-Eksiler:
-- Sırayla yürütülür
-- İyi uygulanmazsa sunucuyu yavaşlatabilir
-```
-
-#### Bloklayıcı olmayan olaylar
+#### Blocking events
 
 ```diff
-Artılar:
-+ Eşzamanlı yürütülür
-+ Tüm bloklayıcı olaylar bittikten sonra yürütülür
-+ Olayı yine okuyup buna göre hareket edebilir (ör. oyuncuya mesaj göndermek)
-Eksiler:
-- Olayı değiştiremez veya iptal edemez
-- Öncelik sistemi yoktur
-- Olay üzerinde daha az kontrol sağlar
+Pros:
++ Can modify the event (like editing the join message)
++ Can cancel the event
++ Have a priority system
+Cons:
+- Are executed in sequence
+- Can slow down the server if not implemented well
 ```
 
-### Bir işleyici yazma
+#### Non-blocking events
 
-Buradaki temel amacımız oyuncunun sunucuya katıldığında gördüğü hoş geldin mesajını değiştirmek olduğu için, normal öncelikli bloklayıcı olay türünü seçeceğiz.
+```diff
+Pros:
++ Are executed concurrently
++ Are executed after all blocking events finish
++ Can still read the event and act on it (like sending the player a message)
+Cons:
+- Cannot modify or cancel the event
+- Have no priority system
+- Allow for less control over the event
+```
+
+### Writing a handler
+
+Since our main aim here is to change the welcome message that the player sees when they join a server, we will be choosing the blocking event type with a normal priority.
 
 :::code-group
 
@@ -60,15 +62,15 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 
 :::
 
-**Açıklama**:
+**Explanation**:
 
-- `struct MyJoinHandler;`: Olay işleyicimiz için struct
-- `handle` `async`'tir ve hiçbir şey döndürmez. `EventRef`, canlı olaya erişim sağlar: `get` olayı okur, `set` olayın yerine yenisini koyar, `update` ise olayı okuyup bir closure uygular ve geri yazar.
-- Olayı yalnızca bloklayıcı bir işleyici değiştirebilir. Bloklayıcı olmayan bir işleyicide `set` ve `update` bir `EventAccessError` döndürür. Bu işleyiciyi bloklayıcı olarak kaydedeceğiz, bu yüzden güncelleme uygulanır.
+- `struct MyJoinHandler;`: The struct for our event handler
+- `handle` is `async` and returns nothing. The `EventRef` gives access to the live event: `get` reads it, `set` replaces it, and `update` reads it, applies a closure and writes it back.
+- Only a blocking handler can modify the event. In a non-blocking handler, `set` and `update` return an `EventAccessError`. We will register this handler as blocking, so the update goes through.
 
-### İşleyiciyi kaydetme
+### Registering the handler
 
-Artık olay işleyicisini yazdığımıza göre, eklentiye bunu kullanmasını söylememiz gerekiyor. Bunu `on_load` yöntemine tek bir satır ekleyerek yapabiliriz:
+Now that we have written the event handler, we need to tell the plugin to use it. We can do that by adding a single line into the `on_load` method:
 :::code-group
 
 ```rust [lib.rs]
@@ -96,8 +98,8 @@ impl Plugin for HelloPlugin {
 ```
 
 :::
-Artık eklentiyi derleyip sunucuya katıldığımızda "Hello, world!" mesajını görmeliyiz!
+Now if we build the plugin and join the server, we should see a "Hello, World!" message!
 
-## Ayrılma olayı ekleme
+## Adding a leave event
 
-Okuyucu için bir alıştırma olarak, bir `PlayerLeaveEvent` eklemeyi deneyin.
+As an exercise for the reader, try adding a PlayerLeaveEvent

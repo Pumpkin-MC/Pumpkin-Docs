@@ -1,8 +1,8 @@
-# Mundo
+# World
 
-O Pumpkin permite ajustar com precisão os formatos de armazenamento do mundo, os intervalos de salvamento automático (autosave) e os modos de iluminação em `[world]` no `pumpkin.toml`.
+Pumpkin allows fine-tuning world storage formats, autosave intervals, lighting modes, and parallel entity ticking margins under `[world]` in `pumpkin.toml`.
 
-## Configuração
+## Configuration
 
 :::code-group
 
@@ -10,10 +10,25 @@ O Pumpkin permite ajustar com precisão os formatos de armazenamento do mundo, o
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
+type = "pump"
+
+[world.entity_islands]
+unaudited_reach = 16.0
+knockback_reach = 4.0
+```
+
+:::
+
+When using the standard Anvil format (`type = "anvil"`), chunk compression can also be configured:
+
+:::code-group
+
+```toml [pumpkin.toml (Anvil)]
+[world.chunk]
 type = "anvil"
-write_in_place = false
 
 [world.chunk.compression]
 algorithm = "LZ4"
@@ -22,20 +37,27 @@ level = 6
 
 :::
 
-### Configurações de Mundo
+### World Settings
 
-- **`lighting`**: Modo de cálculo de propagação do motor de iluminação.
-  - `"default"`: Propagação de luz padrão do Vanilla Minecraft.
-  - `"full"`: Luz solar total em todos os lugares, sem sombras.
-  - `"dark"`: Iluminação completamente escura em todos os lugares (luz zero).
-- **`autosave_ticks`**: Número de ticks do servidor entre salvamentos automáticos do mundo (padrão: `6000`, equivalente a 5 minutos a 20 TPS). Definir como `0` desativa o salvamento automático do mundo.
+- **`lighting`**: Lighting engine propagation calculation mode.
+  - `"default"`: Standard Vanilla Minecraft light propagation.
+  - `"full"`: Full skylight everywhere without shadows.
+  - `"dark"`: Completely dark lighting everywhere (zero light).
+- **`autosave_ticks`**: Number of server ticks between automatic world saves (default: `6000`, equivalent to 5 minutes at 20 TPS). Setting this to `0` disables world autosaving.
+- **`chunk_io_threads`**: Number of threads used to read and write region files. `0` uses the number of available CPU cores, with a minimum of `16`; increase it for high-latency storage such as network volumes (default: `0`).
 
-### Configurações de Armazenamento de Chunks
+### Chunk Storage Settings
 
-- **`type`**: O formato de armazenamento de chunks a ser utilizado:
-  - `"anvil"`: Formato padrão de arquivos de região Anvil do Minecraft (`.mca`).
-  - `"linear"`: Formato de armazenamento de região Linear que usa compressão rápida para menor pegada de disco.
-  - `"pump"`: Formato nativo otimizado de mundo do Pumpkin.
-- **`write_in_place`**: Se os chunks devem ser reescritos no mesmo local dentro dos arquivos de região existentes em vez de realocar novos chunks livres (padrão: `false`).
-- **`compression.algorithm`**: Algoritmo de compressão utilizado para dados de chunks (`"LZ4"`, `"ZLib"`, `"GZip"`, `"Custom"`).
-- **`compression.level`**: Nível de compressão para o armazenamento de chunks (padrão: `6`).
+- **`type`**: The chunk storage format to use (default: `"pump"`):
+  - `"pump"`: Pumpkin's native optimized world format (`.pump`).
+  - `"anvil"`: Standard Minecraft Anvil region file format (`.mca`).
+  - `"linear"`: Linear region storage format (`.linear`) using fast compression for a smaller disk footprint.
+- **`compression.algorithm`**: Compression algorithm used for Anvil chunk data (`"LZ4"`, `"ZLib"`, `"GZip"`, `"Custom"`, default: `"LZ4"`).
+- **`compression.level`**: Compression level for Anvil chunk storage (default: `6`).
+
+### Entity Islands Settings
+
+Safety margins for ticking entities in parallel islands under `[world.entity_islands]`. Lower values allow more entities to tick in parallel, whereas higher values preserve strict tick ordering across wider interactions:
+
+- **`unaudited_reach`**: Distance in blocks that an entity whose tick is not audited can reach beyond its follow range (default: `16.0`).
+- **`knockback_reach`**: Distance in blocks that a hit from an unaudited entity can throw an audited entity in a single tick. Increase this value for contraptions such as TNT cannons (default: `4.0`).

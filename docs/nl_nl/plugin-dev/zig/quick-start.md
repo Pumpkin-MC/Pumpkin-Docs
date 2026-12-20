@@ -1,27 +1,16 @@
 # Quick Start
 
-Gebruik bindings voor `pumpkin:plugin@0.2.0` en een server met WASI Preview 3. Het Zig-pakket `v0.2.0` gebruikt nog API v0.1. [Migratiegids](./migration).
+This plugin writes a line to the console when it loads and another whenever a player joins. You'll build it with [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig) and copy one `.wasm` file into the server's `plugins` folder.
 
-Deze handleiding helpt je op weg met het schrijven van Pumpkin-serverplugins met de programmeertaal [Zig](https://ziglang.org/).
+Already have a plugin? See [Migrating from v0.1](./migration) before changing the dependency. The old Zig package tag `v0.2.0` still targets the v0.1 plugin API.
 
-Zig-plugins voor Pumpkin worden gecompileerd naar WebAssembly-componenten (Wasm) met behulp van de officiële [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig) bindings.
+## Prerequisites
 
-[Synchrone en asynchrone aanroepen](./async) · [GameTest](./gametest)
+You need [Zig](https://ziglang.org/download/) 0.17.1 and [`wasm-tools`](https://github.com/bytecodealliance/wasm-tools) in your `PATH`. Use a Pumpkin server that supports `pumpkin:plugin@0.2.0` and WASI Preview 3.
 
----
+## Setting up a project
 
-## Vereisten
-
-Voordat je Zig-plugins voor Pumpkin bouwt, zorg ervoor dat het volgende is geïnstalleerd:
-
-- **[Zig](https://ziglang.org/download/)**: Versie 0.17.1.
-- **[`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)**: Beschikbaar in je `PATH` (gebruikt door het buildscript om WIT-metadata in te sluiten en het WebAssembly-component te genereren).
-
----
-
-## 1. Het project opzetten
-
-Maak een nieuwe map voor je pluginproject:
+Create a directory for the plugin:
 
 ```bash
 mkdir my-zig-plugin
@@ -29,13 +18,15 @@ cd my-zig-plugin
 zig init
 ```
 
-Gebruik Zig SDK `v0.3.0` voor plugin-API `pumpkin:plugin@0.2.0`. Zig haalt [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatisch op.
+Use Zig SDK `v0.3.0` for plugin API `pumpkin:plugin@0.2.0`. The SDK pulls in [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automatically.
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
-Maak `build.zig` aan in de hoofdmap van het project:
+The [releases](https://github.com/Pumpkin-MC/pumpkin-api-zig/releases) list every published version. To update, run the command again with the new one.
+
+Replace the generated `build.zig` with this build script.
 
 ```zig [build.zig]
 const std = @import("std");
@@ -49,11 +40,19 @@ pub fn build(b: *std.Build) void {
 }
 ```
 
----
+`addPlugin` compiles `src/main.zig` for `wasm32-wasi`, makes the API available to it as the `pumpkin` module and turns the result into a component.
 
-## 2. De plugin schrijven
+For local development, put the v0.3.0 SDK next to the plugin. Replace the `.dependencies` field in the generated manifest. Keep the project name and fingerprint.
 
-Maak een map `src` aan en plaats je code in `src/main.zig`:
+```zig [build.zig.zon]
+.dependencies = .{
+    .pumpkin_api_zig = .{ .path = "../pumpkin-api-zig" },
+},
+```
+
+## Writing the plugin
+
+Replace the contents of `src/main.zig` with this plugin.
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -65,8 +64,8 @@ const MyPlugin = struct {
     pub const metadata: pumpkin.Metadata = .{
         .name = "my-zig-plugin",
         .version = "0.1.0",
-        .authors = &.{"JouwNaam"},
-        .description = "Een voorbeeldplugin in Zig.",
+        .authors = &.{"You"},
+        .description = "An example plugin in Zig.",
     };
 
     pub const events = .{
@@ -74,11 +73,11 @@ const MyPlugin = struct {
     };
 
     pub fn onLoad(_: pumpkin.Context) !void {
-        std.log.info("Hallo vanuit Zig!", .{});
+        std.log.info("Hello from Zig!", .{});
     }
 
     fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
-        std.log.info("{s} is binnengekomen", .{ev.player.getName()});
+        std.log.info("{s} joined", .{ev.player.getName()});
     }
 };
 
@@ -87,44 +86,52 @@ comptime {
 }
 ```
 
-### Belangrijke onderdelen:
-- **`std_options`**: Stuurt standaard Zig-logging (`std.log`) door naar het logsysteem van Pumpkin via `pumpkin.logFn`.
-- **`pub const metadata`**: Definieert plugin-metadata (naam, versie, auteurs, beschrijving) die Pumpkin nodig heeft bij het laden van het component.
-- **`pub const events`**: Registreert gebeurtenis-handlers (zoals `.player_join`).
-- **`pub fn onLoad`**: Het toegangspunt dat wordt aangeroepen wanneer Pumpkin de plugin initialiseert.
-- **`pumpkin.register(MyPlugin)`**: Genereert tijdens compilatietijd de benodigde WebAssembly-componentexports en toegangspunten.
+Pass your plugin struct to `pumpkin.register`, which generates everything the server needs to call into it. The struct's declarations describe the plugin. `metadata` is the only one that's required: it holds the name, version, authors and description the server shows, and can also list `dependencies` on other plugins and the `permissions` the plugin needs, which [Files and Configuration](./files) covers. `events` lists the events to listen to. `onLoad` runs after the plugin's events and commands have been registered, and `onUnload` runs before it is unloaded.
 
-> [!NOTE]
-> Wil je de speler later een bericht sturen? Bewaar `ev.player.getId()` en zoek de speler in de taak opnieuw op met `server.getPlayerByUuid(id)`. De server krijgt de handle terug zodra de handler de gebeurtenis terugschrijft. [Voorbeeld met een timer](./migration).
+Setting `std_options.logFn` to `pumpkin.logFn` sends `std.log` output to the server console, with the scope in front if you use `std.log.scoped`.
 
----
+Everything the API gives you, the event's `player` included, only lives until the callback returns. [Handles and Memory](./memory) explains how to keep things for longer.
 
-## 3. De plugin bouwen
-
-Compileer je plugin naar een WebAssembly-component:
+## Building and running
 
 ```bash
 zig build
 wasm-tools validate zig-out/my-zig-plugin.wasm
+cp zig-out/my-zig-plugin.wasm /path/to/pumpkin/plugins/
 ```
 
-Dit genereert `zig-out/my-zig-plugin.wasm` in je projectmap.
+Start or restart the server, and the log should show the plugin's message:
 
----
+```text
+[INFO] Hello from Zig!
+```
 
-## 4. De plugin uitvoeren
+> [!WARNING]
+> Each release names the plugin API revision it was built against. The server and plugin need compatible revisions; otherwise the server rejects the plugin with `Plugin was built against a different iteration of the API`. Check the [WIT revision](./changelog) before updating either one.
 
-1. Kopieer het gecompileerde `.wasm`-bestand naar de map `plugins/` van je Pumpkin-server:
-   ```bash
-   cp zig-out/my-zig-plugin.wasm /pad/naar/pumpkin/plugins/
-   ```
-2. Start of herstart Pumpkin:
-   ```bash
-   ./pumpkin
-   ```
-3. Controleer de serverlogs om te bevestigen dat je plugin is geladen:
-   ```text
-   [INFO] Hallo vanuit Zig!
-   ```
+## Examples
 
-[Hoe een plugin draait](./runtime)
+Run `zig build` in the SDK checkout to build these examples into `zig-out/`. Use the examples from the same revision as your dependency.
+
+| Example | Shows |
+| --- | --- |
+| `examples/async.zig` | Independent calls and [task continuations](./async) |
+| `examples/wasitest.zig` | WASI adapter and async file probes |
+| `examples/realm/` | Shops, payments and persistent player data |
+| `examples/hello.zig` | Events, a command and styled text |
+| `examples/heal.zig` | Command arguments read with `cmd.typed` |
+| `examples/menu.zig` | Inventory menus with buttons and free slots |
+| `examples/prompt.zig` | Questions answered in chat and choices to click |
+| `examples/vault.zig` | Personal storage with page selection, usage indicators and configurable capacity |
+| `examples/items.zig` | Building, editing and recognizing items, and giving and taking them |
+| `examples/tasks.zig` | Delayed and repeating tasks that carry a value |
+| `examples/config.zig` | A TOML config file that can be reloaded |
+| `examples/store.zig` | Data kept for every player in a file of its own |
+| `examples/https.zig` | Web requests with `pumpkin.http` |
+| `examples/tcp-server.zig` | A TCP server that bridges the chat |
+| `examples/udp.zig` | Receiving and answering UDP datagrams |
+| `examples/dns.zig` | Looking up the addresses of a host name |
+| `examples/http.zig` | A TCP connection with a timeout, sending a plain HTTP request |
+| `examples/nettest.zig` | Runs every networking path with `/nettest` and reports each one |
+
+[How a plugin runs](./runtime)

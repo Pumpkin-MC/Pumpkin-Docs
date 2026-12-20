@@ -1,14 +1,26 @@
-# Komut İşleyicisi Yazma
+# Writing a Command Handler
 
-Minecraft'ta komutlar, hem normal oyuncuların hem de sunucu operatörlerinin oyunun daha düşük seviyeli yönleriyle etkileşim kurmasının birincil yoludur. Basit sohbet mesajlarından karmaşık sunucu yönetim komutlarına kadar geniş bir görev yelpazesinde kullanılabilirler. Bu eğitimde, oyuncuların sunucuya karşı oynayabileceği temel bir Taş-Kağıt-Makas komut işleyicisi oluşturacağız.
+In Minecraft, commands are the primary way for both regular players and server operators to
+interact with the game on a lower level. They can be used to perform a wide range of tasks,
+from simple chat messages to complex server management commands. In this tutorial, we will
+create a basic Rock-Paper-Scissors command handler that allows players to play the game
+against the server.
 
-Pumpkin, komutları ele almak için her komutun bir 'ağaç' yapısına sahip olmasına dayanan kendi sistemine sahiptir; bu ağaç, komutun ve argümanlarının tam yapısını tanımlar. Ağaçtaki her düğüm bir komutu veya argümanı temsil eder ve ağaç, çalıştırılacak komutu ve parametrelerini belirlemek için dolaşılır.
+Pumpkin has its own system for handling commands, which is based around each command having a
+'tree', which defines the exact structure of the command and its arguments. Each node in the
+tree represents a command or argument, and the tree is traversed to determine the command to
+execute and its parameters.
 
-Bu eğitimin dayandığı orijinal [Taş-Kağıt-Makas eklentisini](https://github.com/ploxxxy/rock-paper-scissors-mc) yazdığı için [ploxxxy](https://github.com/ploxxxy)'ye de teşekkür ederiz.
+We would also like to thank [ploxxxy](https://github.com/ploxxxy) for writing the original
+[Rock-Paper-Scissors plugin](https://github.com/ploxxxy/rock-paper-scissors-mc) from which
+this tutorial is based.
 
-## Temelleri ekleme
+## Adding the basics
 
-Pumpkin'deki her komut, `CommandHandler` trait'ini uygulayan bir yapı olarak tanımlanır. Bu trait, gönderici, sunucu ve tüketilen argümanları parametre olarak alan ve `Result<i32, CommandError>` döndüren `async` bir `handle` metodunun uygulanmasını gerektirir. Şimdi bu yapıyı tanımlayalım:
+Each command in Pumpkin is defined as a structure that implements the `CommandHandler` trait.
+This trait requires the implementation of an `async` `handle` method, which takes the sender, server,
+and consumed arguments as parameters, and returns a `Result<i32, CommandError>`. Let's
+define this structure now:
 
 ```rust
 use pumpkin_plugin_api::{
@@ -32,18 +44,21 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-Bu kod, `CommandHandler` trait'ini uygulayan boş bir `RockPaperScissorsExecutor` yapısını tanımlar. `handle` metodu çağrıldığında `Ok(1)` döndürecek şekilde tanımlanmıştır.
-İçe aktarmalar (imports), bu eğitimin ilerleyen bölümlerinde kullanacağımız türleri şimdiden içerir.
+This code defines an empty structure `RockPaperScissorsExecutor` that implements the
+`CommandHandler` trait. The `handle` method is defined to return `Ok(1)` when called.
+The imports already include the types we will use later in this tutorial.
 
-## Yardımcı enum'ları ekleme
+## Adding helper enums
 
-Önce `rand` crate'ini şu komutla kurun:
+First install the `rand` crate via
 
 ```bash
 cargo add rand
 ```
 
-İşimizi kolaylaştırmak için, oyunun olası seçimlerini ve sonuçlarını temsil eden birkaç enum ve rastgele seçim üretip sonucu kontrol eden birkaç fonksiyon da tanımlayacağız. Bunları eklenti kodunuza ekleyin.
+To make our lives easier, we will also define a couple of enums to represent the possible
+choices and outcomes of the game, as well as well as a couple functions to generate random
+choices and check the outcome. Add these to your plugin's code.
 
 ```rust
 #[derive(PartialEq, Debug, Clone, Copy)]
@@ -81,7 +96,8 @@ fn get_random_choice() -> Choice {
 }
 ```
 
-Şimdi `RockPaperScissorsExecutor` yapısını bir `Choice` parametresi kabul edecek şekilde değiştirmeli ve oyun mantığını uygulamalıyız.
+Now we need to modify the `RockPaperScissorsExecutor` struct to accept a `Choice` parameter
+and implement the game logic.
 
 ```rust
 struct RockPaperScissorsExecutor(Choice); // [!code ++]
@@ -101,13 +117,15 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-Bu kod, daha sonra oyuncunun seçimini geçmemize ve oyun mantığında kullanmamıza, ayrıca bilgisayarın seçimiyle karşılaştırıp oyunun sonucunu belirlememize olanak tanır.
+This code will allow us to later pass in the player's choice and use it in the game logic,
+as well as compare it with the computer's choice to determine the outcome of the game.
 
-## Oyun Mantığını Uygulama
+## Implementing the Game Logic
 
-Artık oyun mantığını uygulamaya ve sonucu oyunculara göstermeye geçebiliriz.
+Now we can move on to actually implementing the game logic, and showing the outcome to the
+players.
 
-Önce oyuncuya kendi seçimini ve bilgisayarın seçimini göstereceğiz. Bu kodu eklentinize ekleyin:
+First we will show the player their and the computer's choice. Add this code to your plugin:
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
@@ -121,12 +139,12 @@ impl CommandHandler for RockPaperScissorsExecutor {
         let computer_choice = get_random_choice();
 
         // [!code ++:9]
-        let you_chose = TextComponent::text("Senin seçimin: ")
+        let you_chose = TextComponent::text("You chose: ")
             .add_child(TextComponent::text(&format!("{:?}", player_choice)))
             .color_named(NamedColor::Aqua);
         sender.send_message(you_chose);
 
-        let i_chose = TextComponent::text("Benim seçimim: ")
+        let i_chose = TextComponent::text("I chose: ")
             .add_child(TextComponent::text(&format!("{:?}", computer_choice)))
             .color_named(NamedColor::Gold);
         sender.send_message(i_chose);
@@ -134,7 +152,7 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-Ardından oyun sonucunu hesaplayıp oyuncuya gösterebiliriz. Bu kodu eklentinize ekleyin:
+Next we can compute the game outcome and show it to the player. Add this code to your plugin:
 
 ```rust
 impl CommandHandler for RockPaperScissorsExecutor {
@@ -144,12 +162,12 @@ impl CommandHandler for RockPaperScissorsExecutor {
         _server: Server,
         _args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
-        // Mevcut kod
+        // Existing Code
 
         let message = match player_choice.beats(&computer_choice) { // [!code ++:6]
-            Outcome::Win => TextComponent::text("Kazandın!").color_named(NamedColor::Green),
-            Outcome::Lose => TextComponent::text("Kaybettin!").color_named(NamedColor::Red),
-            Outcome::Draw => TextComponent::text("Berabere!").color_named(NamedColor::Yellow),
+            Outcome::Win => TextComponent::text("You win!").color_named(NamedColor::Green),
+            Outcome::Lose => TextComponent::text("You lose!").color_named(NamedColor::Red),
+            Outcome::Draw => TextComponent::text("It's a tie!").color_named(NamedColor::Yellow),
         };
         sender.send_message(message);
 
@@ -158,17 +176,28 @@ impl CommandHandler for RockPaperScissorsExecutor {
 }
 ```
 
-İşte bu kadar! Temel mantık tamamlandı. Şimdi yapmamız gereken son bir şey kaldı.
+And that's it! The core logic is done. Now we only have one last thing to do.
 
-## Komut ağacını oluşturma ve kaydetme
+## Building and registering a command tree
 
-Daha önce belirtildiği gibi bir komut ağacı oluşturmamız ve bunu sunucuya kaydetmemiz gerekiyor. Bu, oyuncuların eklentimizin komutlarını çalıştırmasını sağlar.
+As stated earlier, we need to build a command tree and register it with the server. This will
+allow players to execute our plugin's commands.
 
-Bir komut ağacı oluşturmak çok zor değildir, ancak komutun ve argümanlarının tam yapısını bilmeniz gerekir. Bu durumda `rock-paper-scissors` adlı bir komutumuz var; bu komut bir adet zorunlu argüman alır (oyuncunun seçimi).
+Building a command tree isn't very hard, but you have to know the exact structure of the command
+and its arguments. In this case, we have a command named `rock-paper-scissors`, which will take
+one required argument (the player's choice).
 
-Komut ağacı `Command::new()` fonksiyonu ile başlatılır. Bu fonksiyon iki argüman alır: ilk elemanı ana komut adı olan isim listesi ve diğerleri komutun takma adlarıdır; ayrıca yardım menüsünde kullanılan bir komut açıklaması. Ardından, komutu döndürdüğü için çağrıların zincirlenmesine izin veren `.then()` yöntemiyle ağaca 'dal' ekleyebiliriz. Bu yöntem, `CommandNode::literal()` veya `CommandNode::argument()` fonksiyonlarıyla oluşturulabilen bir 'yaprak' kabul eder.
+The command tree is initialized using the `Command::new()` function. This function takes two
+arguments: a list of names, where the first is the main command name, and the others are aliases
+for the command; and a command description which is used to describe the command in the help menu.
+We can then add 'branches' to the tree using the `.then()` method, which returns the command so
+calls can be chained. This method accepts a 'leaf' which can be built with the
+`CommandNode::literal()` or `CommandNode::argument()` functions.
 
-Taş-kağıt-makas komutu için, oyuncunun seçimi için her biri bir `CommandNode::literal()` yaprak düğümü olan 3 ayrı dal oluşturacağız. Komut ağacını ayrıca sunucuya `hello-pumpkin:command.rockpaperscissors` yetkisiyle (`permission`) kaydedeceğiz; bu yetkiye sahip olan herkes komutu çalıştırabilir. Aşağıdaki kodu `on_load()` yöntemine ekleyin:
+For the rock-paper-scissors command, we'll create 3 separate branches, each with a `CommandNode::literal()`
+leaf node for the player's choice. We will also register the command tree with the server and
+with a `permission` of `hello-pumpkin:command.rockpaperscissors` which will allow anyone with that
+permission to execute the command. Add the following code to your `on_load()` method:
 
 ```rust
 struct HelloPlugin;
@@ -178,15 +207,15 @@ impl Plugin for HelloPlugin {
     }
 
     fn metadata(&self) -> PluginMetadata {
-        // Mevcut kod
+        // Existing Code
     }
 
     async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
-        // Mevcut kod
+        // Existing Code
 
         let command = Command::new( // [!code ++:21]
             &["rps".to_string(), "rockpaperscissors".to_string()],
-            "Sunucuyla Taş Kağıt Makas oyna.",
+            "Play Rock Paper Scissors with the server.",
         )
         .then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
         .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
@@ -196,7 +225,7 @@ impl Plugin for HelloPlugin {
 
         let permission = Permission {
             node: "hello-pumpkin:command.rockpaperscissors".to_string(),
-            description: "Oyuncunun taş kağıt makas oynamasına izin verir".to_string(),
+            description: "Allows the player to play rock paper scissors".to_string(),
             default: PermissionDefault::Allow,
             children: Vec::new(),
         };
@@ -210,7 +239,7 @@ impl Plugin for HelloPlugin {
 }
 ```
 
-Hepsi bu kadar! Eklentiyi derlediğinizde aşağıdaki komutu çalıştırarak test edebilirsiniz:
+And that's it! If you compile the plugin, you can test it by running the following command:
 
 ```bash
 /rps rock

@@ -1,26 +1,26 @@
-# Hızlı Başlangıç
+# Quick Start
 
-Bu rehber, C# kullanarak Pumpkin sunucu eklentileri yazmaya başlamanıza yardımcı olacaktır.
+This guide will help you get started with writing Pumpkin server plugins using C#.
 
-## Ön Koşullar
+## Prerequisites
 
-Başlamadan önce aşağıdakilerin kurulu olduğundan emin olun:
-- [.NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) veya daha yenisi.
-- [WebAssembly Workload](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/webassembly-overview): WASI workload'unu kurmanız gerekebilir:
+Before you start, ensure you have the following installed:
+- [.NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) or later.
+- [WebAssembly Workload](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/webassembly-overview): You may need to install the WASI workload:
   ```bash
   dotnet workload install wasi-experimental
   ```
 
-## Projeyi Kurma
+## Setting up the project
 
-İlk olarak, yeni bir sınıf kütüphanesi (class library) projesi oluşturun:
+First, create a new class library project:
 
 ```bash
 dotnet new classlib -n MyPumpkinPlugin
 cd MyPumpkinPlugin
 ```
 
-Deneysel .NET beslemesini (feed) dahil etmek için projenizin kök dizininde bir `NuGet.Config` dosyası oluşturun:
+Create a `NuGet.Config` file in your project root to include the experimental .NET feed:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -31,14 +31,14 @@ Deneysel .NET beslemesini (feed) dahil etmek için projenizin kök dizininde bir
 </configuration>
 ```
 
-Pumpkin API'sini ve WebAssembly SDK'sını ekleyin:
+Add the Pumpkin API and the WebAssembly SDK:
 
 ```bash
 dotnet add package PumpkinMC.PumpkinApi
 dotnet add package ByteCodeAlliance.Componentize.DotNet.Wasm.SDK --prerelease
 ```
 
-`.csproj` dosyanızı `wasi-wasm` hedefleyecek ve .NET 10.0 kullanacak şekilde düzenleyin:
+Edit your `.csproj` file to target `wasi-wasm` and use .NET 10.0:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -58,9 +58,9 @@ dotnet add package ByteCodeAlliance.Componentize.DotNet.Wasm.SDK --prerelease
 </Project>
 ```
 
-## İlk Eklentinizi Oluşturma
+## Creating your first plugin
 
-`Class1.cs` içeriğini (veya yeni bir `MyPlugin.cs` dosyası oluşturarak) aşağıdaki kodla değiştirin:
+Replace the content of `Class1.cs` (or create a new file `MyPlugin.cs`) with the following code:
 
 ```csharp
 using PluginWorld;
@@ -75,7 +75,7 @@ public class MyPlugin : IPluginWorldExports, IMetadataExports
 
     public static void OnLoad(IContextImports.Context context)
     {
-        ILoggingImports.Log(ILoggingImports.Level.Info, "C# eklentisi yüklendi!");
+        ILoggingImports.Log(ILoggingImports.Level.Info, "C# plugin loaded!");
     }
 
     public static void OnUnload(IContextImports.Context context) { }
@@ -97,20 +97,20 @@ public class MyPlugin : IPluginWorldExports, IMetadataExports
         return new IMetadataExports.PluginMetadata(
             "my-csharp-plugin",
             "0.1.0",
-            "Örnek bir C# eklentisi.",
-            ["Adınız"],
+            "An example C# plugin.",
+            ["YourName"],
             []
         );
     }
 }
 ```
 
-## Eklentiyi Derleme
+## Building the plugin
 
-Eklentinizi bir WebAssembly bileşeni olarak derlemek için:
+To build your plugin into a WebAssembly component:
 
 ```bash
 dotnet build -c Release
 ```
 
-Derlenmiş `.wasm` dosyası `bin/Release/net10.0/wasi-wasm/publish/` dizininde bulunacaktır. Bu dosyayı Pumpkin sunucunuzun `plugins` klasörüne yerleştirebilirsiniz.
+The compiled `.wasm` file will be located in `bin/Release/net10.0/wasi-wasm/publish/`. You can place this file in the `plugins` folder of your Pumpkin server.

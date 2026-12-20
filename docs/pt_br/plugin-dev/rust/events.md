@@ -1,43 +1,45 @@
-# Escrevendo um Gerenciador de Evento
+# Writing a Event Handler
 
-Gerenciadores de eventos são uma das funções principais dos plugins. Eles permitem que um plugin acesse o funcionamento interno do servidor e altere seu comportamento para realizar alguma outra ação. Como exemplo simples, vamos implementar um gerenciador para o `PlayerJoinEvent` e o `PlayerLeaveEvent`.
+Event handlers are one of the main functions of plugins. They allow a plugin to tap into the
+internal workings of the server and alter its behavior to perform some other action. For a
+simple example, we will implement a handler for the `PlayerJoinEvent` and the `PlayerLeaveEvent`.
 
-## Implementando um Evento
+## Implementing an Event
 
-Gerenciadores de eventos individuais são apenas structs que implementam a trait `EventHandler<E>` (onde `E` é um evento específico, como `PlayerJoinEvent`).
+Individual event handlers are just structs which implement the `EventHandler<E>` trait (where `E` is a specific event, such as `PlayerJoinEvent`).
 
-### O que são eventos bloqueantes?
+### What are blocking events?
 
-O sistema de eventos do Pumpkin diferencia dois tipos de eventos: bloqueantes e não bloqueantes. Cada um tem seus benefícios:
+The Pumpkin plugin event system differentiates between two types of events: blocking and non-blocking. Each have their benefits:
 
-#### Eventos bloqueantes
-
-```diff
-Prós:
-+ Podem modificar o evento (como editar a mensagem de entrada)
-+ Podem cancelar o evento
-+ Têm um sistema de prioridade
-Contras:
-- São executados em sequência
-- Podem diminuir a performance do servidor se não forem bem implementados
-```
-
-#### Eventos não bloqueantes
+#### Blocking events
 
 ```diff
-Prós:
-+ São executados simultaneamente
-+ São executados depois de todos os eventos bloqueantes terminarem
-+ Ainda podem ler o evento e reagir a ele (como enviar uma mensagem ao jogador)
-Contras:
-- Não podem modificar nem cancelar o evento
-- Não têm sistema de prioridade
-- Oferecem menos controle sobre o evento
+Pros:
++ Can modify the event (like editing the join message)
++ Can cancel the event
++ Have a priority system
+Cons:
+- Are executed in sequence
+- Can slow down the server if not implemented well
 ```
 
-### Escrevendo um gerenciador
+#### Non-blocking events
 
-Como nosso objetivo principal aqui é mudar a mensagem de boas-vindas que o jogador vê quando entra no servidor, vamos escolher o tipo de evento bloqueante com prioridade normal.
+```diff
+Pros:
++ Are executed concurrently
++ Are executed after all blocking events finish
++ Can still read the event and act on it (like sending the player a message)
+Cons:
+- Cannot modify or cancel the event
+- Have no priority system
+- Allow for less control over the event
+```
+
+### Writing a handler
+
+Since our main aim here is to change the welcome message that the player sees when they join a server, we will be choosing the blocking event type with a normal priority.
 
 :::code-group
 
@@ -60,16 +62,15 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 
 :::
 
-**Explicação**:
+**Explanation**:
 
--   `struct MyJoinHandler;`: A struct para nosso gerenciador de evento.
--   `handle` é `async` e não retorna nada. O `EventRef` dá acesso ao evento em andamento: `get` o lê, `set` o substitui, e `update` o lê, aplica uma closure e o grava de volta.
--   Apenas um gerenciador bloqueante pode modificar o evento. Em um gerenciador não bloqueante, `set` e `update` retornam um `EventAccessError`. Vamos registrar este gerenciador como bloqueante, então a atualização é aplicada.
+- `struct MyJoinHandler;`: The struct for our event handler
+- `handle` is `async` and returns nothing. The `EventRef` gives access to the live event: `get` reads it, `set` replaces it, and `update` reads it, applies a closure and writes it back.
+- Only a blocking handler can modify the event. In a non-blocking handler, `set` and `update` return an `EventAccessError`. We will register this handler as blocking, so the update goes through.
 
-### Registrando o gerenciador
+### Registering the handler
 
-Agora que escrevemos o gerenciador de evento, precisamos informar ao plugin para usá-lo. Podemos fazer isso adicionando uma única linha no método `on_load`:
-
+Now that we have written the event handler, we need to tell the plugin to use it. We can do that by adding a single line into the `on_load` method:
 :::code-group
 
 ```rust [lib.rs]
@@ -97,9 +98,8 @@ impl Plugin for HelloPlugin {
 ```
 
 :::
+Now if we build the plugin and join the server, we should see a "Hello, World!" message!
 
-Agora, se compilarmos o plugin e entrarmos no servidor, devemos ver a mensagem "Hello, world!"!
+## Adding a leave event
 
-## Adicionando um evento de saída
-
-Como exercício para o leitor, tente adicionar um `PlayerLeaveEvent`.
+As an exercise for the reader, try adding a PlayerLeaveEvent

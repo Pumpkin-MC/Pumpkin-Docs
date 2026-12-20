@@ -1,27 +1,27 @@
-# Migrando Comandos do Bukkit
+# Migrating Commands from Bukkit
 
-No Bukkit, os comandos são definidos no `plugin.yml` e manipulados através de classes `CommandExecutor` ou da biblioteca Brigadier. 
+In Bukkit, commands are defined in `plugin.yml` and handled through `CommandExecutor` classes or the Brigadier library.
 
-No Pumpkin, os comandos são construídos usando uma **árvore de comandos inspirada no Brigadier** e registrados programaticamente via `context.register_command`. Nenhum arquivo de configuração YAML é utilizado.
+In Pumpkin, commands are built using a **Brigadier-inspired command tree** and registered programmatically via `context.register_command`. No YAML configuration files are used.
 
 ---
 
-## Principais Diferenças
+## Key Differences
 
-| Recurso | Bukkit / Spigot | Pumpkin |
+| Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Declaração** | Declarado no `plugin.yml` sob `commands:` | Construído no código usando `Command::new(...)` |
-| **Permissões** | Vinculado no `plugin.yml` ou verificado via `player.hasPermission()` | Nó de permissão explícito vinculado durante o `register_command()` |
-| **Autocompletar (Tab Completion)** | Comparação manual de strings no `TabCompleter` | Autocompletar automático no lado do cliente baseado na árvore |
-| **Subcomandos** | `if (args[0].equalsIgnoreCase("..."))` manual | Nós de árvore `Command` aninhados |
+| **Declaration** | Declared in `plugin.yml` under `commands:` | Constructed in code using `Command::new(...)` |
+| **Permissions** | Linked in `plugin.yml` or checked via `player.hasPermission()` | Explicit permission node bound during `register_command()` |
+| **Tab Completion** | Manual string matching in `TabCompleter` | Automatic tree-based client-side tab completion |
+| **Subcommands** | Manual `if (args[0].equalsIgnoreCase("..."))` | Nested `Command` tree nodes |
 
 ---
 
-## Comparação de Código: Comando Simples
+## Code Comparison: Simple Command
 
-Compare o registro de um comando `/feed` no Bukkit vs. Pumpkin:
+Compare registering a `/feed` command in Bukkit vs. Pumpkin:
 
-### 1. Implementação no Bukkit (Java)
+### 1. Bukkit Implementation (Java)
 
 ```java [FeedCommand.java]
 // 1. Registered in plugin.yml:
@@ -49,7 +49,7 @@ public class FeedCommand implements CommandExecutor {
 }
 ```
 
-### 2. Implementações no Pumpkin
+### 2. Pumpkin Implementations
 
 ::: code-group
 

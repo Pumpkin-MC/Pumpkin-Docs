@@ -1,8 +1,8 @@
-# Dados do Jogador e Jogabilidade
+# Player Data & Gameplay
 
-As configurações para salvar dados persistentes dos jogadores, conquistas (advancements), sincronização de receitas e recursos sazonais divertidos são definidas no `pumpkin.toml`.
+Settings for saving persistent player data, advancements, recipe synchronization, and fun seasonal features are configured in `pumpkin.toml`.
 
-## Configuração
+## Configuration
 
 :::code-group
 
@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -23,19 +24,20 @@ april_fools = true
 
 :::
 
-### Dados do Jogador
+### Player Data
 
-- **`save_player_data`**: Se os dados persistentes dos jogadores (inventário, localização, vida) são salvos em disco (padrão: `true`).
-- **`save_player_cron_interval`**: Intervalo de tempo em segundos entre salvamentos periódicos automáticos dos dados de jogadores online (padrão: `300` segundos / 5 minutos).
+- **`save_player_data`**: Whether persistent player data (inventory, location, health) is saved to disk (default: `true`).
+- **`save_player_cron_interval`**: Time interval in seconds between automatic periodic saves of online player data (default: `300` seconds / 5 minutes).
 
-### Conquistas (Advancements)
+### Advancements
 
-- **`save_advancements`**: Se o progresso de conquistas dos jogadores é monitorado e salvo em disco (padrão: `true`).
+- **`enabled`**: Whether advancements can be earned and shown to players (default: `true`).
+- **`save_advancements`**: Whether player advancement progress is tracked and saved to disk (default: `true`).
 
-### Receitas
+### Recipes
 
-- **`send_recipes`**: Se as receitas de criação (crafting) e fundição são sincronizadas com os clientes conectados, habilitando o livro de receitas no cliente (padrão: `true`).
+- **`send_recipes`**: Whether crafting and smelting recipes are synchronized with connected clients, enabling the client-side recipe book (default: `true`).
 
-### Recursos Divertidos
+### Fun Features
 
-- **`april_fools`**: Se os easter eggs e recursos sazonais do Dia da Mentira (1º de abril) estão ativados (padrão: `true`).
+- **`april_fools`**: Whether fun and seasonal April Fools easter eggs and features are enabled (default: `true`).

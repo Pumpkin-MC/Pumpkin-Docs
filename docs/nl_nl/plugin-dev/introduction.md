@@ -1,14 +1,13 @@
-# Pumpkin Plugin Ontwikkeling
+# Pumpkin Plugin Development
 
 ::: warning
-De Pumpkin Plugin API bevindt zich nog in een zeer vroeg ontwikkelingsstadium en kan op elk moment veranderen.
-Als je problemen ondervindt, neem dan contact op via [onze discord](https://discord.gg/aaNuD6rFEe)
+The Pumpkin Plugin API is still in a very early stage of development and may change at any time.
+If you run into any issues please reach out on [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/aaNuD6rFEe)).
 :::
 
-Pumpkin Plugins integreren op een zeer diep niveau met de server software, waardoor veel dingen mogelijk zijn die op
-andere server software niet mogelijk zouden zijn.
-
-De Pumpkin Plugin API haalt inspiratie uit de Spigot/Bukkit plugin API op veel plaatsen, dus als je eerdere ervaring hebt met deze en ervaring hebt met Rust, Java, Python, C#, Go, C, Kotlin, D of Zig ontwikkeling, zou je vrij gemakkelijk plugins voor Pumpkin moeten kunnen schrijven :smile:
+The Pumpkin Plugin API takes inspiration from the Spigot/Bukkit plugin API in many places,
+so if you have previous experience with these and have experience with Rust, Java, Python, C#, Go, C, Kotlin, D, Zig, or TypeScript development,
+you should have a pretty easy time writing plugins for Pumpkin. :smile:
 
 * [Rust API](https://github.com/Pumpkin-MC/Pumpkin)
 * [Java API](https://github.com/Pumpkin-MC/pumpkin-api-java)
@@ -20,4 +19,3 @@ De Pumpkin Plugin API haalt inspiratie uit de Spigot/Bukkit plugin API op veel p
 * [D API](https://github.com/Pumpkin-MC/pumpkin-api-d)
 * [Zig API](https://github.com/Pumpkin-MC/pumpkin-api-zig)
 * [TypeScript API](https://github.com/Pumpkin-MC/pumpkin-api-ts)
-

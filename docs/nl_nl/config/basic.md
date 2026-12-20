@@ -1,12 +1,9 @@
-# Basisconfiguratie
+# Configuration
 
-Vertegenwoordigt `pumpkin.toml`
+Pumpkin uses a single `pumpkin.toml` file to configure all aspects of the server. Below is the complete structure of the configuration file with all available sections and default values.
 
-## Serveradres
+## Complete Default `pumpkin.toml`
 
-Het adres om de server aan te binden.
-
-:::code-group
 ```toml
 seed = "1790155153199293024"
 default_difficulty = "Normal"
@@ -261,199 +258,30 @@ endpoint = "https://telemetry.pumpkinmc.org/v1/heartbeat"
 interval_secs = 300
 public = false
 ```
-:::
 
-## Seed
+## Settings Breakdown
 
-De seed voor wereldgeneratie.
+### Top-Level Settings
 
-:::code-group
-```toml [pumpkin.toml] {2}
-seed = ""
-```
-:::
-
-## Maximaal aantal spelers
-
-Het maximale aantal spelers dat op de server is toegestaan.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-[networking.java]
-max_players = 100000
-```
-:::
-
-## Zichtafstand
-
-De maximale zichtafstand voor spelers.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-[networking.java]
-view_distance = 10
-```
-:::
-
-## Simulatieafstand
-
-De maximale simulatieafstand voor spelers.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-[networking.java]
-simulation_distance = 10
-```
-:::
-
-## Standaard moeilijkheidsgraad
-
-De standaard moeilijkheidsgraad van het spel.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-default_difficulty = "Normal"
-```
-:::
-
-
-```toml
-Peaceful
-Easy
-Normal
-Hard
-```
-
-## Operationeel permissieniveau
-
-Het op-niveau dat wordt toegewezen door het `/op`-commando.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-op_permission_level = 4
-```
-:::
-
-## Nether toestaan
-
-Of de Nether-dimensie is ingeschakeld.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-allow_nether = true
-```
-:::
-
-## End toestaan
-
-Of de End-dimensie is ingeschakeld.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-allow_end = true
-```
-:::
-
-## Hardcore
-
-Of de server in hardcore modus is.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-hardcore = false
-```
-:::
-
-## Online modus
-
-Of de online modus is ingeschakeld. Vereist geldige Minecraft-accounts.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-[networking.java]
-online_mode = true
-```
-:::
-
-## Encryptie
-
-Of pakketversleuteling is ingeschakeld.
-
-> [!IMPORTANT]
-> Vereist wanneer de online modus is ingeschakeld.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-[networking.java]
-encryption = true
-```
-:::
-
-## Motd
-
-De beschrijving van de server die wordt weergegeven op het status scherm.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-[networking.java]
-motd = "A Blazingly fast Pumpkin Server!"
-```
-:::
-
-## TPS
-
-De doel-tickrate van de server.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-tps = 20.0
-```
-:::
-
-## Standaard spelmodus
-
-De standaard spelmodus voor spelers.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-default_gamemode = "Survival"
-```
-:::
-
-```toml
-Undefined
-Survival
-Creative
-Adventure
-Spectator
-```
-
-## IP-scrubbing
-
-Of spelers-IP's uit logs moeten worden verwijderd.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-scrub_ips = true
-```
-:::
-
-## Favicon gebruiken
-
-Of een server-favicon moet worden gebruikt of niet.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-use_favicon = true
-```
-:::
-
-## Favicon-pad
-
-Het pad naar de favicon van de server.
-
-:::code-group
-```toml [pumpkin.toml] {2}
-favicon_path = "icon.png"
-```
-:::
+- **`seed`**: Seed string for world generation.
+- **`default_difficulty`**: Default difficulty (`"Peaceful"`, `"Easy"`, `"Normal"`, `"Hard"`).
+- **`op_permission_level`**: Default permission level assigned to operators (1-4).
+- **`allow_nether`**: Whether the Nether dimension is enabled.
+- **`allow_end`**: Whether the End dimension is enabled.
+- **`hardcore`**: Enables hardcore mode (players cannot respawn in survival).
+- **`tps`**: Target ticks per second (default: `20.0`).
+- **`default_gamemode`**: Default game mode (`"Survival"`, `"Creative"`, `"Adventure"`, `"Spectator"`).
+- **`force_gamemode`**: Force players to join in the default gamemode.
+- **`scrub_ips`**: Anonymize player IP addresses in logs.
+- **`use_favicon`**: Enable server icon (`icon.png`).
+- **`favicon_path`**: Optional file path to a custom server favicon icon.
+- **`default_level_name`**: Name of the main world directory (default: `"world"`).
+- **`allow_chat_reports`**: Enable signed chat reporting (requires `networking.java.online_mode = true`).
+- **`white_list`**: Enable server whitelist.
+- **`enforce_whitelist`**: Kick non-whitelisted players when whitelist is toggled on.
+- **`accepts_transfers`**: Whether this server accepts incoming player transfers from other servers (default: `true`, also accepts `accepts-transfers`).
+- **`allow_flight`**: Whether players are allowed to fly in Survival mode or float in non-flying vehicles (default: `false`, also accepts `allow-flight`).
+- **`spawn_protection`**: Radius in blocks around the world spawn point where players without operator privileges cannot break or place blocks. Set to `0` to disable spawn protection (default: `16`).
+- **`status_contact_details`**: Contact details shown in the server list, like vanilla's `status-contact-details`. Left out of the status response when empty (default: `""`).
+- **`initial_enabled_packs`**: Data packs a new world starts with, like vanilla's `initial-enabled-packs`. To enable an experiment such as `minecart_improvements`, `redstone_experiments` or `trade_rebalance`, add its pack ID to the list before creating the world. The standalone server binary does not include the experiment files. Place the complete pack directory under `assets/datapack/data/minecraft/datapacks/` in the server working directory. For example, Pumpkin looks for `assets/datapack/data/minecraft/datapacks/minecart_improvements/pack.mcmeta`. Existing worlds keep the packs in their `level.dat` (default: `["vanilla"]`).
+- **`initial_disabled_packs`**: Data packs a new world starts without, like vanilla's `initial-disabled-packs` (default: `[]`).

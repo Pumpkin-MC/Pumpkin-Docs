@@ -1,35 +1,35 @@
-# Criando um Novo Projeto
+# Creating a new project
 
-Plugins Pumpkin utilizam o sistema de build [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html).
+Pumpkin plugins use the [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) build system.
 
-O código completo para este plugin pode ser encontrado como um [modelo no GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
+The complete code for this plugin can be found as a [template on GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
 
-## Instalando a toolchain
+## Installing the toolchain
 
-Antes de podermos compilar um plugin, precisamos ter o target `wasm32-wasip3` instalado. Você pode instalá-lo
-executando:
+Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
+by running:
 
 ```bash
 rustup target add wasm32-wasip3
 ```
 
-## Inicializando um novo crate
+## Initializing a new crate
 
-Primeiro, precisamos criar uma nova pasta para o projeto. Você pode fazer isso executando o seguinte comando na pasta que você criou:
+First we need to create a new project folder. You can do this by running this command in the folder you created:
 
 ```bash
-cargo new <nome-do-projeto> --lib
+cargo new <project-name> --lib
 ```
 
-Depois disso, vamos criar um novo diretório chamado `.cargo` e adicionar nele um arquivo `config.toml` com o seguinte
-conteúdo:
+After adding this, we want to create a new directory called `.cargo` and add in a `config.toml` file with the following
+contents
 
 ```toml [config.toml]
 [build]
 target = "wasm32-wasip3"
 ```
 
-No total, a estrutura da sua nova pasta deverá ficar assim:
+Altogether your new folder structure should look like this:
 
 ```bash
 ├── .cargo/
@@ -40,9 +40,9 @@ No total, a estrutura da sua nova pasta deverá ficar assim:
 └── Cargo.lock
 ```
 
-## Configurando o crate
+## Configuring the crate
 
-Como os plugins Pumpkin são carregados em tempo de execução como bibliotecas dinâmicas, precisamos dizer ao Cargo para construir esse crate dessa forma.
+Since Pumpkin plugins are loaded at runtime as dynamic libraries, we need to tell Cargo to build this crate as one.
 :::code-group
 
 ```toml [Cargo.toml]
@@ -59,7 +59,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Em seguida, precisamos adicionar algumas dependências básicas do [crates.io](https://crates.io):
+Next we need to add some basic dependencies from [crates.io](https://crates.io):
 :::code-group
 
 ```toml [Cargo.toml]
@@ -73,15 +73,15 @@ crate-type = ["cdylib"]
 
 [dependencies]
 // [!code ++:3]
-# Este é o crate de API que facilita a criação de plugins e contém as definições WIT
+# This is the api crate that makes creating plugins easier, and has wit definitions
 pumpkin-plugin-api = "0.3.0+26.4-26.70"
 tracing = "0.1"
 ```
 
 :::
 
-Para melhorar o desempenho e reduzir o tamanho dos arquivos, recomendamos habilitar a Otimização em Tempo de Link (LTO).  
-Esteja ciente de que isso aumentará o tempo de compilação.
+For improved performance and smaller file sizes, we recommend enabling Link-Time Optimization (LTO).
+Be aware that this will increase compilation time.
 :::code-group
 
 ```toml [Cargo.toml]
@@ -90,4 +90,4 @@ lto = true
 ```
 
 :::
-<small>Habilita LTO apenas para builds release.</small>
+<small>Enables LTO only for release builds.</small>

@@ -1,121 +1,63 @@
-﻿# Kaynak packet
+# Resource Pack
 
-Sunucular, oyunun istemci tarafındaki görünümünü değiştirmek için istemcilere kaynak packet gönderebilir. Pumpkin, kaynak packet tamamen yapılandırmanıza olanak tanır.
+Pumpkin supports serving resource packs to Java and Bedrock clients. Resource pack options are configured under `[resource_pack.java]` and `[resource_pack.bedrock]` in `pumpkin.toml`.
 
-> [!TIP]
-> Kaynak packet [PackSquash](https://packsquash.aylas.org/) kullanarak küçültün! Bu, istemcilerin kaynak packet daha hızlı indirmesine yardımcı olabilir.
-
-## Kaynak packet Yapılandırma
-
-#### `enabled`: Boolean
-
-Kaynak packet etkin olup olmadığı.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[resource_pack.java]
-enabled = true
-```
-
-:::
-
-#### `resource_pack_url`: String
-
-Kaynak packet doğrudan indirme URL'si.
-
-> [!TIP]
-> Kaynak packet ücretsiz olarak [MCPacks](https://mc-packs.net/) üzerinde barındırabilirsiniz.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[resource_pack.java]
-enabled = true
-resource_pack_url = "[your download URL here]"
-```
-
-:::
-
-#### `resource_pack_sha1`: String
-
-Kaynak packet SHA1 hash'i.
-
-> [!IMPORTANT]
-> Zorunlu olmasa da bu alanı belirtmelisiniz; aksi halde istemci, kaynak packet değişiklik olmasa bile sunucuya her katıldığında kaynak packet yeniden indirir.
-
-> [!WARNING]
-> Kaynak packet değiştirdiğinizde bu alanı güncellediğinizden emin olun.
-
-::: details Kaynak packet SHA1 hash'ini nasıl alırım?
-::: code-group
-
-```powershell [Windows (PowerShell)]
-Get-FileHash [file] SHA1
-```
-
-```shell [Mac OS]
-shasum -a 1 [file]
-```
-
-```shell [Linux]
-sha1sum [file]
-```
-
-:::
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[resource_pack.java]
-enabled = true
-resource_pack_sha1 = "[your hash here]"
-```
-
-:::
-
-#### `prompt_message`: String
-
-Kullanıcıya kaynak packet indirmesi istendiğinde gösterilecek mesaj.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[resource_pack.java]
-enabled = true
-prompt_message = "[your message here]"
-```
-
-:::
-
-#### `force`: Boolean
-
-İstemciyi kaynak packet indirmeye zorlayıp zorlamaması. İstemci indirmeyi reddederse sunucudan atılır.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[resource_pack.java]
-enabled = true
-force = false
-```
-
-:::
-
-## Varsayılan Yapılandırma
-
-Varsayılan olarak istemcilere kaynak packet gönderilmez.
+## Java Resource Pack
 
 :::code-group
 
 ```toml [pumpkin.toml]
 [resource_pack.java]
 enabled = false
-resource_pack_url = ""
-resource_pack_sha1 = ""
+url = ""
+sha1 = ""
 prompt_message = ""
 force = false
 ```
 
 :::
 
+### Options
+
+- **`enabled`**: Enable serving resource pack to Java clients.
+- **`url`**: Direct download URL for the Java resource pack zip.
+- **`sha1`**: SHA-1 checksum of the resource pack zip file.
+- **`prompt_message`**: Message shown to players when prompted to download.
+- **`force`**: Disconnect players who decline the resource pack download.
+
+## Bedrock Resource Pack
+
+:::code-group
+
+```toml [pumpkin.toml]
+[resource_pack.bedrock]
+enabled = false
+force = false
+packs = [
+  # { uuid = "00000000-0000-0000-0000-000000000000", version = "1.0.0", size = 1048576, download_url = "https://example.com/pack.mcpack", path = "resource_packs/pack.mcpack" }
+]
+```
+
+:::
+
+### Options
+
+- **`enabled`**: Enable resource packs for Bedrock clients.
+- **`force`**: Force Bedrock clients to download required packs before joining.
+- **`packs`**: Array of Bedrock resource pack definitions.
+
+### Bedrock Pack Fields
+
+Each pack in the `packs` array accepts the following properties:
+
+- **`uuid`**: (Required) Unique identifier (UUID) for the Bedrock pack matching its `manifest.json`.
+- **`version`**: (Required) Version string of the pack (e.g. `"1.0.0"`).
+- **`size`**: (Required) File size of the pack archive in bytes.
+- **`download_url`**: (Required) Direct download URL for the `.mcpack` or archive file (can be empty `""` when streaming a local pack from the server).
+- **`path`**: (Optional) Filesystem path on the server to the local pack archive (`.mcpack` or `.zip`). When set (or when a matching file exists at `resource_packs/<uuid>_<version>.mcpack`, `resource_packs/<uuid>_<version>.zip`, `resource_packs/<uuid>.mcpack`, or `resource_packs/<uuid>.zip`), Pumpkin streams the pack directly to connecting Bedrock clients in chunks.
+- **`content_key`**: (Optional) Decryption key for encrypted marketplace/custom packs.
+- **`sub_pack_name`**: (Optional) Sub-pack name within the pack to activate.
+- **`content_id`**: (Optional) Content identifier string.
+- **`has_scripts`**: (Optional) Whether the pack contains client scripts (`true`/`false`, default: `false`).
+- **`addon_pack`**: (Optional) Whether the pack is marked as an addon pack (default: `false`).
+- **`rtx_enabled`**: (Optional) Whether ray tracing / RTX features are enabled for the pack (default: `false`).

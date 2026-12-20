@@ -1,39 +1,39 @@
-# Events von Bukkit migrieren
+# Migrating Events from Bukkit
 
-In Bukkit werden Events verarbeitet, indem Klassen erstellt werden, die `Listener` implementieren, und Methoden mit `@EventHandler` annotiert werden.
+In Bukkit, events are handled by creating classes that implement `Listener` and annotating methods with `@EventHandler`.
 
-In Pumpkin sind Event-Handler Strukturen (Structs) oder Objekte, die explizit über `context.register_event_handler(...)` registriert werden. Zudem unterscheidet Pumpkin zwischen **blockierenden** und **nicht-blockierenden** Events, um die Nebenläufigkeit (Concurrency) des Servers zu maximieren.
+In Pumpkin, event handlers are structs or objects registered explicitly via `context.register_event_handler(...)`. Pumpkin also differentiates between **Blocking** and **Non-blocking** events to maximize server concurrency.
 
 ---
 
-## Wesentliche Unterschiede
+## Key Differences
 
-| Merkmal | Bukkit / Spigot | Pumpkin |
+| Feature | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Listener-Deklaration** | `@EventHandler`-Annotation an Methoden | Implementierung des Traits / Interface `EventHandler<E>` |
-| **Registrierung** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
-| **Ausführungsmodell** | Ausführung auf dem Haupt-Thread (`EventPriority`) | Wahl zwischen **blockierend** (sequenziell/abbrechbar) und **nicht-blockierend** (nebenläufig) |
-| **Abbrechen von Events** | `event.setCancelled(true)` | `cancelled = true` per `event.update(...)` in einem blockierenden Handler setzen |
+| **Listener Declaration** | `@EventHandler` annotation on methods | `EventHandler<E>` trait / interface implementation |
+| **Registration** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
+| **Execution Model** | Main thread execution (`EventPriority`) | Choice between **Blocking** (sequential/cancellable) and **Non-blocking** (concurrent) |
+| **Cancellation** | `event.setCancelled(true)` | Set `cancelled = true` with `event.update(...)` in a blocking handler |
 
 ---
 
-## Blockierende vs. Nicht-blockierende Events in Pumpkin
+## Blocking vs. Non-Blocking Events in Pumpkin
 
-Im Gegensatz zu Bukkit, wo alle Event-Handler sequenziell auf dem Haupt-Server-Thread laufen, kannst du in Pumpkin festlegen, ob ein Event-Handler **blockierend** ist:
+Unlike Bukkit where all event handlers run sequentially on the main server thread, Pumpkin lets you specify whether an event handler is **blocking**:
 
 ```rust
-// Registrierungssignatur in Rust:
+// Registration signature in Rust:
 context.register_event_handler(handler, priority, is_blocking);
 ```
 
-- **Blockierend (`is_blocking = true`)**: Wird in sequenzieller Prioritätsreihenfolge ausgeführt. Kann Event-Daten ändern (z. B. die Beitrittsnachricht bearbeiten) oder das Event abbrechen.
-- **Nicht-blockierend (`is_blocking = false`)**: Wird nebenläufig über Worker-Threads hinweg ausgeführt. Ideal für Logging, Metriken oder externe Benachrichtigungen, bei denen kein Abbruch des Events erforderlich ist.
+- **Blocking (`is_blocking = true`)**: Executes in sequential priority order. Can modify event data (e.g. edit join message) or cancel the event.
+- **Non-blocking (`is_blocking = false`)**: Executes concurrently across worker threads. Ideal for logging, metrics, or external notifications where cancellation is not needed.
 
 ---
 
-## Code-Vergleich: Spieler-Beitritts-Event
+## Code Comparison: Player Join Event
 
-### 1. Bukkit-Implementierung (Java)
+### 1. Bukkit Implementation (Java)
 
 ```java [JoinListener.java]
 public class JoinListener implements Listener {
@@ -48,7 +48,7 @@ public class JoinListener implements Listener {
 // getServer().getPluginManager().registerEvents(new JoinListener(), this);
 ```
 
-### 2. Pumpkin-Implementierungen
+### 2. Pumpkin Implementations
 
 ::: code-group
 
@@ -86,7 +86,7 @@ impl Plugin for MyPlugin {
     }
 
     async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
-        // Registriere blockierenden Event-Handler mit Normal-Priorität
+        // Register blocking event handler with Normal priority
         context.register_event_handler(JoinHandler, EventPriority::Normal, true);
         Ok(())
     }

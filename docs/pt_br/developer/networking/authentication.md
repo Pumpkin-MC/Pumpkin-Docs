@@ -1,53 +1,53 @@
-## Autenticação
+# Authentication
 
-### Por que a autenticação é necessária
+## Why authentication
 
-Contas offline, ou seja, contas geradas a partir do nome de usuário de um jogador sem entrar em contato com um servidor de autorização ou autenticação, podem ter qualquer nickname escolhido. Isso, sem plugins adicionais, significa que jogadores podem se passar por outros jogadores, incluindo aqueles com permissões de operador.
+Offline accounts, that is, accounts generated from a player's username without contacting an authorization or authentication server, can have any nickname chosen. This, without additional plugins, means that players can impersonate other players, including those with operator permissions.
 
-### Servidor Offline
+## Offline server
 
-Por padrão, `online_mode` está ativado na configuração. Isso habilita a autenticação, desabilitando contas offline. Se você deseja permitir contas offline, pode desabilitar `online_mode` no arquivo `pumpkin.toml`.
+By default, `online_mode` is enabled in the configuration (`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`). This enables authentication, disabling offline accounts. If you want to allow offline accounts, you can disable `online_mode` in `pumpkin.toml`.
 
-### Como funciona a autenticação Yggdrasil
+## How Yggdrasil Auth works
 
-1. O cliente obtém um token de autenticação e UUID do launcher.
-2. O cliente, durante o carregamento, obtém dados do servidor de autorização/autenticação usando o token de autenticação, como várias chaves de assinatura e a lista de servidores bloqueados.
-3. O cliente, ao entrar no servidor, envia uma solicitação de entrada para os servidores de autorização/autenticação. Os servidores Mojang podem negar essa solicitação se a conta estiver banida.
-4. O cliente envia sua identificação para o servidor em um pacote.
-5. O servidor, com base nessa identificação, envia uma solicitação `hasJoined` para os servidores de autorização/autenticação. Se for bem-sucedido, ele obtém as informações do jogador, como a skin.
+1. The client gets an authentication token and UUID from the launcher.
+2. The client, during loading, fetches data from the authorization/authentication server using the authentication token, such as various signing keys and the list of blocked servers.
+3. The client, when joining the server, sends a join request to the authorization/authentication servers. Mojang servers can deny this request if the account is banned.
+4. The client sends its identification to the server in a packet.
+5. The server, based on this identification, sends a `hasJoined` request to the authorization/authentication servers. If it succeeds, it obtains the player information, such as the skin.
 
-### Servidor de Autenticação Personalizado
+## Custom Authentication Server
 
-Pumpkin suporta servidores de autenticação personalizados. Você pode substituir a URL de autenticação no arquivo `pumpkin.toml`.
+Pumpkin supports custom authentication servers and fallbacks configured in `pumpkin.toml` under `[networking.java.authentication]`.
 
-#### Como funciona a autenticação no Pumpkin
+### How Pumpkin Authentication Works
 
-1. **Requisição GET:** Pumpkin envia uma requisição GET para a URL de autenticação especificada.
-2. **Código de status 200:** Se a autenticação for bem-sucedida, o servidor responde com o código de status 200.
-3. **Parse do Perfil de Jogo em JSON:** O Pumpkin analisa o perfil de jogo em JSON retornado na resposta.
+1. **GET Request:** Pumpkin sends a GET request to the specified authentication URL.
+2. **Status Code 200:** If the authentication is successful, the server responds with a status code of 200.
+3. **Parse JSON Game Profile:** Pumpkin parses the JSON game profile returned in the response.
 
-#### Perfil de Jogo
+### Game Profile
 
 ```rust
 struct GameProfile {
     id: UUID,
     name: String,
     properties: Vec<Property>,
-    profile_actions: Option<Vec<ProfileAction>>, // Opcional, presente apenas quando ações são aplicadas
+    profile_actions: Option<Vec<ProfileAction>>, // Optional, only present when actions are applied
 }
 ```
 
-##### Propriedade
+#### Property
 
 ```rust
 struct Property {
     name: String,
-    value: String, // Codificado em Base64
-    signature: Option<String>, // Opcional, codificado em Base64
+    value: String, // Base64 encoded
+    signature: Option<String>, // Optional, Base64 encoded
 }
 ```
 
-##### Ação de Perfil
+#### Profile Action
 
 ```rust
 enum ProfileAction {

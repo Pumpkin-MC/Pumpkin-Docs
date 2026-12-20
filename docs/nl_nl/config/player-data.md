@@ -1,8 +1,8 @@
-# Spelergegevens & Gameplay
+# Player Data & Gameplay
 
-Instellingen voor het opslaan van persistente spelergegevens, advancements, receptsynchronisatie en leuke seizoensgebonden functies worden geconfigureerd in `pumpkin.toml`.
+Settings for saving persistent player data, advancements, recipe synchronization, and fun seasonal features are configured in `pumpkin.toml`.
 
-## Configuratie
+## Configuration
 
 :::code-group
 
@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -23,19 +24,20 @@ april_fools = true
 
 :::
 
-### Spelergegevens
+### Player Data
 
-- **`save_player_data`**: Of persistente spelergegevens (inventaris, locatie, levenspunten) worden opgeslagen op schijf (standaard: `true`).
-- **`save_player_cron_interval`**: Tijdsinterval in seconden tussen periodieke automatische opslag van gegevens van online spelers (standaard: `300` seconden / 5 minuten).
+- **`save_player_data`**: Whether persistent player data (inventory, location, health) is saved to disk (default: `true`).
+- **`save_player_cron_interval`**: Time interval in seconds between automatic periodic saves of online player data (default: `300` seconds / 5 minutes).
 
 ### Advancements
 
-- **`save_advancements`**: Of de voortgang van advancements van spelers wordt bijgehouden en opgeslagen op schijf (standaard: `true`).
+- **`enabled`**: Whether advancements can be earned and shown to players (default: `true`).
+- **`save_advancements`**: Whether player advancement progress is tracked and saved to disk (default: `true`).
 
-### Recepten
+### Recipes
 
-- **`send_recipes`**: Of crafting- en smelting-recepten worden gesynchroniseerd met verbonden clients, waardoor het receptenboek aan de clientzijde werkt (standaard: `true`).
+- **`send_recipes`**: Whether crafting and smelting recipes are synchronized with connected clients, enabling the client-side recipe book (default: `true`).
 
-### Leuke functies
+### Fun Features
 
-- **`april_fools`**: Of leuke en seizoensgebonden 1-april-easter-eggs en -functies zijn ingeschakeld (standaard: `true`).
+- **`april_fools`**: Whether fun and seasonal April Fools easter eggs and features are enabled (default: `true`).

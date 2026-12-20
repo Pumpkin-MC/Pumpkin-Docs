@@ -1,62 +1,15 @@
-﻿# Sıkıştırma
+# Compression
 
-Sıkıştırma, packets boyutunu azaltmak için kullanılır. Bu, sunucu tarafında bant genişliğini azaltır ve daha yavaş internet bağlantısına sahip oyunculara yardımcı olur.
+Packet compression reduces bandwidth usage for both Java and Bedrock clients. In `pumpkin.toml`, compression is configured independently for Java and Bedrock networking, as well as world chunk compression.
 
-## Sıkıştırmayı Yapılandırma
+## Network Compression
 
-#### `enabled`: Boolean
-
-packet sıkıştırmasının etkin olup olmadığını belirler.
-
-> [!TIP]
-> Sunucu bir proxy arkasındaysa sıkıştırmayı devre dışı bırakmak faydalı olabilir.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[packet_compression]
-enabled = true
-```
-
-:::
-
-#### `threshold`: Integer (0-1024)
-
-Sunucunun packet sıkıştırmayı denemeden önceki minimum packet boyutu.
-
-> [!CAUTION]
-> Bu değeri artırmak daha yavaş bağlantıya sahip oyuncuları olumsuz etkileyebilir.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[packet_compression]
-threshold = 256
-```
-
-:::
-
-#### `level`: Integer (0-9)
-
-0 ile 9 arasında bir değer: 0 sıkıştırmayı devre dışı bırakır, 1 en hızlı sıkıştırmadır (boyut pahasına), 9 ise maksimum sıkıştırmadır (hız pahasına).
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[packet_compression]
-level = 4
-```
-
-:::
-
-## Varsayılan yapılandırma
-
-Varsayılan olarak sıkıştırma etkindir.
+### Java Edition
 
 :::code-group
 
 ```toml [pumpkin.toml]
-[packet_compression]
+[networking.java.compression]
 enabled = true
 threshold = 256
 level = 4
@@ -64,3 +17,41 @@ level = 4
 
 :::
 
+### Bedrock Edition
+
+:::code-group
+
+```toml [pumpkin.toml]
+[networking.bedrock.compression]
+enabled = true
+threshold = 256
+level = 4
+```
+
+:::
+
+### Configuration Options
+
+- **`enabled`**: Enables network packet compression.
+- **`threshold`**: Minimum packet payload size (in bytes) required before triggering compression.
+- **`level`**: Compression level (0 to 9, where higher values trade CPU time for smaller packet sizes).
+
+## World Chunk Compression
+
+Chunk compression settings control how stored world chunk data is compressed on disk when `[world.chunk]` is configured with `type = "anvil"` (the default chunk format is `"pump"`).
+
+:::code-group
+
+```toml [pumpkin.toml]
+[world.chunk]
+type = "anvil"
+
+[world.chunk.compression]
+algorithm = "LZ4"
+level = 6
+```
+
+:::
+
+- **`algorithm`**: Compression algorithm used for chunk data. Supported options are `"LZ4"`, `"ZLib"`, `"GZip"`, and `"Custom"` (default: `"LZ4"`).
+- **`level`**: Compression level for chunk data (default: `6`).

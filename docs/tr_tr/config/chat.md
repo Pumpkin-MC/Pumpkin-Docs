@@ -1,8 +1,8 @@
-# Sohbet ve Anti-Spam
+# Chat & Anti-Spam
 
-Pumpkin, `pumpkin.toml` dosyasındaki `[chat]` altında özelleştirilebilir oyun içi sohbet biçimlendirmesi ve yerleşik anti-spam koruması sağlar.
+Pumpkin provides customizable in-game chat formatting and built-in anti-spam protection under `[chat]` in `pumpkin.toml`.
 
-## Yapılandırma
+## Configuration
 
 :::code-group
 
@@ -13,6 +13,8 @@ format = "<{DISPLAYNAME}> {MESSAGE}"
 [chat.anti_spam]
 enabled = true
 spam_threshold = 200
+# chat_spam_threshold_seconds = 10
+# command_spam_threshold_seconds = 10
 message_cost = 20
 decay_per_tick = 1
 ops_bypass = true
@@ -20,20 +22,22 @@ ops_bypass = true
 
 :::
 
-### Sohbet Ayarları
+### Chat Settings
 
-- **`format`**: Sohbet mesajı biçim dizesi (varsayılan: `"<{DISPLAYNAME}> {MESSAGE}"`).
-  - `{DISPLAYNAME}`: Oyuncunun görünen adı.
-  - `{MESSAGE}`: Sohbet mesajı metni.
+- **`format`**: The chat message format string (default: `"<{DISPLAYNAME}> {MESSAGE}"`).
+  - `{DISPLAYNAME}`: Player display name.
+  - `{MESSAGE}`: Chat message text.
   > [!NOTE]
-  > Güvenli sohbet raporlama (`allow_chat_reports = true`) etkinleştirildiğinde özel sohbet biçimlendirmesi uygulanmaz.
+  > Custom chat formatting does not apply when secure chat reporting (`allow_chat_reports = true`) is enabled.
 
-### Anti-Spam Koruması
+### Anti-Spam Protection
 
-Pumpkin, sunucuyu spam yapan oyunculardan ve bot akınlarından korumak için sızdıran kova (leaky-bucket) tabanlı bir spam sayacı uygular:
+Pumpkin implements a leaky-bucket spam counter to protect the server from spamming players and bot floods:
 
-- **`enabled`**: Anti-spam korumasının etkin olup olmadığı (varsayılan: `true`).
-- **`spam_threshold`**: Bir oyuncunun sunucudan atılmasına (kick) neden olacak tick cinsinden spam sayacı eşiği (varsayılan: `200` tick).
-- **`message_cost`**: Gönderilen her sohbet mesajı veya komut için oyuncunun spam sayacına eklenen miktar (varsayılan: `20` tick).
-- **`decay_per_tick`**: Her sunucu tick'inde oyuncunun spam sayacından düşülen miktar (varsayılan: `1` tick).
-- **`ops_bypass`**: Sunucu operatörlerinin anti-spam kontrollerini atlayıp atlamayacağı (varsayılan: `true`).
+- **`enabled`**: Whether anti-spam protection is active (default: `true`).
+- **`spam_threshold`**: Legacy tick-based spam counter threshold at which a player will be kicked (default: `200` ticks).
+- **`chat_spam_threshold_seconds`**: (Optional) Chat spam threshold in seconds (also accepts `chat-spam-threshold-seconds`). Overrides the legacy `spam_threshold` for chat messages when set (`seconds * 20` ticks).
+- **`command_spam_threshold_seconds`**: (Optional) Command spam threshold in seconds (also accepts `command-spam-threshold-seconds`). Overrides the legacy `spam_threshold` for commands when set (`seconds * 20` ticks).
+- **`message_cost`**: The amount added to the player's spam counter for each chat message or command sent (default: `20` ticks).
+- **`decay_per_tick`**: The amount decayed from the player's spam counter on each server tick (default: `1` tick).
+- **`ops_bypass`**: Whether server operators bypass anti-spam checks (default: `true`).

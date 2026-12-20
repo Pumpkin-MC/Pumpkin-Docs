@@ -1,113 +1,34 @@
 # Logging
 
-Pumpkin gibt dir Kontrolle darüber, was in die Logs geschrieben wird.
+Pumpkin provides customizable logging options in `pumpkin.toml`.
 
-## Logging konfigurieren
-
-#### `enabled`: Boolean
-
-Ob Logging aktiviert ist oder nicht.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[logging]
-enabled = true
-```
-
-:::
-
-#### `level`: Enum
-
-Die Protokoll‑Verbalität (Log‑Level). Mögliche Werte:
-
-- Off
-- Error
-- Warn
-- Info
-- Debug
-- Trace
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-level = "Debug"
-```
-
-:::
-
-#### `env`: Boolean
-
-Ob das Log‑Level über die Umgebungsvariable `RUST_LOG` gesteuert werden kann.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-env = true
-```
-
-:::
-
-#### `threads`: Boolean
-
-Ob Threads in Log‑Einträgen ausgegeben werden sollen.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-threads = false
-```
-
-:::
-
-#### `color`: Boolean
-
-Ob die Konsolenausgabe farbig erfolgen soll.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-color = false
-```
-
-:::
-
-#### `timestamp`: Boolean
-
-Ob ein Zeitstempel in den Log‑Nachrichten ausgegeben werden soll.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[logging]
-enabled = true
-timestamp = false
-```
-
-:::
-
-## Standardkonfiguration
-
-Standardmäßig ist Logging auf `Info` gesetzt und gibt farbige Ausgaben inklusive Threads und Zeitstempel aus.
+## Configuration
 
 :::code-group
 
 ```toml [pumpkin.toml]
 [logging]
 enabled = true
-level = "Info"
-env = false
-threads = true
+level = "info"
+threads = false
+thread_ids = false
+target = false
 color = true
 timestamp = true
+timestamp_format = "[hour]:[minute]:[second]"
+file = "latest.log"
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Master switch to enable or disable server logging (default: `true`).
+- **`level`**: Minimum log level for console and file output. Available levels are `"trace"`, `"debug"`, `"info"`, `"warn"`, `"error"`, and `"off"` (default: `"info"`). Can also be overridden with the `RUST_LOG` environment variable.
+- **`threads`**: Whether to include thread names in log messages (default: `false`).
+- **`thread_ids`**: Whether to include numeric thread IDs in log messages (default: `false`).
+- **`target`**: Whether to include module and component targets in log entries (default: `false`).
+- **`color`**: Whether to enable ANSI colored log output in the console (default: `true`).
+- **`timestamp`**: Whether to include timestamps in log entries (default: `true`).
+- **`timestamp_format`**: Timestamp format string using `time` format description syntax (default: `"[hour]:[minute]:[second]"`).
+- **`file`**: File path to write log output to (default: `"latest.log"`).

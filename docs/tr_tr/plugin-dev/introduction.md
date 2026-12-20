@@ -1,14 +1,13 @@
-# Pumpkin Eklenti Geliştirme
+# Pumpkin Plugin Development
 
 ::: warning
-Pumpkin Eklenti API'si hâlâ çok erken bir geliştirme aşamasındadır ve her an değişebilir.
-Herhangi bir sorunla karşılaşırsanız lütfen [Discord sunucumuzdan](https://discord.gg/aaNuD6rFEe) bize ulaşın.
+The Pumpkin Plugin API is still in a very early stage of development and may change at any time.
+If you run into any issues please reach out on [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/aaNuD6rFEe)).
 :::
 
-Pumpkin Eklentileri, sunucu yazılımıyla çok derin bir seviyede entegre olur ve diğer sunucu yazılımlarında mümkün
-olmayacak birçok şeye olanak tanır.
-
-Pumpkin Eklenti API'si birçok yerde Spigot/Bukkit eklenti API'sinden ilham alır; daha önce bunlarla deneyiminiz ve Rust, Java, Python, C#, Go, C, Kotlin, D veya Zig geliştirme tecrübeniz varsa Pumpkin için eklenti yazmanız oldukça kolay olacaktır. :smile:
+The Pumpkin Plugin API takes inspiration from the Spigot/Bukkit plugin API in many places,
+so if you have previous experience with these and have experience with Rust, Java, Python, C#, Go, C, Kotlin, D, Zig, or TypeScript development,
+you should have a pretty easy time writing plugins for Pumpkin. :smile:
 
 * [Rust API](https://github.com/Pumpkin-MC/Pumpkin)
 * [Java API](https://github.com/Pumpkin-MC/pumpkin-api-java)

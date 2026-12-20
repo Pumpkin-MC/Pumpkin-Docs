@@ -1,48 +1,20 @@
 # Query
 
-Das Query‑Protokoll ist eine einfache Möglichkeit, den Server nach seinem Status abzufragen. Pumpkin unterstützt das
-Query‑Protokoll vollständig.
+The Query protocol allows external applications (such as server lists or monitoring systems) to request status details from Pumpkin.
 
-## Query konfigurieren
-
-#### `enabled`: Boolean
-
-Ob auf Query‑Anfragen gehört werden soll oder nicht.
-
-:::code-group
-
-```toml [pumpkin.toml] {2}
-[networking.query]
-enabled = true
-```
-
-:::
-
-#### `port`: Integer (0‑65535) (optional)
-
-Auf welchem Port Query‑Anfragen entgegengenommen werden sollen. Wenn nicht angegeben, wird derselbe Port wie der
-Serverport verwendet.
-
-:::code-group
-
-```toml [pumpkin.toml] {3}
-[networking.query]
-enabled = true
-address = "0.0.0.0:12345"
-```
-
-:::
-
-## Standardkonfiguration
-
-Standardmäßig ist Query deaktiviert. Wenn es aktiviert ist und kein Port angegeben wurde, läuft es auf dem Server‑Port.
+## Configuration
 
 :::code-group
 
 ```toml [pumpkin.toml]
 [networking.query]
-enabled = true
+enabled = false
 address = "0.0.0.0:25565"
 ```
 
 :::
+
+### Configuration Options
+
+- **`enabled`**: Enables or disables the GS4 Query listener (default: `false`).
+- **`address`**: Network address and port to bind the Query listener to (default: `"0.0.0.0:25565"`).

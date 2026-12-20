@@ -1,8 +1,8 @@
-# Sunucu Bağlantıları
+# Server Links
 
-Minecraft istemcileri (1.21 sürümünden itibaren) duraklatma menüsünde ve oyun menülerinde tıklanabilir sunucu bağlantıları görüntüleyebilir. Standart ve özel sunucu bağlantılarını `pumpkin.toml` dosyasındaki `[server_links]` altında yapılandırabilirsiniz.
+Minecraft clients (since 1.21) can display clickable server links in the pause menu and game menus. Configure standard and custom server links under `[server_links]` in `pumpkin.toml`.
 
-## Yapılandırma
+## Configuration
 
 :::code-group
 
@@ -26,22 +26,22 @@ announcements = ""
 
 :::
 
-### Yapılandırma Seçenekleri
+### Configuration Options
 
-- **`enabled`**: Bağlanan istemcilere sunucu bağlantılarını iletmeyi etkinleştiren ana anahtar (varsayılan: `true`).
-- **`bug_report`**: Sunucu veya proje hata takipçisine giden bağlantı (varsayılan: `"https://github.com/Pumpkin-MC/Pumpkin/issues"`).
-- **`support`**: Teknik destek veya yardım masasına giden bağlantı.
-- **`status`**: Sunucu çalışma durumu/kesinti sayfasına giden bağlantı.
-- **`feedback`**: Oyuncu geri bildirim veya öneri sayfasına giden bağlantı.
-- **`community`**: Topluluk forumları veya grubuna giden bağlantı.
-- **`website`**: Resmi web sitesine giden bağlantı.
-- **`forums`**: Tartışma forumlarına giden bağlantı.
-- **`news`**: Sunucu blogu veya haber sayfasına giden bağlantı.
-- **`announcements`**: Duyurular sayfasına giden bağlantı.
+- **`enabled`**: Master switch to enable broadcasting server links to connecting clients (default: `true`).
+- **`bug_report`**: Link to server or project bug tracker (default: `"https://github.com/Pumpkin-MC/Pumpkin/issues"`).
+- **`support`**: Link to technical support or help desk.
+- **`status`**: Link to server uptime/status page.
+- **`feedback`**: Link to player feedback or suggestion page.
+- **`community`**: Link to community forums or group.
+- **`website`**: Link to official website.
+- **`forums`**: Link to discussion forums.
+- **`news`**: Link to server blog or news page.
+- **`announcements`**: Link to announcements page.
 
-### Özel Bağlantılar
+### Custom Links
 
-`[server_links.custom]` altında istemci menülerinde gösterilecek isteğe bağlı anahtar-değer bağlantılarını tanımlayın:
+Define arbitrary key-value links shown in client menus under `[server_links.custom]`:
 
 ```toml
 [server_links.custom]

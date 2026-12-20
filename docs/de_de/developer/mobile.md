@@ -1,76 +1,81 @@
-# Entwicklung auf dem Handy
+# Pumpkin Development on Mobile
 
-Auch auf dem Smartphone kannst du am Pumpkin‑Quellcode arbeiten (diese Seite wurde auf Android mit Helix geschrieben).
+If you are a mobile user and want to edit the source code, you can do this!
+(This page was written on Android using Helix.)
 
-Wir benötigen zunächst eine Terminal‑App. Wir empfehlen [Termux](https://github.com/termux/termux-app/releases) – stabil und Open Source. Lade die passende APK für deine Architektur und installiere Termux.
+First of all, we need a terminal app.
+We recommend [Termux](https://github.com/termux/termux-app/releases) because it's stable and open source.
+Download the needed apk file for your device's architecture and install Termux.
 
-Danach folgende Pakete installieren (wir nutzen Helix wegen der Einfachheit):
-
-```bash
-pkg update && pkg upgrade
-pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
-```
-
-Für Beiträge an Pumpkin installiere zusätzlich die GitHub‑CLI:
+After this, you need to run some commands. We use Helix for its simplicity.
 
 ```bash
-pkg install gh
+  pkg update && pkg upgrade
+  pkg install build-essential git rust rust-analyzer taplo helix helix-grammar nodejs
 ```
 
-Optional empfehlen wir die fish‑Shell, da sie nutzerfreundlicher ist als bash:
+If you want to contribute, you need to install the GitHub software.
 
 ```bash
-pkg install fish
-chsh -s fish
+  pkg install gh
 ```
 
-Melde dich für Beiträge bei GitHub an:
+We also recommend installing the fish shell because it's more friendly than bash.
 
 ```bash
-gh auth login
+  pkg install fish
+  chsh -s fish
 ```
 
-Richte git ein (Editor, Credentials, etc.).
-
-Klone anschließend das Pumpkin‑Repo (ggf. vorher `mkdir proj` anlegen):
+Now that you've installed basic tools, we need to do some setup.
+If you want to contribute, you need log into GitHub.
 
 ```bash
-git clone https://github.com/Pumpkin-MC/Pumpkin.git
+  gh auth login
 ```
 
-Für Beiträge forke das Repo und ersetze `Pumpkin-MC` durch deinen GitHub‑Nutzernamen.
+Also setup git: change the editor to vim, edit your credentials, etc.
 
-Fertig mit dem Setup – viel Spaß :)
+After this, you need to clone the Pumpkin repo. (Before this, you can create a project directory with `mkdir proj`; it's useful)
+
+```bash
+  git clone https://github.com/Pumpkin-MC/Pumpkin.git
+```
+
+If you want to contribute, you need to fork our repo and change `Pumpkin-MC` to your username on GitHub.
+
+Setup's all done now! Enjoy :)
 
 ## FAQ
 
-### Wie nutze ich den Editor?
+### How to use the text editor?
 
-`hx <pfad>`
+Type `hx <path>`.
 
-### Navigation durchs Projekt?
+### How to navigate through the project?
 
-Mit `ls`, `cd`, etc. Oder `hx <dir>` zum Browsen.
+You can use `ls`, `cd`, and other programs.
+You can also use `hx <dir>` to browse your directory on startup.
 
-### Wie tippe ich im Editor?
+### How can I type in the editor?
 
-`i` in den Insert‑Modus.
+Press `i` if you are in normal mode.
 
-### WIE KOMME ICH HIER RAUS???
+### HOW EXIT FROM EDITOR????
 
-ESC, dann `:q!` ohne Speichern oder `:wq` mit Speichern.
+Press esc, then type `:q!` if you don't want to save, or `:wq` if you do want to save.
 
-### Wo lerne ich den Editor?
+### Where can I learn how to use this editor?
 
-`hx --tutor` oder die offizielle Website.
+Run `hx --tutor` or go their official website.
 
-### Warum nicht VS Code?
+### Why not use VS Code?
 
-1) Aufwändigeres Setup, im Web eingeschränkt.
-2) rust‑analyzer funktioniert dort mobil oft nicht.
-3) VS Code ist mit Maus angenehmer; Helix braucht nur die Tastatur.
-4) VS Code kann auf manchen Geräten laggen.
+1) VS Code is hard to set up, and it works with limited functionality on web.
+2) rust-analyzer doesn't work on it. Maybe an emulator can help with this, but that slows down code compilation.
+3) With VS Code, it's highly desirable to have a mouse, while in Helix you only need a keyboard.
+4) VS Code is laggy on some devices.
 
-### Tippen ist mühsam!
+### Why is it so hard to type?
 
-Eine günstige Bluetooth‑Tastatur erleichtert vieles.
+Buy a cheap bluetooth keyboard and see how much easier it becomes.
