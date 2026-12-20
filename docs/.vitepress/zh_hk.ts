@@ -45,6 +45,7 @@ export const zhHK = defineConfig({
                 items: [
                     { text: "概述", link: "/zh_hk/admin/introduction" },
                     { text: "從 Bukkit 遷移", link: "/zh_hk/admin/migrating-from-bukkit" },
+                    { text: "啟動與世界轉換", link: "/zh_hk/admin/startup-options" },
                     { text: "服主與託管服務商指南", link: "/zh_hk/admin/server-hosters" },
                     { text: "systemd 服務", link: "/zh_hk/admin/systemd-service" },
                     { text: "在 nginx 後方執行 Vine", link: "/zh_hk/admin/vine-behind-nginx" },
@@ -55,6 +56,7 @@ export const zhHK = defineConfig({
                         items: [
                             { text: "介紹", link: "/zh_hk/config/introduction" },
                             { text: "基礎設定", link: "/zh_hk/config/basic" },
+                            { text: "Java 版", link: "/zh_hk/config/java" },
                             { text: "世界", link: "/zh_hk/config/world" },
                             { text: "聊天與反洗版", link: "/zh_hk/config/chat" },
                             { text: "指令", link: "/zh_hk/config/commands" },
@@ -67,6 +69,7 @@ export const zhHK = defineConfig({
                             { text: "插件", link: "/zh_hk/config/plugins" },
                             { text: "伺服器連結", link: "/zh_hk/config/server-links" },
                             { text: "玩家資料", link: "/zh_hk/config/player-data" },
+                            { text: "更新檢查器", link: "/zh_hk/config/update-checker" },
                             { text: "日誌", link: "/zh_hk/config/logging" },
                             { text: "Query", link: "/zh_hk/config/query" },
                             { text: "管理伺服器 (MSMP)", link: "/zh_hk/config/management" },

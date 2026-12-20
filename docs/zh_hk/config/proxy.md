@@ -1,6 +1,6 @@
 # 代理
 
-Pumpkin 支援用於伺服器網絡部署的代理協定。Velocity、BungeeCord 和 Vine 支援在 `pumpkin.toml` 的 `[networking.proxy]` 下設定。
+Pumpkin 支援用於伺服器網絡部署的代理協定。Velocity、BungeeCord、Vine 與 HAProxy PROXY 協定的支援均在 `pumpkin.toml` 的 `[networking.proxy]` 下設定。
 
 ## 設定
 
@@ -8,6 +8,9 @@ Pumpkin 支援用於伺服器網絡部署的代理協定。Velocity、BungeeCord
 
 ```toml [pumpkin.toml]
 [networking.proxy]
+enabled = false
+
+[networking.proxy.haproxy]
 enabled = false
 
 [networking.proxy.velocity]
@@ -29,6 +32,7 @@ secret = ""
 ### 設定選項
 
 - **`[networking.proxy].enabled`**：啟用代理支援的總開關。
+- **`[networking.proxy.haproxy].enabled`**：啟用 HAProxy PROXY 協定（v1 與 v2）支援（預設：`false`）。
 - **`[networking.proxy.velocity].enabled`**：啟用 Velocity 現代轉發協定。
 - **`[networking.proxy.velocity].secret`**：與 Velocity 代理設定相匹配的轉發金鑰。
 - **`[networking.proxy.bungeecord].enabled`**：啟用 BungeeCord 玩家資訊轉發協定。

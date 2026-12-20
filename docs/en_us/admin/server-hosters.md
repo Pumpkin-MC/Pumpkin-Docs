@@ -38,7 +38,7 @@ When Bedrock / NetherNet is enabled, Pumpkin generates `nethernet-key.der` (conf
 Pumpkin is a standalone native executable compiled from Rust (`pumpkin` on Linux/macOS, `pumpkin.exe` on Windows):
 - **Minimal Base Images**: You do not need a Java Runtime Environment (JRE/JDK) inside your container unless a user explicitly installs the optional [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) compatibility layer. Minimal Linux images (such as `debian:bookworm-slim` or `ghcr.io/pumpkin-mc/pumpkin:master`) work out of the box.
 - **Pre-Built Binaries**: Official binaries for `x86_64` and `aarch64` (Linux, Windows, macOS) are published on [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) and the [Download Page](https://pumpkinmc.org/download).
-- **Direct Startup**: Execute `./pumpkin` directly in the server's working directory. Do **not** pass JVM flags (`-Xms`, `-Xmx`, `-XX:+UseG1GC`, `-jar`, or `--nogui`), as the binary will reject unknown flags.
+- **Direct Startup**: Execute `./pumpkin` directly in the server's working directory. JVM flags (`-Xms`, `-Xmx`, `-XX:+UseG1GC`, `-jar`, or `--nogui`) are not needed; unrecognized arguments are ignored with a warning. See [Startup Options & World Conversion](./startup-options) for supported startup flags.
 
 ---
 
@@ -116,6 +116,7 @@ If your panel automates proxy setups (such as Velocity modern forwarding, Bungee
 Ensure container firewall rules permit outbound HTTPS (`443`) to:
 - **Mojang / Xbox Live Authentication**: For online-mode session and texture verification.
 - **Pumpkin Marketplace (`https://market.pumpkinmc.org`)**: Used on startup when verifying signed marketplace WASM plugins (`[plugins] verify_signatures = true`).
+- **Pumpkin Update Checker (`https://api.github.com`)**: Queried on startup when `[update_checker] enabled = true` (see [Update Checker Configuration](../config/update-checker)).
 - **Pumpkin Telemetry (`https://telemetry.pumpkinmc.org`)**: Receives optional anonymous heartbeats (`[telemetry] enabled = true`, see [Telemetry Configuration](../config/telemetry)). This is the default host. After an upgrade, check `telemetry.endpoint` in `pumpkin.toml`. If it still points to the Marketplace, allow the configured host or update the endpoint to `https://telemetry.pumpkinmc.org/v1/heartbeat`.
 
 ---

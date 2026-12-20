@@ -10,6 +10,7 @@ Pumpkin allows fine-tuning world storage formats, autosave intervals, lighting m
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
 type = "pump"
@@ -43,6 +44,7 @@ level = 6
   - `"full"`: Full skylight everywhere without shadows.
   - `"dark"`: Completely dark lighting everywhere (zero light).
 - **`autosave_ticks`**: Number of server ticks between automatic world saves (default: `6000`, equivalent to 5 minutes at 20 TPS). Setting this to `0` disables world autosaving.
+- **`chunk_io_threads`**: Number of threads used to read and write region files. `0` uses the number of available CPU cores, with a minimum of `16`; increase it for high-latency storage such as network volumes (default: `0`).
 
 ### Chunk Storage Settings
 

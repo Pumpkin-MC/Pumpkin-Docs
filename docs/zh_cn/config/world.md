@@ -10,6 +10,7 @@ Pumpkin 允许在 `pumpkin.toml` 的 `[world]` 配置项下微调世界存储格
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
 type = "pump"
@@ -43,6 +44,7 @@ level = 6
   - `"full"`：全图最大天光，无阴影。
   - `"dark"`：全图完全黑暗（零光照）。
 - **`autosave_ticks`**：世界自动保存之间的服务器 Tick 数量（默认：`6000`，在 20 TPS 下相当于 5 分钟）。设置为 `0` 可禁用世界自动保存。
+- **`chunk_io_threads`**：用于读写区域文件的线程数量。`0` 表示使用可用 CPU 核心数，且最少为 `16`；对于网络卷等高延迟存储可以调大此值（默认：`0`）。
 
 ### 区块存储设置
 

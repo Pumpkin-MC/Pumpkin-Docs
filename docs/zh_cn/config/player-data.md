@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -30,6 +31,7 @@ april_fools = true
 
 ### 进度
 
+- **`enabled`**：玩家是否可以获取并向其显示进度（默认：`true`）。
 - **`save_advancements`**：是否追踪玩家进度并将进度保存到磁盘（默认：`true`）。
 
 ### 配方

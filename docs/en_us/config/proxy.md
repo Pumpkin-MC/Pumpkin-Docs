@@ -1,6 +1,6 @@
 # Proxy
 
-Pumpkin supports proxy protocols for network server setups. Support for Velocity, BungeeCord, and Vine is configured under `[networking.proxy]` in `pumpkin.toml`.
+Pumpkin supports proxy protocols for network server setups. Support for Velocity, BungeeCord, Vine, and the HAProxy PROXY protocol is configured under `[networking.proxy]` in `pumpkin.toml`.
 
 ## Configuration
 
@@ -8,6 +8,9 @@ Pumpkin supports proxy protocols for network server setups. Support for Velocity
 
 ```toml [pumpkin.toml]
 [networking.proxy]
+enabled = false
+
+[networking.proxy.haproxy]
 enabled = false
 
 [networking.proxy.velocity]
@@ -29,6 +32,7 @@ secret = ""
 ### Configuration Options
 
 - **`[networking.proxy].enabled`**: Master switch to enable proxy support.
+- **`[networking.proxy.haproxy].enabled`**: Enables HAProxy PROXY protocol (v1 and v2) support (default: `false`).
 - **`[networking.proxy.velocity].enabled`**: Enables Velocity modern forwarding protocol.
 - **`[networking.proxy.velocity].secret`**: Forwarding secret matching the Velocity proxy configuration.
 - **`[networking.proxy.bungeecord].enabled`**: Enables BungeeCord player info forwarding protocol.

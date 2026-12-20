@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -30,6 +31,7 @@ april_fools = true
 
 ### Advancements
 
+- **`enabled`**: Whether advancements can be earned and shown to players (default: `true`).
 - **`save_advancements`**: Whether player advancement progress is tracked and saved to disk (default: `true`).
 
 ### Recipes

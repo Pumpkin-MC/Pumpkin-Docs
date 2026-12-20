@@ -50,12 +50,14 @@ Pumpkin uses TOML configuration files instead of `server.properties` and YAML:
 
 ---
 
-## 4. World & Data Storage
+## 4. World & Data Storage {#world-data-storage}
 
 - **Format Compatibility**: Pumpkin reads standard Anvil chunk format (`.mca` files).
 - **Directory Layout**: Ensure dimension directories (`world`, `world_nether`, `world_the_end`) match Pumpkin's expected layout when copying world folders from existing Paper/Spigot installations.
-- **Latest World & Data Pack Format Required**: At least for now, Pumpkin only supports the latest world format and latest data pack format for its target Minecraft release. Older world formats or legacy data pack versions are not automatically converted at runtime.
-  - **Upgrading Worlds in the Client**: If migrating an older world, upgrade it first before loading it in Pumpkin. You can update a world directly in the official Minecraft client: open the client on the matching latest version, navigate to **Singleplayer**, select the world, click **Edit**, and choose **Optimize World**. Alternatively, you can run the world once on a vanilla server matching the latest version.
+- **Supported World Versions**: Pumpkin accepts worlds saved by Minecraft 1.21.9 through the current target release (26.4). Worlds older or newer than this range are refused at startup.
+  - **Automatic Upgrade**: When a world contains `.pump` chunks from a supported older data version (currently 26.3), Pumpkin asks on startup whether to back up and convert, convert without a backup, or cancel. See [Startup Options & World Conversion](./startup-options#automatic-world-upgrade).
+  - **Upgrading Older Worlds**: Upgrade worlds outside the supported range first in the official Minecraft client (**Singleplayer** → **Edit** → **Optimize World**) or by running them once on a vanilla server matching the target version.
+  - **Converting Chunk Formats**: Use `--convert-world <format>` to convert between `pump`, `anvil`, and `linear` region files; see [Startup Options & World Conversion](./startup-options#command-line-options).
   - **Data Packs**: Ensure all data packs located in `world/datapacks` are updated to the pack format expected by the target release.
 
 ---
@@ -112,13 +114,13 @@ docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
 ### Memory Differences
 - **No Garbage Collector**: Pumpkin is written in Rust and uses deterministic compile-time memory management (RAII). There is no runtime garbage collector or GC pause tuning.
 - **No Fixed Heap Allocation**: Flags like `-Xms` and `-Xmx` do not exist in native binaries. Memory is allocated from the OS dynamically as chunks and entities load, and returned when they unload.
-- **JVM Flags Do Not Apply**: Flags tuning garbage collection strategies, generational sizing, or JVM internals are not needed and cannot be passed to the binary.
+- **JVM Flags Do Not Apply**: Flags tuning garbage collection strategies, generational sizing, or JVM internals are not needed; unrecognized startup arguments are ignored with a warning.
 
 ---
 
 ## Admin Checklist
 
-1. [ ] Back up existing server data and world files, and ensure the world and data packs are updated to the latest format (e.g., via the client's "Optimize World").
+1. [ ] Back up existing server data and world files, and ensure the world and data packs are compatible with the target version (upgrade the world in the client if needed).
 2. [ ] Map `server.properties` settings to `pumpkin.toml`.
 3. [ ] Identify required plugins and check for WebAssembly (`.wasm`) equivalents or test with [PatchBukkit](#bukkit-plugin-compatibility-patchbukkit).
 4. [ ] Configure proxy settings (`Velocity` / `BungeeCord`) in `pumpkin.toml` if using a proxy network.
