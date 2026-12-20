@@ -2,7 +2,7 @@
 
 URL はサーバーの状態を JSON で返す HTTP サービスに置き換えてください。ゲームのポートでは HTTP を受け付けません。ここでは `cmd = pumpkin.cmd` と `msg = pumpkin.msg` を使います。
 
-<!-- @include: @/en/plugin-dev/zig/networking.md#example -->
+<!-- @include: @/en_us/plugin-dev/zig/networking.md#example -->
 
 HTTP 200 でもゲームサーバーが停止している場合があります。`{"online":true,"players":0}` なら稼働中で参加者が0人、`{"online":false}` なら停止中です。`res.ok()` が確認するのは HTTP ステータスだけです。
 

@@ -1,24 +1,25 @@
 # 网络
 
-插件可以发起 Web 请求、运行 TCP 服务器、连接其他服务以及发送 UDP 数据报。`pumpkin.http` 负责 Web 请求，`pumpkin.net` 负责每个 tick 处理一次且不阻塞游戏的套接字，标准的 `std.Io.net` 函数同样可用。
+玩家运行命令来检查另一个 Minecraft 服务器上有多少人。如果你有该服务器的 HTTP 端点，请使用 `pumpkin.http`。对于你自己实现的协议，请使用 [TCP](#a-tcp-server) 或 [UDP](#udp)。
 
-异步 GET 使用 `http.outbound` 权限和 [`tasks.then`](./async)，由服务器处理 TLS。下方套接字权限和证书适用于同步客户端。
+对于可以让出执行权的 GET 请求，请使用 [`http.getAsync`](./async) 搭配 `tasks.then`，并申请 `http.outbound`。Pumpkin 会处理 TLS。下面的套接字权限和证书包适用于同步客户端。
 
-## 权限
+## 权限 {#permissions}
 
 | 权限 | 允许的操作 |
 | --- | --- |
 | `network.dns` | 查询主机名 |
-| `network.tcp.connect` | 连接 TCP 服务器，Web 请求也需要此权限 |
+| `network.tcp.connect` | 连接 TCP 服务器，包括同步 HTTP 请求 |
 | `network.tcp.bind` | 监听 TCP 连接 |
 | `network.udp` | UDP 套接字 |
 
-向主机名发起请求需要 `network.dns` 和 `network.tcp.connect` 两种权限。服务器管理员还可以通过 `pumpkin.toml` 的 `[plugins]` 部分中的 `loopback_only`，将插件限制为仅使用回环接口。
+向主机名发起同步请求需要同时具备 `network.dns` 和 `network.tcp.connect`。服务器管理员还可以通过 `pumpkin.toml` 的 `[plugins]` 部分中的 `loopback_only`，将插件限制为仅使用回环接口。
 
-## Web 请求
+## 同步 Web 请求
 
-将示例 URL 换成以 JSON 返回服务器状态的 HTTP 服务地址。游戏端口不接受 HTTP 请求。这里使用 `cmd = pumpkin.cmd` 和 `msg = pumpkin.msg`。
+将示例 URL 替换为你自己的 HTTP 端点。此处理函数使用 `cmd = pumpkin.cmd` 和 `msg = pumpkin.msg`。它期望从 Web 服务接收 JSON，因此将其指向 Minecraft 游戏端口不会生效。
 
+<!-- #region example -->
 ```zig
 const http = pumpkin.http;
 
@@ -34,14 +35,15 @@ fn checkStatus(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
     return cmd.ok(1);
 }
 ```
+<!-- #endregion example -->
 
-即使 HTTP 状态为 200，游戏服务器也可能离线。`{"online":true,"players":0}` 表示服务器在线但没有玩家，`{"online":false}` 表示离线。`res.ok()` 只检查 HTTP 状态。
+尝试返回 HTTP 状态码 200 的两种响应。`{"online":true,"players":0}` 表示服务器在线但没有玩家。`{"online":false}` 表示服务器离线。`res.ok()` 只检查 HTTP 状态。JSON 才告诉你游戏服务器的状态。
 
 `http.get`、`head` 和 `delete` 接受 URL，`post`、`put` 和 `patch` 接受 URL 和请求体。`http.sendJson(method, url, value, options)` 将任意值作为 JSON 发送。选项可设置 `headers`、`content_type`、`authorization`、`user_agent` 和 `max_body`，后者是接受的最长响应体，除非另行设置，否则为 8 MiB。
 
 响应包含 `status`、`body` 和两个辅助函数：`ok()` 表示状态是否处于 2xx 范围，`json(T)` 解析响应体。响应体和解析值仅在回调返回前有效。
 
-请求会阻塞到响应到达，因此应从命令或很少触发的事件中发送请求，不要从每个 tick 都会触发的事件中发送。
+上面的命令会等待整个响应。如果端点卡住，处理函数也会卡住。对于面向公众的命令，请先[确认已接受请求](./commands#commands-that-reply-later)，并在任务完成时发送结果。
 
 HTTPS 需要证书来验证服务器。请将系统的证书包复制到插件数据文件夹，例如 Linux 上的 `/etc/ssl/certs/ca-certificates.crt`，并添加 `fs.read.data` 权限。没有证书时，HTTPS 请求会失败并返回 `error.NoCertificates`，同时在日志中记录一条消息。
 
@@ -53,7 +55,7 @@ http.ca_file = "certs/roots.pem";
 
 共享客户端只加载一次证书包。若要在发起请求后替换它，请先调用 `http.deinit()`，再设置 `ca_file`；下一次 HTTPS 请求会加载新的证书包。
 
-## TCP 服务器
+## TCP 服务器 {#a-tcp-server}
 
 `net.listen` 启动一个 TCP 服务器，将收到的每一行交给回调：
 
@@ -168,4 +170,4 @@ defer stream.close(io);
 
 若要有界接收 HTTP 响应，请设置 `max_body`；更大的响应会返回 `error.BodyTooLong`。`http.Options` 没有请求超时选项。在调度任务中运行请求只会延迟其开始时间，并不会使其变为非阻塞。
 
-`examples/nettest.zig`包含 22 项服务器端检查，包括大型自定义接收缓冲区，以及未终止行填满缓冲区时关闭连接。授予其请求的网络权限，运行 `/nettest`，并检查各项结果。
+`examples/nettest.zig` 包含 22 项服务器端检查，包括大型自定义接收缓冲区，以及未终止行填满缓冲区时关闭连接。授予其请求的网络权限，运行 `/nettest`，并检查各项结果。

@@ -1,9 +1,10 @@
 # 任务调度
 
-插件可以使用 `pumpkin.tasks` 稍后运行代码，或按计时器重复运行。辅助函数按每秒 20 tick 换算秒和分钟。任务在 tick 上运行，因此 tick 速率变化或服务器延迟会改变它们的实际时间。
+插件可以使用 `pumpkin.tasks` 稍后运行代码，或按计时器重复运行。辅助函数按每秒 20 tick 换算秒和分钟。任务在游戏 tick 上运行，因此 tick 速率变化或服务器卡顿会改变它们的现实耗时。
 
 ## 延迟任务和重复任务
 
+<!-- #region example -->
 ```zig
 const tasks = pumpkin.tasks;
 
@@ -20,14 +21,15 @@ fn autosave(_: pumpkin.Server) void {
     std.log.info("saving", .{});
 }
 ```
+<!-- #endregion example -->
 
 `tasks.after(delay, handler, data)` 会在距当前 `delay` 后运行一次处理函数。`tasks.every(period, handler, data)` 每隔 `period` 运行一次，首次运行从一个周期后开始。`tasks.repeat(delay, period, handler, data)` 的作用相同，但首次在 `delay` 后运行，因此 `.fromTicks(0)` 会让它在下一个 tick 开始运行。
 
-时长写作 `.fromTicks(n)`、`.milliseconds(n)`、`.seconds(n)` 或 `.minutes(n)`。毫秒会向上取整为完整 tick。重复周期为零时会被限制为一个 tick。
+时长写作 `.fromTicks(n)`、`.milliseconds(n)`、`.seconds(n)` 或 `.minutes(n)`。毫秒会向上取整为整 tick。重复周期为零时会被限制为一个 tick。
 
 插件卸载时仍在调度中的任务会被取消，因此插件不必自行清理它们。
 
-`.milliseconds(51)` 向上取整为两刻，在 20 TPS 下约为 100 毫秒。重复任务会跳过等待期间错过的执行机会。计算时长请使用经过的游戏刻数。
+`.milliseconds(51)` 会调度两个 tick。在 20 TPS 下约为 100 毫秒，而较慢的服务器耗时更长。对于等待三个周期的重复任务，错过的运行会被跳过。如果你按经过的时间计费，请计算经过的 tick 数，而不是回调次数。
 
 ## 向任务传递值
 
@@ -98,10 +100,10 @@ fn abortRestart() void {
 
 `pumpkin.runLater(handler, delay_ticks)` 和 `pumpkin.runEvery(handler, delay_ticks, period_ticks)` 会直接在服务器的调度器上调度 `fn (pumpkin.Server) void`。它们接受 tick 数，并返回服务器原始任务 ID，供 `pumpkin.scheduler.cancelTask` 使用，而不是返回拥有复制值的 `tasks.Task`。如果需要携带值、跟踪取消状态或由辅助函数自动清理，请优先使用 `pumpkin.tasks`。
 
-`examples/tasks.zig`包含本页的倒计时和一个只运行一次的提醒。
+`examples/tasks.zig` 包含本页的倒计时和一个只运行一次的提醒。
 
 ## 其他辅助函数使用的超时
 
 提示接受相同的 `tasks.Duration`，例如 `.timeout = .seconds(30)`。存储将其用于 `.autosave = .minutes(1)`。使用 `timeout = null` 可让提示无限期保持打开，使用 `idle = null` 可让存储条目一直保留在缓存中；这两个选项属于不同的生命周期。
 
-定时器只改变开始时间。在任务中用 `tasks.then` 等待结果时，服务器可以处理其他回调。重复任务会跳过尚未完成的执行周期。参阅[异步调用](./async)。
+定时器只改变工作开始的时间。要让 Pumpkin 在等待期间运行其他回调，请在已调度任务内部将待处理调用附加到 `tasks.then`。当一次调用处于挂起状态时，重复任务会跳过对应的 tick。参见[异步调用](./async)。

@@ -4,7 +4,7 @@ Pumpkin 包含一个高性能网络栈，同时支持 **Minecraft：Java 版** �
 
 大多数协议定义、编解码器和序列化逻辑位于 [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-protocol) crate 中，而连接处理与游戏数据包分发位于 [`pumpkin`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/net) crate 中。
 
-> [!NOTE]
+> [!NOTE] 注意
 > 专用子分类中提供了详细指南：
 > - **[网络简介](/zh_cn/developer/networking/)**
 > - **Java 版**：**[架构](/zh_cn/developer/networking/java/overview)**、**[添加 Java 数据包](/zh_cn/developer/networking/java/adding-packets)** 和 **[身份验证](/zh_cn/developer/networking/java/authentication)**

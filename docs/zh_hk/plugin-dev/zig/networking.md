@@ -1,24 +1,25 @@
 # 網絡
 
-插件可以發起 Web 請求、執行 TCP 伺服器、連線其他服務以及傳送 UDP 封包。`pumpkin.http` 負責 Web 請求，`pumpkin.net` 負責每個 tick 處理一次且不阻塞遊戲的通訊端，標準的 `std.Io.net` 函數同樣可用。
+玩家執行指令來檢查另一個 Minecraft 伺服器上有多少人。如果你有該伺服器的 HTTP 端點，請使用 `pumpkin.http`。對於你自己實作的協定，請使用 [TCP](#a-tcp-server) 或 [UDP](#udp)。
 
-非同步 GET 使用 `http.outbound` 權限和 [`tasks.then`](./async)，由伺服器處理 TLS。下方通訊端權限和憑證適用於同步用戶端。
+對於可以讓出執行權的 GET，請使用 [`http.getAsync`](./async) 搭配 `tasks.then`，並申請 `http.outbound`。Pumpkin 會處理 TLS。下方的通訊端權限和證書包適用於同步客戶端。
 
-## 權限
+## 權限 {#permissions}
 
 | 權限 | 允許的操作 |
 | --- | --- |
 | `network.dns` | 查詢主機名 |
-| `network.tcp.connect` | 連線 TCP 伺服器，Web 請求也需要此權限 |
+| `network.tcp.connect` | 連線 TCP 伺服器，包括同步 HTTP |
 | `network.tcp.bind` | 監聽 TCP 連線 |
 | `network.udp` | UDP 通訊端 |
 
-向主機名發起請求需要 `network.dns` 和 `network.tcp.connect` 兩種權限。伺服器管理員還可以透過 `pumpkin.toml` 的 `[plugins]` 部分中的 `loopback_only`，將插件限制為僅使用迴環界面。
+向主機名發起同步請求需要同時具備 `network.dns` 和 `network.tcp.connect`。伺服器管理員還可以透過 `pumpkin.toml` 的 `[plugins]` 部分中的 `loopback_only`，將插件限制為僅使用迴環介面。
 
-## Web 請求
+## 同步 Web 請求
 
-將範例 URL 換成以 JSON 返回伺服器狀態的 HTTP 服務位址。遊戲連接埠不接受 HTTP 請求。這裡使用 `cmd = pumpkin.cmd` 和 `msg = pumpkin.msg`。
+將範例 URL 替換為你自己的 HTTP 端點。此處理函數使用 `cmd = pumpkin.cmd` 和 `msg = pumpkin.msg`。它期望從 Web 服務接收 JSON，因此將其指向 Minecraft 遊戲連接埠不會生效。
 
+<!-- #region example -->
 ```zig
 const http = pumpkin.http;
 
@@ -34,16 +35,17 @@ fn checkStatus(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
     return cmd.ok(1);
 }
 ```
+<!-- #endregion example -->
 
-即使 HTTP 狀態為 200，遊戲伺服器也可能離線。`{"online":true,"players":0}` 表示伺服器在線上但沒有玩家，`{"online":false}` 表示離線。`res.ok()` 只檢查 HTTP 狀態。
+嘗試兩個 HTTP 狀態為 200 的回應。`{"online":true,"players":0}` 表示伺服器在線上但沒有玩家。`{"online":false}` 表示離線。`res.ok()` 只檢查 HTTP 狀態。JSON 才告訴你遊戲伺服器的狀態。
 
 `http.get`、`head` 和 `delete` 接受 URL，`post`、`put` 和 `patch` 接受 URL 和請求體。`http.sendJson(method, url, value, options)` 將任意值作為 JSON 傳送。選項可設定 `headers`、`content_type`、`authorization`、`user_agent` 和 `max_body`，後者是接受的最長回應體，除非另行設定，否則為 8 MiB。
 
 回應包含 `status`、`body` 和兩個輔助函數：`ok()` 表示狀態是否處於 2xx 範圍，`json(T)` 解析回應體。回應體和解析值僅在回調返回前有效。
 
-請求會阻塞到回應到達，因此應從指令或很少觸發的事件中傳送請求，不要從每個 tick 都會觸發的事件中傳送。
+上面的指令會等待整個回應。如果端點卡住，處理函數也會卡住。對於面向公眾的指令，請先[確認已接受請求](./commands#commands-that-reply-later)，並在任務完成時傳送結果。
 
-HTTPS 需要證書來驗證伺服器。請將系統的證書包複製到插件資料資料夾，例如 Linux 上的 `/etc/ssl/certs/ca-certificates.crt`，並新增 `fs.read.data` 權限。沒有證書時，HTTPS 請求會失敗並返回 `error.NoCertificates`，同時在日誌中記錄一條訊息。
+HTTPS 需要證書來驗證伺服器。請將系統的證書包複製到插件的資料資料夾，例如 Linux 上的 `/etc/ssl/certs/ca-certificates.crt`，並新增 `fs.read.data` 權限。沒有證書時，HTTPS 請求會失敗並返回 `error.NoCertificates`，同時在日誌中記錄一條訊息。
 
 預設檔案為 `ca-certificates.crt`。在首次 HTTPS 請求前設定 `http.ca_file`，即可使用相對於資料資料夾的其他路徑：
 
@@ -51,9 +53,9 @@ HTTPS 需要證書來驗證伺服器。請將系統的證書包複製到插件�
 http.ca_file = "certs/roots.pem";
 ```
 
-共享客戶端只加載一次證書包。若要在發起請求後替換它，請先調用 `http.deinit()`，再設定 `ca_file`；下一次 HTTPS 請求會載入新的證書包。
+共享客戶端只載入一次證書包。若要在發起請求後替換它，請先調用 `http.deinit()`，再設定 `ca_file`；下一次 HTTPS 請求會載入新的證書包。
 
-## TCP 伺服器
+## TCP 伺服器 {#a-tcp-server}
 
 `net.listen` 啟動一個 TCP 伺服器，將收到的每一行交給回調：
 
@@ -164,8 +166,8 @@ defer stream.close(io);
 
 `readLine()` 會移除換行符和末尾回車符，並返回在目前回調結束前有效的副本。若要保留通訊端回調切片，也需要複製。`close()` 會使連線不可用；其指標可能在下一次輪詢時釋放，因此不要繼續使用它。
 
-輪詢 `send` 成功表示資料已在本地接受或排隊，並不確認已交付給遠端。`close()` 會嘗試重新整理可以立即傳送的內容，並可能丟棄隊列中的其餘內容。`read_timeout_ms` 適用於手動 `readLine()` 調用，而不是空閒連線計時器。
+輪詢 `send` 成功表示資料已在本地接受或排隊，並不確認已交付給遠端。`close()` 會嘗試刷新可以立即傳送的內容，並可能丟棄隊列中的其餘內容。`read_timeout_ms` 適用於手動 `readLine()` 調用，而不是空閒連線計時器。
 
 若要有界接收 HTTP 回應，請設定 `max_body`；更大的回應會返回 `error.BodyTooLong`。`http.Options` 沒有請求超時選項。在排程任務中執行請求只會延遲其開始時間，並不會使其變為非阻塞。
 
-`examples/nettest.zig`包含 22 項伺服器端檢查，包括大型自訂接收緩衝區，以及未終止行填滿緩衝區時關閉連線。授予其請求的網絡權限，執行 `/nettest`，並檢查各項結果。
+`examples/nettest.zig` 包含 22 項伺服器端檢查，包括大型自訂接收緩衝區，以及未終止行填滿緩衝區時關閉連線。授予其請求的網絡權限，執行 `/nettest`，並檢查各項結果。

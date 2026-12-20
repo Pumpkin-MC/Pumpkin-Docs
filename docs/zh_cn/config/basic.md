@@ -280,4 +280,8 @@ public = false
 - **`white_list`**：启用服务器白名单。
 - **`enforce_whitelist`**：开启白名单时踢出不在白名单中的玩家。
 - **`accepts_transfers`**：此服务器是否接受来自其他服务器传入的玩家跨服转移（Transfer）（默认：`true`，也接受 `accepts-transfers`）。
+- **`allow_flight`**：是否允许玩家在生存模式中飞行或乘坐非飞行载具时漂浮（默认：`false`，也接受 `allow-flight`）。
 - **`spawn_protection`**：世界出生点周围保护区域的方块半径，在此半径内非管理员权限玩家无法破坏或放置方块。设置为 `0` 可禁用出生点保护（默认：`16`）。
+- **`status_contact_details`**：服务器列表中显示的联系方式，类似原版的 `status-contact-details`。为空时不会出现在状态响应中（默认：`""`）。
+- **`initial_enabled_packs`**：新世界初始启用的数据包，类似原版的 `initial-enabled-packs`。要启用诸如 `minecart_improvements`、`redstone_experiments` 或 `trade_rebalance` 等实验性功能，请在创建世界之前将其数据包 ID 添加到列表中。独立服务器二进制文件不包含这些实验文件。请将完整的数据包目录放置在服务器工作目录下的 `assets/datapack/data/minecraft/datapacks/` 中。例如，Pumpkin 会查找 `assets/datapack/data/minecraft/datapacks/minecart_improvements/pack.mcmeta`。已存在的世界会保留其 `level.dat` 中的数据包设置（默认：`["vanilla"]`）。
+- **`initial_disabled_packs`**：新世界初始未启用的数据包，类似原版的 `initial-disabled-packs`（默认：`[]`）。

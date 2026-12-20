@@ -24,7 +24,7 @@ npm init -y
 npm install https://github.com/Pumpkin-MC/pumpkin-api-ts/releases/download/CI/pumpkinmc-pumpkin-api-ts-XXXXXXXX.tgz
 ```
 
-> [!TIP]
+> [!TIP] 提示
 > 你也可以從 [GitHub Releases](https://github.com/Pumpkin-MC/pumpkin-api-ts/releases) 頁面下載最新的 `.tgz` 歸檔檔案，然後執行 `npm install ./pumpkinmc-pumpkin-api-ts-*.tgz`。
 
 3. 在 `package.json` 中新增建構指令碼：
@@ -51,11 +51,11 @@ npm install https://github.com/Pumpkin-MC/pumpkin-api-ts/releases/download/CI/pu
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
-import * as logging from "pumpkin:plugin/logging@0.1.0";
-import { PlayerJoinEventData } from "pumpkin:plugin/event@0.1.0";
+import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
+import { PlayerJoinEventData } from "pumpkin:plugin/event@0.2.0";
 
 class MyPlugin extends Plugin {
   metadata(): PluginMetadata {

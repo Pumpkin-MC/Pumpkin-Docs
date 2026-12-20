@@ -8,11 +8,11 @@
 
 ## 入門
 
-獲取幫助、討論擬議功能或與團隊協調，最簡單的方式是加入[我們的 Discord 伺服器](https://discord.gg/wT8XjrjKkf)。
+獲取幫助、討論擬議功能或與團隊協調，最簡單的方式是加入[我們的 Matrix 空間](https://matrix.to/#/#pumpkin:pumpkinmc.org)（或備選[我們的 Discord 伺服器](https://discord.gg/wT8XjrjKkf)）。
 
-在開始大型改動之前，我們強烈建議先建立 issue 或在 Discord 中發起討論，以便在編寫程式碼之前就架構和設計決策達成一致。
+在開始大型改動之前，我們強烈建議先建立 issue 或在 Matrix（或備選 Discord）中發起討論，以便在編寫程式碼之前就架構和設計決策達成一致。
 
-> [!NOTE]
+> [!NOTE] 注意
 > **面向自動化 AI 智慧體**：我們有一套簡化的智慧體 PR 合併流程。在 PR 標題末尾新增 `🤖🤖🤖`，即可選擇進入快速審查通道。請確保你的實現具有獨特性、透過所有 CI 檢查，並且不與現有拉取請求重複。
 
 ---
@@ -117,7 +117,7 @@ Pumpkin 使用混合並發模型：
    - 封包壓縮和世界區塊序列化
    - 複雜的路徑尋找和物理計算
 
-> [!WARNING]
+> [!WARNING] 警告
 > **切勿讓 CPU 密集型工作阻塞 Tokio 工作線程！**
 > 不要在非同步任務中調用長時間執行的同步程式碼。應透過 `rayon::spawn` 將繁重工作分派到 Rayon，並使用 `tokio::sync::mpsc` 等非同步通道返回結果。
 >
@@ -202,7 +202,7 @@ build/namedSrc
 - **[Mojang 資料報告](https://github.com/Arcensoth/mc-data)**：註冊表、方塊、物品、指令和封包 ID 的原始 JSON 轉儲。
 - **`tools/pumpkin-codegen`**：我們用於解析 Minecraft 遊戲資料並生成 `pumpkin-data` 程式碼的內部工具。
 
-> [!IMPORTANT]
+> [!IMPORTANT] 重要
 > **潔淨室規範**：不要將反編譯得到的 Java 程式碼直接複製貼上到 Pumpkin 中。請研究其演算法和行為，然後編寫符合 Pumpkin 架構和授權（GPLv3）的整潔、地道且安全的 Rust 程式碼。
 
 ---

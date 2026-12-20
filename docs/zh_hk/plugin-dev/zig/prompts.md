@@ -6,6 +6,7 @@
 
 在 `onLoad` 中調用一次 `prompt.listen(ctx, .{})`。它會註冊聊天和離開事件，以及可點選選項使用的指令。
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -50,6 +51,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 答案對應的聊天事件會被取消，因此不會廣播給其他玩家。`Answer` 包含 `server`、`player`、原始 `text` 和問題的 `data`。`number(T)` 讀取整數或浮點數，忽略兩端空格，無法讀取時返回 `null`。
 
@@ -79,7 +81,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 標籤接受[文字片段](./text)的樣式和懸停文字。點選行為由提示提供。`word` 還允許玩家鍵入選項，這是基岩版玩家所必需的，因為他們的聊天不支援可點選指令。不匹配任何選項的聊天訊息會繼續作為普通聊天處理。
 
-在迴圈中構建的標籤需要有自己的後備數組，並保持到 `choose` 返回。迴圈內臨時的 `&.{ ... }` 可能複用上一個標籤的記憶體。`examples/prompt.zig`為其套件使用了獨立的標籤數組。
+在迴圈中構建的標籤需要有自己的後備數組，並保持到 `choose` 返回。迴圈內臨時的 `&.{ ... }` 可能複用上一個標籤的記憶體。`examples/prompt.zig` 為其套件使用了獨立的標籤數組。
 
 ## 結束或保留問題
 
@@ -87,7 +89,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 - `prompt.done()` 結束問題。
 - `prompt.keep()` 讓問題保持開啟，包括其可點選選項。
-- `prompt.retry(spans)` 讓問題保持開啟並發送另一條訊息。
+- `prompt.retry(spans)` 讓問題保持開啟並傳送另一條訊息。
 
 `timeout` 預設為 60 秒[遊戲時間](./scheduling)。`keep()` 和 `retry()` 保留原始截止時間，不會重新開始超時。將其設定為 `null`，可讓問題一直保持開啟，直到處理函數結束它或插件調用 `prompt.cancel(player)`。`prompt.isAsking(player)` 表示玩家是否有尚未結束的問題。
 
@@ -95,7 +97,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 問題在沒有完成答案的情況下結束時，會調用 `on_end`。它接收 `(Server, Player, prompt.End, data)`，結束原因為 `.timeout`、`.cancelled`、`.left` 或 `.replaced`。處理函數以 `done()` 完成時不會執行它。
 
-限時 30 秒的問題在第 29 秒收到無效數字，`retry` 後只剩約 1 秒。若要重新計時，可在回答處理函式中提出新問題並返回 `prompt.done()`。
+試著在第 29 秒用無效數字回答一個限時 30 秒的問題。重試後只剩約 1 秒遊戲時間。若要給下一個問題完整的 30 秒，請在答案處理函數中提出它並返回 `prompt.done()`。輔助函數會在呼叫你之前移除舊會話。
 
 ## 選擇行為
 
@@ -109,8 +111,12 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 ## 會話資料和清理
 
-`Ask.data` 會傳給答案和結束處理函數。`Choose.data` 用於 `on_end`；每個選項都有單獨的 `data`，會傳給 `on_pick`。它們是整數值，不是應用程式狀態的自有副本。對於多步驟表單，請將較大的狀態儲存在以玩家 UUID 為鍵的對映中，並將 `data` 用作索引或其他小型識別符號。
+`Ask.data` 會傳給答案和結束處理函數。`Choose.data` 用於 `on_end`；每個選項都有單獨的 `data`，會傳給 `on_pick`。它們是整數值，不是應用程式狀態的自有副本。對於多步驟表單，請將較大的狀態儲存在以玩家 UUID 為鍵的映射中，並將 `data` 用作索引或其他小型識別符號。
 
 在答案成功時，以及 `on_end` 報告超時、取消、離開或替換時，都要移除該狀態。成功的 `done()` 不會調用 `on_end`。如果處理函數開啟下一個問題，請返回 `done()` 來結束舊問題；新會話會保持開啟。
 
-輔助函數會複製選項詞和取消詞，供之後的回調使用。問題和標籤片段會立即構建，因此棧上的數組只需在 `ask` 或 `choose` 返回前保持有效。儲存在你自己的對映中的文字仍需要[自有記憶體](./memory)。
+輔助函數會複製選項詞和取消詞，供之後的回調使用。問題和標籤片段會立即構建，因此棧上的數組只需在 `ask` 或 `choose` 返回前保持有效。儲存在你自己的映射中的文字仍需要[自有記憶體](./memory)。
+
+## 非同步後續處理
+
+在阻塞的聊天回調中決定是否捕獲答案。[排程任務](./async)無法讓已經送達的訊息變為私密。在回調結束前複製答案並傳遞玩家 UUID。在套用延遲結果之前，請檢查該問題是否仍然是目前的問題。

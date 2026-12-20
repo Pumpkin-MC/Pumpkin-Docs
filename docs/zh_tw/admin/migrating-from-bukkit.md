@@ -12,7 +12,7 @@
 | **啟動指令** | `java [flags] -jar server.jar` | `./pumpkin` |
 | **tick 迴圈** | 可將工作分派給非同步工作執行緒的單執行緒 tick 迴圈 | 跨 CPU 核心執行多執行緒 tick |
 | **插件格式** | 面向 Bukkit API 的 Java 位元組碼（`.jar`） | WebAssembly（`.wasm`），或透過 PatchBukkit 支援 `.jar` |
-| **插件開發語言** | Java、Kotlin、Scala | Rust、Python、Kotlin、C#、Go、C |
+| **插件開發語言** | Java、Kotlin、Scala | Rust、Java、Python、Kotlin、C#、Go、C、D、Zig、TypeScript |
 | **設定檔案** | `server.properties`、`paper.yml`、`spigot.yml` | `pumpkin.toml`（TOML 格式） |
 | **記憶體管理** | JVM 垃圾回收（Garbage Collection） | 原生作業系統記憶體分配 |
 
@@ -23,10 +23,10 @@
 ### WebAssembly 插件
 Pumpkin 的主要插件格式為 WebAssembly（`.wasm`）：
 - **隔離性**：插件在沙箱化的 WebAssembly 執行環境中執行。
-- **語言支援**：開發者可以使用 Rust、Python、Go、C#、C 或 Kotlin 將插件編譯為 WASM。
+- **語言支援**：開發者可以使用 Rust、Java、Python、Go、C#、C、Kotlin、D、Zig 或 TypeScript 將插件編譯為 WASM。
 - **移植插件**：關於將自訂 Bukkit 插件移植到 Pumpkin，請參見[開發者遷移指南](../plugin-dev/migrating-from-bukkit/index)。
 
-### Bukkit 插件相容性：PatchBukkit
+### Bukkit 插件相容性：PatchBukkit {#bukkit-plugin-compatibility-patchbukkit}
 對於依賴現有 Bukkit/Spigot `.jar` 插件的伺服器，**PatchBukkit** 專案提供了相容層：
 - **架構**：PatchBukkit 在 Pumpkin 內部嵌入了一個 JVM 並重新實現了部分 Bukkit API，透過 JNI 和 FFI 與 Pumpkin 橋接。
 - **插件目錄**：相容的 `.jar` 插件放置在 `patchbukkit/patchbukkit-plugins/` 目錄中。
@@ -120,7 +120,7 @@ docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
 
 1. [ ] 備份現有伺服器資料和世界檔案，並確保世界與資料包已升級到最新格式（例如透過用戶端的“最佳化世界”）。
 2. [ ] 將 `server.properties` 中的設定對映至 `pumpkin.toml`。
-3. [ ] 確定所需插件並尋找 WebAssembly（`.wasm`）替代，或使用 [PatchBukkit](#bukkit-插件相容性-patchbukkit) 進行測試。
+3. [ ] 確定所需插件並尋找 WebAssembly（`.wasm`）替代，或使用 [PatchBukkit](#bukkit-plugin-compatibility-patchbukkit) 進行測試。
 4. [ ] 若使用代理網路，在 `pumpkin.toml` 中設定代理設定（`Velocity` / `BungeeCord`）。
 5. [ ] 更新啟動指令碼以直接執行 `./pumpkin`，無需傳入 JVM 引數。
 6. [ ] 啟動伺服器並檢查連線和日誌。

@@ -2,7 +2,7 @@
 
 UUID ごとに参加回数を記録します。正常に停止して再起動し、同じアカウントで入り直して回数を確認します。
 
-<!-- @include: @/en/plugin-dev/zig/player-data.md#example -->
+<!-- @include: @/en_us/plugin-dev/zig/player-data.md#example -->
 
 データフォルダー内の `players/<uuid>.json` に保存されます。キャッシュから消える場合があるため、毎回 `profiles.player` で取得します。書き込みエラーをすぐに検知したい場合は明示的に保存してください。
 

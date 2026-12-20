@@ -1,6 +1,6 @@
 # 管理服务器 (MSMP) / RCON
 
-> [!WARNING]
+> [!WARNING] 警告
 > 传统的 RCON（`[networking.rcon]`）已被 `[networking.management]` 下的 [Minecraft 服务器管理协议 (MSMP)](./management) 所取代。
 
 ## 配置

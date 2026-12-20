@@ -2,7 +2,7 @@
 
 1 分後に告知を 1 回送ります。もう一つのタスクは 5 分ごとにログを出すだけで、実際の保存は行いません。
 
-<!-- @include: @/en/plugin-dev/zig/scheduling.md#example -->
+<!-- @include: @/en_us/plugin-dev/zig/scheduling.md#example -->
 
 1 秒を 20 ティックとして計算します。サーバーが遅れると実際の待ち時間は延びます。後で `cancel()` を呼べるように `Task` を保存します。非同期の結果は [tasks.then](./async) で受け取ります。
 

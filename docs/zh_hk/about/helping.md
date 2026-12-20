@@ -25,7 +25,7 @@
 > - **遵循 Rust 格式化與靜態檢查規範**：提交 PR 前執行 `cargo fmt` 和 `cargo clippy`。
 > - **遵守架構規則**：遵循現有的模組化結構和非同步程式設計實踐。
 > - **保持提交與 PR 整潔**：讓 Pull Request 專注於單一主題，並使用清晰的提交資訊。
-> - **討論重大更改**：在著手開發重大功能或重寫架構之前，請建立 GitHub Discussion/Issue，或在[我們的 Discord 伺服器](https://discord.gg/RNm224ZsDq)中與維護者討論。
+> - **討論重大更改**：在著手開發重大功能或重寫架構之前，請建立 GitHub Discussion/Issue，或在[我們的 Matrix 空間](https://matrix.to/#/#pumpkin:pumpkinmc.org)（或備選[我們的 Discord 伺服器](https://discord.gg/RNm224ZsDq)）中與維護者討論。
 
 ---
 
@@ -42,5 +42,5 @@
 
 加入我們的社群，幫助解答用戶問題、測試預發布功能並討論想法：
 
-- **Discord 社群**：[加入 Pumpkin Discord](https://discord.gg/RNm224ZsDq)
+- **Matrix 社群**：[加入 Pumpkin Matrix 空間](https://matrix.to/#/#pumpkin:pumpkinmc.org)（或備選 [Discord](https://discord.gg/RNm224ZsDq)）
 - **GitHub 討論**：在 [Pumpkin GitHub Discussions](https://github.com/Pumpkin-MC/Pumpkin/discussions) 上分享反饋和想法
