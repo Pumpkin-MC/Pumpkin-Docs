@@ -31,6 +31,10 @@ export const trTR = defineConfig({
         },
         nav: [
             {
+                text: "Benchmarks",
+                link: "/tr_tr/about/benchmarks",
+            },
+            {
                 text: "Yönetim",
                 link: "/tr_tr/admin/introduction",
             },
@@ -51,6 +55,7 @@ export const trTR = defineConfig({
             {
                 text: "Hakkında",
                 items: [
+                    { text: "Benchmarks", link: "/tr_tr/about/benchmarks" },
                     { text: "Yardım & Bağış", link: "/tr_tr/about/helping" },
                 ],
             },
@@ -60,13 +65,18 @@ export const trTR = defineConfig({
                 items: [
                     { text: "Genel Bakış", link: "/tr_tr/admin/introduction" },
                     { text: "Bukkit'ten Geçiş", link: "/tr_tr/admin/migrating-from-bukkit" },
+                    { text: "Startup & World Conversion", link: "/tr_tr/admin/startup-options" },
                     { text: "Sunucu Barındırıcıları Kılavuzu", link: "/tr_tr/admin/server-hosters" },
+                    { text: "systemd Service", link: "/tr_tr/admin/systemd-service" },
+                    { text: "Vine Behind nginx", link: "/tr_tr/admin/vine-behind-nginx" },
+                    { text: "Server Data Files", link: "/tr_tr/admin/data-files" },
                     {
                         text: "Yapılandırma",
                         collapsed: true,
                         items: [
                             { text: "Giriş", link: "/tr_tr/config/introduction" },
                             { text: "Temel", link: "/tr_tr/config/basic" },
+                            { text: "Java Edition", link: "/tr_tr/config/java" },
                             { text: "Dünya", link: "/tr_tr/config/world" },
                             { text: "Sohbet & Anti-Spam", link: "/tr_tr/config/chat" },
                             { text: "Komutlar", link: "/tr_tr/config/commands" },
@@ -79,10 +89,13 @@ export const trTR = defineConfig({
                             { text: "Eklentiler", link: "/tr_tr/config/plugins" },
                             { text: "Sunucu Bağlantıları", link: "/tr_tr/config/server-links" },
                             { text: "Oyuncu Verileri", link: "/tr_tr/config/player-data" },
+                            { text: "Update Checker", link: "/tr_tr/config/update-checker" },
                             { text: "Günlük Kaydı (Logging)", link: "/tr_tr/config/logging" },
                             { text: "Query", link: "/tr_tr/config/query" },
+                            { text: "Management (MSMP)", link: "/tr_tr/config/management" },
                             { text: "PVP", link: "/tr_tr/config/pvp" },
                             { text: "LAN Yayını", link: "/tr_tr/config/lan-broadcast" },
+                            { text: "Telemetry", link: "/tr_tr/config/telemetry" },
                         ],
                     },
                 ],
@@ -287,6 +300,10 @@ export const trTR = defineConfig({
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/tr_tr/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Lisanslama & Güncellemeler",
                                 link: "/tr_tr/plugin-dev/rust/plugin-utils",
                             },
@@ -381,6 +398,26 @@ export const trTR = defineConfig({
                             {
                                 text: "Hızlı Başlangıç",
                                 link: "/tr_tr/plugin-dev/kotlin/quick-start",
+                            },
+                            {
+                                text: "API Overview",
+                                link: "/tr_tr/plugin-dev/kotlin/api-overview",
+                            },
+                            {
+                                text: "Callback Reference",
+                                link: "/tr_tr/plugin-dev/kotlin/callbacks",
+                            },
+                            {
+                                text: "Interface Map",
+                                link: "/tr_tr/plugin-dev/kotlin/interfaces",
+                            },
+                            {
+                                text: "Tasks",
+                                link: "/tr_tr/plugin-dev/kotlin/tasks",
+                            },
+                            {
+                                text: "Events",
+                                link: "/tr_tr/plugin-dev/kotlin/events",
                             },
                             {
                                 text: "İlk Komut",
@@ -479,6 +516,18 @@ export const trTR = defineConfig({
                             {
                                 text: "Hızlı Başlangıç",
                                 link: "/tr_tr/plugin-dev/typescript/quick-start",
+                            },
+                            {
+                                text: "Basic Logic",
+                                link: "/tr_tr/plugin-dev/typescript/basic-logic",
+                            },
+                            {
+                                text: "First Command",
+                                link: "/tr_tr/plugin-dev/typescript/first-command",
+                            },
+                            {
+                                text: "Events",
+                                link: "/tr_tr/plugin-dev/typescript/events",
                             },
                         ],
                     },

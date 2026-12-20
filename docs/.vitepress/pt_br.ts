@@ -31,6 +31,10 @@ export const ptBR = defineConfig({
         },
         nav: [
             {
+                text: "Benchmarks",
+                link: "/pt_br/about/benchmarks",
+            },
+            {
                 text: "Administração",
                 link: "/pt_br/admin/introduction",
             },
@@ -51,6 +55,7 @@ export const ptBR = defineConfig({
             {
                 text: "Sobre",
                 items: [
+                    { text: "Benchmarks", link: "/pt_br/about/benchmarks" },
                     { text: "Ajudar e Doar", link: "/pt_br/about/helping" },
                 ],
             },
@@ -60,12 +65,18 @@ export const ptBR = defineConfig({
                 items: [
                     { text: "Visão Geral", link: "/pt_br/admin/introduction" },
                     { text: "Migrando do Bukkit", link: "/pt_br/admin/migrating-from-bukkit" },
+                    { text: "Startup & World Conversion", link: "/pt_br/admin/startup-options" },
+                    { text: "Server Hosters Guide", link: "/pt_br/admin/server-hosters" },
+                    { text: "systemd Service", link: "/pt_br/admin/systemd-service" },
+                    { text: "Vine Behind nginx", link: "/pt_br/admin/vine-behind-nginx" },
+                    { text: "Server Data Files", link: "/pt_br/admin/data-files" },
                     {
                         text: "Configuração",
                         collapsed: true,
                         items: [
                             { text: "Introdução", link: "/pt_br/config/introduction" },
                             { text: "Básico", link: "/pt_br/config/basic" },
+                            { text: "Java Edition", link: "/pt_br/config/java" },
                             { text: "Mundo", link: "/pt_br/config/world" },
                             { text: "Chat e Anti-Spam", link: "/pt_br/config/chat" },
                             { text: "Comandos", link: "/pt_br/config/commands" },
@@ -78,10 +89,13 @@ export const ptBR = defineConfig({
                             { text: "Plugins", link: "/pt_br/config/plugins" },
                             { text: "Links do Servidor", link: "/pt_br/config/server-links" },
                             { text: "Dados do Jogador", link: "/pt_br/config/player-data" },
+                            { text: "Update Checker", link: "/pt_br/config/update-checker" },
                             { text: "Registros (Logging)", link: "/pt_br/config/logging" },
                             { text: "Query", link: "/pt_br/config/query" },
+                            { text: "Management (MSMP)", link: "/pt_br/config/management" },
                             { text: "PVP", link: "/pt_br/config/pvp" },
                             { text: "Transmissão LAN", link: "/pt_br/config/lan-broadcast" },
+                            { text: "Telemetry", link: "/pt_br/config/telemetry" },
                         ],
                     },
                 ],
@@ -286,6 +300,10 @@ export const ptBR = defineConfig({
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/pt_br/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Licenciamento e Atualizações",
                                 link: "/pt_br/plugin-dev/rust/plugin-utils",
                             },
@@ -380,6 +398,26 @@ export const ptBR = defineConfig({
                             {
                                 text: "Início Rápido",
                                 link: "/pt_br/plugin-dev/kotlin/quick-start",
+                            },
+                            {
+                                text: "API Overview",
+                                link: "/pt_br/plugin-dev/kotlin/api-overview",
+                            },
+                            {
+                                text: "Callback Reference",
+                                link: "/pt_br/plugin-dev/kotlin/callbacks",
+                            },
+                            {
+                                text: "Interface Map",
+                                link: "/pt_br/plugin-dev/kotlin/interfaces",
+                            },
+                            {
+                                text: "Tasks",
+                                link: "/pt_br/plugin-dev/kotlin/tasks",
+                            },
+                            {
+                                text: "Events",
+                                link: "/pt_br/plugin-dev/kotlin/events",
                             },
                             {
                                 text: "Primeiro Comando",
@@ -478,6 +516,18 @@ export const ptBR = defineConfig({
                             {
                                 text: "Início Rápido",
                                 link: "/pt_br/plugin-dev/typescript/quick-start",
+                            },
+                            {
+                                text: "Basic Logic",
+                                link: "/pt_br/plugin-dev/typescript/basic-logic",
+                            },
+                            {
+                                text: "First Command",
+                                link: "/pt_br/plugin-dev/typescript/first-command",
+                            },
+                            {
+                                text: "Events",
+                                link: "/pt_br/plugin-dev/typescript/events",
                             },
                         ],
                     },

@@ -31,6 +31,10 @@ export const deDE = defineConfig({
         },
         nav: [
             {
+                text: "Benchmarks",
+                link: "/de_de/about/benchmarks",
+            },
+            {
                 text: "Administration",
                 link: "/de_de/admin/introduction",
             },
@@ -51,6 +55,7 @@ export const deDE = defineConfig({
             {
                 text: "Über",
                 items: [
+                    { text: "Benchmarks", link: "/de_de/about/benchmarks" },
                     { text: "Helfen & Spenden", link: "/de_de/about/helping" },
                 ],
             },
@@ -60,12 +65,18 @@ export const deDE = defineConfig({
                 items: [
                     { text: "Übersicht", link: "/de_de/admin/introduction" },
                     { text: "Migration von Bukkit", link: "/de_de/admin/migrating-from-bukkit" },
+                    { text: "Startup & World Conversion", link: "/de_de/admin/startup-options" },
+                    { text: "Server Hosters Guide", link: "/de_de/admin/server-hosters" },
+                    { text: "systemd Service", link: "/de_de/admin/systemd-service" },
+                    { text: "Vine Behind nginx", link: "/de_de/admin/vine-behind-nginx" },
+                    { text: "Server Data Files", link: "/de_de/admin/data-files" },
                     {
                         text: "Konfiguration",
                         collapsed: true,
                         items: [
                             { text: "Einführung", link: "/de_de/config/introduction" },
                             { text: "Grundkonfiguration", link: "/de_de/config/basic" },
+                            { text: "Java Edition", link: "/de_de/config/java" },
                             { text: "Welt", link: "/de_de/config/world" },
                             { text: "Chat & Anti-Spam", link: "/de_de/config/chat" },
                             { text: "Befehle", link: "/de_de/config/commands" },
@@ -78,10 +89,13 @@ export const deDE = defineConfig({
                             { text: "Plugins", link: "/de_de/config/plugins" },
                             { text: "Server-Links", link: "/de_de/config/server-links" },
                             { text: "Spielerdaten", link: "/de_de/config/player-data" },
+                            { text: "Update Checker", link: "/de_de/config/update-checker" },
                             { text: "Logging", link: "/de_de/config/logging" },
                             { text: "Query", link: "/de_de/config/query" },
+                            { text: "Management (MSMP)", link: "/de_de/config/management" },
                             { text: "PVP", link: "/de_de/config/pvp" },
                             { text: "LAN-Broadcast", link: "/de_de/config/lan-broadcast" },
+                            { text: "Telemetry", link: "/de_de/config/telemetry" },
                         ],
                     },
                 ],
@@ -286,6 +300,10 @@ export const deDE = defineConfig({
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/de_de/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Lizenzierung & Updates",
                                 link: "/de_de/plugin-dev/rust/plugin-utils",
                             },
@@ -380,6 +398,26 @@ export const deDE = defineConfig({
                             {
                                 text: "Schnellstart",
                                 link: "/de_de/plugin-dev/kotlin/quick-start",
+                            },
+                            {
+                                text: "API Overview",
+                                link: "/de_de/plugin-dev/kotlin/api-overview",
+                            },
+                            {
+                                text: "Callback Reference",
+                                link: "/de_de/plugin-dev/kotlin/callbacks",
+                            },
+                            {
+                                text: "Interface Map",
+                                link: "/de_de/plugin-dev/kotlin/interfaces",
+                            },
+                            {
+                                text: "Tasks",
+                                link: "/de_de/plugin-dev/kotlin/tasks",
+                            },
+                            {
+                                text: "Events",
+                                link: "/de_de/plugin-dev/kotlin/events",
                             },
                             {
                                 text: "Erster Befehl",
@@ -478,6 +516,18 @@ export const deDE = defineConfig({
                             {
                                 text: "Schnellstart",
                                 link: "/de_de/plugin-dev/typescript/quick-start",
+                            },
+                            {
+                                text: "Basic Logic",
+                                link: "/de_de/plugin-dev/typescript/basic-logic",
+                            },
+                            {
+                                text: "First Command",
+                                link: "/de_de/plugin-dev/typescript/first-command",
+                            },
+                            {
+                                text: "Events",
+                                link: "/de_de/plugin-dev/typescript/events",
                             },
                         ],
                     },
