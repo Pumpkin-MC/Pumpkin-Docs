@@ -55,16 +55,18 @@ public class FeedCommand implements CommandExecutor {
 
 ```rust [Rust]
 use pumpkin_plugin_api::{
-    command::{CommandHandler, CommandSender, ConsumedArgs, CommandError, Command},
+    command::{Command, CommandError, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
     permission::{Permission, PermissionDefault},
+    text::TextComponent,
     Context, Plugin, PluginMetadata, Server,
 };
 
 struct FeedExecutor;
 
 impl CommandHandler for FeedExecutor {
-    fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
-        sender.send_message("Your hunger has been satisfied!");
+    async fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+        sender.send_message(TextComponent::text("Your hunger has been satisfied!"));
         Ok(1)
     }
 }
@@ -80,10 +82,12 @@ impl Plugin for MyPlugin {
             version: "1.0.0".into(),
             authors: vec!["Developer".into()],
             description: "Feed command plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. Register permission node (Replaces plugin.yml permission)
         context.register_permission(&Permission {
             node: "feed_plugin:feed".to_string(),
@@ -97,7 +101,7 @@ impl Plugin for MyPlugin {
             .execute(FeedExecutor);
 
         // 3. Register with context
-        context.register_command(command, "feed_plugin:feed")?;
+        context.register_command(command, "feed_plugin:feed".to_string()).await;
 
         Ok(())
     }

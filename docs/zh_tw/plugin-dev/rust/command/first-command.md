@@ -10,7 +10,8 @@
 
 ```rust [src/lib.rs]
 use pumpkin_plugin_api::{
-    command::{CommandHandler, CommandSender, ConsumedArgs, CommandError, Command},
+    command::{Command, CommandError, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
     permission::{Permission, PermissionDefault},
     text::TextComponent,
     Context, Plugin, PluginMetadata, Server,
@@ -19,7 +20,7 @@ use pumpkin_plugin_api::{
 struct HelloExecutor;
 
 impl CommandHandler for HelloExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
@@ -43,10 +44,12 @@ impl Plugin for MyPlugin {
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Developer".into()],
             description: "My first Pumpkin plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. 註冊權限節點
         context.register_permission(&Permission {
             node: "my_plugin:hello".to_string(),
@@ -60,11 +63,15 @@ impl Plugin for MyPlugin {
         let command = Command::new(&names, "Greets the player").execute(HelloExecutor);
 
         // 3. 註冊指令
-        context.register_command(command, "my_plugin:hello")?;
+        context
+            .register_command(command, "my_plugin:hello".to_string())
+            .await;
 
         Ok(())
     }
 }
+
+pumpkin_plugin_api::register_plugin!(MyPlugin);
 ```
 
 ---
@@ -101,9 +108,11 @@ let command = Command::new(&names, "Greets the player")
 ```
 
 ### 第 3 步：透過 Context 註冊
-將指令樹和權限節點字串傳遞給 `context.register_command`：
+將指令樹和權限節點字串傳遞給 `context.register_command`，並 `.await` 它：
 ```rust
-context.register_command(command, "my_plugin:hello")?;
+context
+    .register_command(command, "my_plugin:hello".to_string())
+    .await;
 ```
 
 :::

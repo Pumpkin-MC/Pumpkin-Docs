@@ -10,21 +10,23 @@ Here is a complete, minimal Rust plugin that registers a `/hello` command with p
 
 ```rust [src/lib.rs]
 use pumpkin_plugin_api::{
-    command::{CommandHandler, CommandSender, ConsumedArgs, CommandError, Command},
+    command::{Command, CommandError, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
     permission::{Permission, PermissionDefault},
+    text::TextComponent,
     Context, Plugin, PluginMetadata, Server,
 };
 
 struct HelloExecutor;
 
 impl CommandHandler for HelloExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
         _args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
-        sender.send_message("Hello from Pumpkin!");
+        sender.send_message(TextComponent::text("Hello from Pumpkin!"));
         Ok(1)
     }
 }
@@ -42,10 +44,12 @@ impl Plugin for MyPlugin {
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Developer".into()],
             description: "My first Pumpkin plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. Register permission node
         context.register_permission(&Permission {
             node: "my_plugin:hello".to_string(),
@@ -59,11 +63,15 @@ impl Plugin for MyPlugin {
         let command = Command::new(&names, "Greets the player").execute(HelloExecutor);
 
         // 3. Register the command
-        context.register_command(command, "my_plugin:hello")?;
+        context
+            .register_command(command, "my_plugin:hello".to_string())
+            .await;
 
         Ok(())
     }
 }
+
+pumpkin_plugin_api::register_plugin!(MyPlugin);
 ```
 
 ---
@@ -100,9 +108,11 @@ let command = Command::new(&names, "Greets the player")
 ```
 
 ### Step 3: Register with Context
-Pass the command tree and the permission node string to `context.register_command`:
+Pass the command tree and the permission node string to `context.register_command`, and await it:
 ```rust
-context.register_command(command, "my_plugin:hello")?;
+context
+    .register_command(command, "my_plugin:hello".to_string())
+    .await;
 ```
 
 :::

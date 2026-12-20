@@ -6,7 +6,7 @@ simple example, we will implement a handler for the `PlayerJoinEvent` and the `P
 
 ## Implementing an Event
 
-Individual event handlers are just structs which implement the `EventHandler<E>` trait (where `E` is a specific event data).
+Individual event handlers are just structs which implement the `EventHandler<E>` trait (where `E` is a specific event, such as `PlayerJoinEvent`).
 
 ### What are blocking events?
 
@@ -30,9 +30,9 @@ Cons:
 Pros:
 + Are executed concurrently
 + Are executed after all blocking events finish
-+ Can still do some modifications (anything that is behind a Mutex or RwLock)
++ Can still read the event and act on it (like sending the player a message)
 Cons:
-- Cannot cancel the event
+- Cannot modify or cancel the event
 - Have no priority system
 - Allow for less control over the event
 ```
@@ -44,23 +44,18 @@ Since our main aim here is to change the welcome message that the player sees wh
 :::code-group
 
 ```rust [lib.rs]
-// [!code ++:20]
+// [!code ++:13]
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server,
-    events::{EventData, EventHandler, EventPriority, PlayerJoinEvent},
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
     text::TextComponent,
 };
 use tracing::*;
 
 struct MyJoinHandler;
 impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
-    fn handle<'a>(
-        &'a self,
-        server: Server,
-        mut event: EventData<PlayerJoinEvent>,
-    ) -> EventData<PlayerJoinEvent> { 
-        event.join_message = TextComponent::text("Hello, world!");
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| join.join_message = TextComponent::text("Hello, world!"));
     }
 }
 ```
@@ -70,7 +65,8 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 **Explanation**:
 
 - `struct MyJoinHandler;`: The struct for our event handler
-- If the event is non-blocking, we still use the handle function, and return the event data. The event data will still be ignored.
+- `handle` is `async` and returns nothing. The `EventRef` gives access to the live event: `get` reads it, `set` replaces it, and `update` reads it, applies a closure and writes it back.
+- Only a blocking handler can modify the event. In a non-blocking handler, `set` and `update` return an `EventAccessError`. We will register this handler as blocking, so the update goes through.
 
 ### Registering the handler
 
@@ -88,13 +84,13 @@ impl Plugin for HelloPlugin {
         // ...
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Hello from the example plugin!");
-        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true)?;
+        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true);
         Ok(())
     }
 
-    fn on_unload(&mut self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Example plugin unloaded. Goodbye!");
         Ok(())
     }
