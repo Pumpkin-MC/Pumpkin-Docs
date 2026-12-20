@@ -13,7 +13,7 @@ pub fn onLoad(_: pumpkin.Context) !void {
 }
 
 fn announce(srv: pumpkin.Server) void {
-    srv.broadcast("The server has been up for a minute.");
+    pumpkin.msg.broadcast(srv, "The server has been up for a minute.");
 }
 
 fn autosave(_: pumpkin.Server) void {
@@ -26,6 +26,8 @@ fn autosave(_: pumpkin.Server) void {
 時長寫作 `.fromTicks(n)`、`.milliseconds(n)`、`.seconds(n)` 或 `.minutes(n)`。毫秒會向上取整為完整 tick。重複週期為零時會被限制為一個 tick。
 
 插件卸載時仍在排程中的任務會被取消，因此插件不必自行清理它們。
+
+`.milliseconds(51)` 無條件進位為兩刻，在 20 TPS 下約為 100 毫秒。重複任務會略過等待期間錯過的執行機會。計算時間請使用經過的遊戲刻數。
 
 ## 向任務傳遞值
 
@@ -96,10 +98,10 @@ fn abortRestart() void {
 
 `pumpkin.runLater(handler, delay_ticks)` 和 `pumpkin.runEvery(handler, delay_ticks, period_ticks)` 會直接在伺服器的排程器上排程 `fn (pumpkin.Server) void`。它們接受 tick 數，並返回伺服器原始任務 ID，供 `pumpkin.scheduler.cancelTask` 使用，而不是返回擁有複製值的 `tasks.Task`。如果需要攜帶值、跟蹤取消狀態或由輔助函式自動清理，請優先使用 `pumpkin.tasks`。
 
-[`tasks` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/tasks.zig)包含本頁的倒計時和一個只執行一次的提醒。
+`examples/tasks.zig`包含本頁的倒計時和一個只執行一次的提醒。
 
 ## 其他輔助函式使用的超時
 
 提示接受相同的 `tasks.Duration`，例如 `.timeout = .seconds(30)`。儲存將其用於 `.autosave = .minutes(1)`。使用 `timeout = null` 可讓提示無限期保持開啟，使用 `idle = null` 可讓儲存條目一直保留在快取中；這兩個選項屬於不同的生命週期。
 
-將工作排程到稍後執行並不會讓它並行執行。任務回呼仍會像事件或指令一樣一直執行到完成。任務中的 HTTP 請求或阻塞式通訊端讀取仍會延遲其他回呼。請將耗時工作拆分為多個短任務，或使用[網路](./networking)中介紹的輪詢回呼。
+計時器只改變開始時間。在任務中用 `tasks.then` 等待結果時，伺服器可處理其他回呼。重複任務會略過尚未完成的執行週期。參閱[非同步呼叫](./async)。

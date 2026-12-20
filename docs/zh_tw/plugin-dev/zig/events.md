@@ -17,20 +17,20 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
-        .player_chat_event = onChat,
-        .block_break_event = onBreak,
+        .player_join = onJoin,
+        .player_chat = onChat,
+        .block_break = onBreak,
     };
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         std.log.info("{s} joined", .{ev.player.getName()});
     }
 
-    fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat_event)) void {
-        if (std.mem.indexOf(u8, ev.message, "spoiler") != null) ev.cancelled = true;
+    fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat)) void {
+        if (std.mem.find(u8, ev.message, "spoiler") != null) ev.cancelled = true;
     }
 
-    fn onBreak(_: pumpkin.Server, ev: *pumpkin.EventData(.block_break_event)) void {
+    fn onBreak(_: pumpkin.Server, ev: *pumpkin.EventData(.block_break)) void {
         ev.should_drop = false;
     }
 };
@@ -40,11 +40,11 @@ comptime {
 }
 ```
 
-每個處理函式都會接收伺服器和指向事件的指標。`pumpkin.EventData(.player_chat_event)` 是該事件資料的型別，因此編譯器知道它包含哪些欄位，事件名稱拼寫錯誤時將無法編譯。事件及其欄位會生成到 `pumpkin.event` 中，在 `pumpkin.EventData(.` 上使用程式碼自動完成是快速瀏覽它們的好方法。
+每個處理函式都會接收伺服器和指向事件的指標。`pumpkin.EventData(.player_chat)` 是該事件資料的型別，因此編譯器知道它包含哪些欄位，事件名稱拼寫錯誤時將無法編譯。事件及其欄位會生成到 `pumpkin.event` 中，在 `pumpkin.EventData(.` 上使用程式碼自動完成是快速瀏覽它們的好方法。
 
 ## 修改和取消事件
 
-由於處理函式透過指標接收事件，它所做的任何修改都會傳回伺服器。大多數事件都有 `cancelled` 欄位。設定該欄位會阻止事件發生：上面的聊天訊息將永遠不會發送，被取消的方塊破壞會保留原方塊。其他欄位的工作方式相同。上面的 `onBreak` 處理函式允許方塊被破壞，但阻止其掉落任何物品；`player_join_event` 還有一個可以替換的 `join_message`。
+預設情況下，SDK 會在處理函式傳回時寫回整筆事件資料。[非阻塞處理函式](./runtime#events)會略過此步驟。大多數事件都有 `cancelled` 欄位。設定該欄位會阻止事件發生：上面的聊天訊息將永遠不會發送，被取消的方塊破壞會保留原方塊。其他欄位的工作方式相同。上面的 `onBreak` 處理函式允許方塊被破壞，但阻止其掉落任何物品；`player_join` 還有一個可以替換的 `join_message`。
 
 ## 優先順序和阻塞
 
@@ -52,8 +52,8 @@ comptime {
 
 ```zig
 pub const events = .{
-    .player_chat_event = .{ onChat, pumpkin.EventOptions{ .priority = .high } },
-    .player_join_event = .{ onJoin, pumpkin.EventOptions{ .blocking = false } },
+    .player_chat = .{ onChat, pumpkin.EventOptions{ .priority = .high } },
+    .player_join = .{ onJoin, pumpkin.EventOptions{ .blocking = false } },
 };
 ```
 
@@ -67,17 +67,17 @@ pub const events = .{
 
 ```zig
 pub fn onLoad(ctx: pumpkin.Context) !void {
-    pumpkin.on(ctx, .player_death_event, onDeath, .{});
+    pumpkin.on(ctx, .player_death, onDeath, .{});
 }
 
-fn onDeath(_: pumpkin.Server, ev: *pumpkin.EventData(.player_death_event)) void {
+fn onDeath(_: pumpkin.Server, ev: *pumpkin.EventData(.player_death)) void {
     std.log.info("{s} died", .{ev.player.getName()});
 }
 ```
 
 最後一個引數接受相同的 `EventOptions`。
 
-[`hello` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/hello.zig)會監聽事件並修改加入訊息。
+`examples/hello.zig`會監聽事件並修改加入訊息。
 
 ## 輔助函式使用的事件
 

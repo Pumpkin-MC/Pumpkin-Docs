@@ -1,6 +1,6 @@
 # 玩家数据
 
-`pumpkin.store` 保存插件为每个玩家记录的数据，例如金币、家或统计数据。它也适用于其他有名称的对象，例如城镇或传送点。每个条目都是插件数据文件夹中的一个文件，默认使用 JSON，因此需要 `fs.read.data` 和 `fs.write.data` 权限。
+`pumpkin.store` 保存插件为每个玩家记录的数据，例如金币、家或统计数据。它也适用于其他有名称的对象，例如世界或出生点。每个条目都是插件数据文件夹中的一个文件，默认使用 JSON，因此需要 `fs.read.data` 和 `fs.write.data` 权限。
 
 ## 一个存储
 
@@ -24,12 +24,12 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     var profiles: pumpkin.store.Store(Profile) = .{ .dir = "players" };
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         const profile = profiles.player(ev.player) catch return;
         profile.visits += 1;
         ev.player.sendSystemMessage(msg.fmt(.gold, "Welcome! This is visit number {d}.", .{profile.visits}), false);
@@ -100,13 +100,15 @@ fn addHome(player: pumpkin.Player, name: []const u8) !void {
 
 ## 其他键
 
-`profiles.get(key)` 返回任意键对应的条目，例如城镇名称。键可以包含字母、数字、`-`、`_` 和 `.`，但不能为空或以 `.` 开头，这可确保其路径位于存储文件夹内。`player(p)` 就是使用玩家 UUID 的 `get`。默认检查也通过 `store.isValidKey` 公开。可以替换 `valid_key` 来接受不同的键；自定义检查必须确保生成的路径仍位于存储文件夹内。
+`profiles.get(key)` 返回任意键对应的条目，例如`overworld`。键可以包含字母、数字、`-`、`_` 和 `.`，但不能为空或以 `.` 开头，这可确保其路径位于存储文件夹内。`player(p)` 就是使用玩家 UUID 的 `get`。默认检查也通过 `store.isValidKey` 公开。可以替换 `valid_key` 来接受不同的键；自定义检查必须确保生成的路径仍位于存储文件夹内。
 
 `exists(key)` 表示键是否有对应条目，`save(key)` 立即写入一个条目，`flush()` 写入所有已更改的条目，`remove(key)` 删除条目及其文件。
 
 可以通过 UUID 读取离线玩家的条目。但服务器只能按名称查找在线玩家，因此需要按名称查找离线玩家的插件必须自行维护名称和 UUID 列表。
 
-[`store` 示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/store.zig)会统计访问次数，并保存玩家通过 `/sethome` 设置、通过 `/home` 传送返回的家。
+`examples/store.zig`会统计访问次数，并保存玩家通过 `/sethome` 设置、通过 `/home` 传送返回的家。
+
+**文件不存在，为什么 `exists(key)` 返回真？** `get` 会缓存默认值，`save` 会比较编码后数据的哈希值。初始值没有变化时会跳过写入。修改一个字段再保存，文件就会创建。
 
 ## 显式保存和缓存文件
 

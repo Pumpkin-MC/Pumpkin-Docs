@@ -12,7 +12,7 @@ enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -33,7 +33,7 @@ stun_servers = []
 - **`online_mode`**: Bedrock プレイヤーに対して Xbox Live 認証を強制するかどうか (デフォルト: `true`)。
 - **`max_players`**: 同時接続可能な Bedrock プレイヤーの最大数 (`0` で無制限、デフォルト: `1000`)。
 - **`view_distance`**: Bedrock クライアントに送信される最大チャンク描画距離 (デフォルト: `16`)。
-- **`simulation_distance`**: Bedrock プレイヤーの最大シミュレーション距離 (デフォルト: `10`)。
+- **`simulation_distance`**: Bedrock プレイヤーの最大シミュレーション距離 (デフォルト: `16`)。
 - **`motd`**: Bedrock サーバーリストに表示される MOTD (Message of the Day)。
 - **`username_prefix`**: Bedrock プレイヤーのゲーマータグの先頭に付加する任意のプレフィックス (例: `"."` または `"*"` など)。クロスプレイサーバーでの Java 版アカウントとの名前衝突を防止します (デフォルト: `""`)。
 - **`replace_username_spaces`**: Bedrock ゲーマータグ内のスペースをアンダースコア `_` に自動置換するかどうか。Minecraft のスラッシュコマンドでプレイヤー名を指定できるようにします (デフォルト: `true`)。

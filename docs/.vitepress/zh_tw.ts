@@ -284,6 +284,20 @@ export const zhTW = defineConfig({
                         ],
                     },
                     {
+                        text: "Java",
+                        collapsed: true,
+                        items: [
+                            {
+                                text: "快速入門",
+                                link: "/zh_tw/plugin-dev/java/quick-start",
+                            },
+                            {
+                                text: "首個指令",
+                                link: "/zh_tw/plugin-dev/java/first-command",
+                            },
+                        ],
+                    },
+                    {
                         text: "Python",
                         collapsed: true,
                         items: [
@@ -402,6 +416,22 @@ export const zhTW = defineConfig({
                             {
                                 text: "快速入門",
                                 link: "/zh_tw/plugin-dev/zig/quick-start",
+                            },
+                            {
+                                text: "從插件 API v0.1 遷移到 v0.2",
+                                link: "/zh_tw/plugin-dev/zig/migration",
+                            },
+                            {
+                                text: "同步和非同步呼叫",
+                                link: "/zh_tw/plugin-dev/zig/async",
+                            },
+                            {
+                                text: "外掛如何運作",
+                                link: "/zh_tw/plugin-dev/zig/runtime",
+                            },
+                            {
+                                text: "GameTest",
+                                link: "/zh_tw/plugin-dev/zig/gametest",
                             },
                             {
                                 text: "事件",

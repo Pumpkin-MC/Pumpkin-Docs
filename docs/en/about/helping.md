@@ -25,7 +25,7 @@ For code contributions, please read our dedicated [Contributing Guide](/develope
 > - **Follow Rust Formatting & Linting**: Run `cargo fmt` and `cargo clippy` before submitting your PR.
 > - **Respect Architectural Rules**: Follow existing modular structure and async practices.
 > - **Clean Commits & PRs**: Keep Pull Requests focused on a single topic with clear commit messages.
-> - **Discuss Large Changes**: Before working on major features or architectural rewrites, open a GitHub Discussion/Issue or talk with maintainers in [our Discord server](https://discord.gg/RNm224ZsDq).
+> - **Discuss Large Changes**: Before working on major features or architectural rewrites, open a GitHub Discussion/Issue or talk with maintainers in [our Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [our Discord server](https://discord.gg/RNm224ZsDq)).
 
 ---
 
@@ -42,5 +42,5 @@ Maintaining and advancing high-performance Minecraft server software requires de
 
 Join our community to help answer user questions, test pre-release features, and discuss ideas:
 
-- **Discord Community**: [Join the Pumpkin Discord](https://discord.gg/RNm224ZsDq)
+- **Matrix Community**: [Join the Pumpkin Matrix space](https://matrix.to/#/#pumpkin:pumpkinmc.org) (or alternatively [Discord](https://discord.gg/RNm224ZsDq))
 - **GitHub Discussions**: Share feedback and ideas on [Pumpkin GitHub Discussions](https://github.com/Pumpkin-MC/Pumpkin/discussions)

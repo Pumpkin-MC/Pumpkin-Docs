@@ -2,6 +2,16 @@
 
 Zig 綁定和輔助函式的更改，按 `pumpkin-api-zig` 版本分組。這些版本獨立於 Pumpkin 伺服器的釋出版本。釋出版本所指明的插件 API 修訂仍必須與伺服器匹配。
 
+## 0.3.0
+
+請使用支援 `pumpkin:plugin@0.2.0` 的繫結與支援 WASI Preview 3 的伺服器。Zig 套件的 `v0.2.0` 標籤仍使用 v0.1 API。請參閱[遷移指南](./migration)。
+
+WIT [`6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) · Zig 0.17.1 · WASI 0.3.0
+
+## 0.2.1
+
+WIT [`182c4c8`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/182c4c80546d3d4e342100a2f4bd10d2ea37aa95) · `pumpkin:plugin@0.1.0`
+
 ## 0.2.0
 
 WIT：[pumpkin-plugin-wit@79cc4f0](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/79cc4f05a7f47e5672169d3bef593855267ec5e2)。

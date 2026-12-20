@@ -13,7 +13,7 @@ In Pumpkin sind Event-Handler Strukturen (Structs) oder Objekte, die explizit ü
 | **Listener-Deklaration** | `@EventHandler`-Annotation an Methoden | Implementierung des Traits / Interface `EventHandler<E>` |
 | **Registrierung** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
 | **Ausführungsmodell** | Ausführung auf dem Haupt-Thread (`EventPriority`) | Wahl zwischen **blockierend** (sequenziell/abbrechbar) und **nicht-blockierend** (nebenläufig) |
-| **Abbrechen von Events** | `event.setCancelled(true)` | `event.cancel()` bei blockierenden Events |
+| **Abbrechen von Events** | `event.setCancelled(true)` | `cancelled = true` per `event.update(...)` in einem blockierenden Handler setzen |
 
 ---
 
@@ -23,7 +23,7 @@ Im Gegensatz zu Bukkit, wo alle Event-Handler sequenziell auf dem Haupt-Server-T
 
 ```rust
 // Registrierungssignatur in Rust:
-context.register_event_handler(handler, priority, is_blocking)?;
+context.register_event_handler(handler, priority, is_blocking);
 ```
 
 - **Blockierend (`is_blocking = true`)**: Wird in sequenzieller Prioritätsreihenfolge ausgeführt. Kann Event-Daten ändern (z. B. die Beitrittsnachricht bearbeiten) oder das Event abbrechen.
@@ -55,20 +55,17 @@ public class JoinListener implements Listener {
 ```rust [Rust]
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server,
-    events::{EventData, EventHandler, EventPriority, PlayerJoinEvent},
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
     text::TextComponent,
 };
 
 struct JoinHandler;
 
 impl EventHandler<PlayerJoinEvent> for JoinHandler {
-    fn handle<'a>(
-        &'a self,
-        _server: Server,
-        mut event: EventData<PlayerJoinEvent>,
-    ) -> EventData<PlayerJoinEvent> {
-        event.join_message = TextComponent::text("Welcome to the Pumpkin server!");
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| {
+            join.join_message = TextComponent::text("Welcome to the Pumpkin server!");
+        });
     }
 }
 
@@ -83,12 +80,14 @@ impl Plugin for MyPlugin {
             version: "1.0.0".into(),
             authors: vec!["Developer".into()],
             description: "Join event handler".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // Registriere blockierenden Event-Handler mit Normal-Priorität
-        context.register_event_handler(JoinHandler, EventPriority::Normal, true)?;
+        context.register_event_handler(JoinHandler, EventPriority::Normal, true);
         Ok(())
     }
 }

@@ -2,7 +2,16 @@
 
 Plugins Pumpkin utilizam o sistema de build [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html).
 
-O código completo para este plugin pode ser encontrado como um [modelo no GitHub](https://github.com/vyPal/Hello-Pumpkin).
+O código completo para este plugin pode ser encontrado como um [modelo no GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
+
+## Instalando a toolchain
+
+Antes de podermos compilar um plugin, precisamos ter o target `wasm32-wasip3` instalado. Você pode instalá-lo
+executando:
+
+```bash
+rustup target add wasm32-wasip3
+```
 
 ## Inicializando um novo crate
 
@@ -12,12 +21,23 @@ Primeiro, precisamos criar uma nova pasta para o projeto. Você pode fazer isso 
 cargo new <nome-do-projeto> --lib
 ```
 
-Isso criará uma pasta com alguns arquivos dentro. A estrutura da pasta deverá ser parecida com esta:
+Depois disso, vamos criar um novo diretório chamado `.cargo` e adicionar nele um arquivo `config.toml` com o seguinte
+conteúdo:
 
+```toml [config.toml]
+[build]
+target = "wasm32-wasip3"
 ```
+
+No total, a estrutura da sua nova pasta deverá ficar assim:
+
+```bash
+├── .cargo/
+│   └── config.toml
+├── src/
+│   └── lib.rs
 ├── Cargo.toml
-└── src
-    └── lib.rs
+└── Cargo.lock
 ```
 
 ## Configurando o crate
@@ -27,11 +47,11 @@ Como os plugins Pumpkin são carregados em tempo de execução como bibliotecas 
 
 ```toml [Cargo.toml]
 [package]
-name = "hello-pumpkin"
+name = "hello-pumpkin-wasm"
 version = "0.1.0"
 edition = "2024"
 
-[lib] // [!code ++:3]
+[lib] // [!code ++:2]
 crate-type = ["cdylib"]
 
 [dependencies]
@@ -39,7 +59,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Em seguida, precisamos adicionar algumas dependências básicas. Como o Pumpkin ainda está em desenvolvimento inicial, os crates internos não estão publicados no crates.io, então precisamos dizer ao Cargo para baixar as dependências diretamente do GitHub.
+Em seguida, precisamos adicionar algumas dependências básicas do [crates.io](https://crates.io):
 :::code-group
 
 ```toml [Cargo.toml]
@@ -52,18 +72,10 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:13]
-# Este é um crate base com a maioria das definições de tipos de alto nível
-pumpkin = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin" }
-# Outras utilidades usadas pelo Pumpkin (por exemplo, TextComponent, Vectors...)
-pumpkin-util = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin-util" }
-# Macros para facilitar o desenvolvimento de plugins
-pumpkin-api-macros = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin-api-macros" }
-
-# Um runtime assíncrono em Rust
-tokio = "1.48"
-# Logging
-log = "0.4"
+// [!code ++:3]
+# Este é o crate de API que facilita a criação de plugins e contém as definições WIT
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+tracing = "0.1"
 ```
 
 :::

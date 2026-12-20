@@ -1,11 +1,12 @@
 # Player Data
 
-`pumpkin.store` keeps data a plugin has for each player, such as coins, homes or statistics. It also works for anything else with a name, like towns or warps. Every entry is a file in the plugin's data folder, JSON by default, so it needs the `fs.read.data` and `fs.write.data` permissions.
+`pumpkin.store` keeps data a plugin has for each player, such as coins, homes or statistics. It also works for anything else with a name, like worlds or spawn points. Every entry is a file in the plugin's data folder, JSON by default, so it needs the `fs.read.data` and `fs.write.data` permissions.
 
 ## A store
 
 The data is a struct whose fields all have defaults:
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -24,12 +25,12 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     var profiles: pumpkin.store.Store(Profile) = .{ .dir = "players" };
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         const profile = profiles.player(ev.player) catch return;
         profile.visits += 1;
         ev.player.sendSystemMessage(msg.fmt(.gold, "Welcome! This is visit number {d}.", .{profile.visits}), false);
@@ -40,6 +41,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 `profiles.player(player)` returns a pointer to the player's entry. Change it like any other struct. No save call is needed for normal autosaving: the store detects changed content at its save checks. Use an explicit save when the caller must observe a disk-write failure.
 
@@ -100,13 +102,15 @@ That memory is freed when the entry is dropped. Since an entry can be dropped be
 
 ## Other keys
 
-`profiles.get(key)` returns the entry for any key, such as a town name. Keys may contain letters, digits, `-`, `_` and `.`, and can't be empty or start with a `.`, which keeps them inside the store's folder. `player(p)` is `get` with the player's UUID. The default check is also public as `store.isValidKey`. Replace `valid_key` to accept different keys; a custom check must keep the resulting path inside the store's folder.
+`profiles.get(key)` returns the entry for any key, such as `overworld`. Keys may contain letters, digits, `-`, `_` and `.`, and can't be empty or start with a `.`, which keeps them inside the store's folder. `player(p)` is `get` with the player's UUID. The default check is also public as `store.isValidKey`. Replace `valid_key` to accept different keys; a custom check must keep the resulting path inside the store's folder.
 
 `exists(key)` tells whether a key has an entry, `save(key)` writes one right away, `flush()` writes every changed entry, and `remove(key)` deletes an entry and its file.
 
 Entries of players who are offline can be read with their UUID. The server only finds online players by name, though, so a plugin that looks up offline players by name has to keep its own list of names and UUIDs.
 
-[The `store` example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/store.zig) counts visits and keeps homes that players set with `/sethome` and teleport back to with `/home`.
+`examples/store.zig` counts visits and keeps homes that players set with `/sethome` and teleport back to with `/home`.
+
+**Why is `exists(key)` true when the file is missing?** Try `get` on a new key, then `save` without changing any fields. The default value is cached and its encoded hash is already the baseline. Saving skips identical bytes. Change a field and save again to create the file. If you need to distinguish a first visit, check before `get` and account for file access errors.
 
 ## Explicit saves and cached files
 
@@ -122,3 +126,9 @@ fn saveProfile(player: pumpkin.Player) !void {
 While an entry is cached, changing its file on disk does not refresh it. Stop the plugin before editing a live store file, or it can overwrite your changes at the next save. Switching from JSON to TOML changes which files are read; it does not migrate old data.
 
 The [vault example](./menus#a-vault-with-pages) snapshots its current menu into store data before navigation and on close. Its normal autosave still controls when that changed data reaches disk.
+
+## Data during an API upgrade
+
+Back up the store and test a known player on a copy before enabling autosave. Keep the plugin name, keys, directory and codec stable. Changing the host API does not convert saved files.
+
+Across [task continuations](./async), carry a key or UUID. Fetch the entry again before applying the result. Another callback could have modified or evicted the old entry. Avoid writing the same file through `pumpkin.files.writeAsync` while the store manages it.

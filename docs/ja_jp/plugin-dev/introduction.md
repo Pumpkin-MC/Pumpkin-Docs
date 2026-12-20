@@ -6,10 +6,11 @@ If you run into any issues please reach out on [our Discord server](https://disc
 :::
 
 The Pumpkin Plugin API takes inspiration from the Spigot/Bukkit plugin API in many places,
-so if you have previous experience with these and have experience with Rust, Python, C#, Go, C, Kotlin, D, or Zig development,
+so if you have previous experience with these and have experience with Rust, Java, Python, C#, Go, C, Kotlin, D, or Zig development,
 you should have a pretty easy time writing plugins for Pumpkin. :smile:
 
 * [Rust API](https://github.com/Pumpkin-MC/Pumpkin)
+* [Java API](https://github.com/Pumpkin-MC/pumpkin-api-java)
 * [Python API](https://github.com/Pumpkin-MC/pumpkin-api-py)
 * [C# API](https://github.com/Pumpkin-MC/pumpkin-api-cs)
 * [Go API](https://github.com/Pumpkin-MC/pumpkin-api-go)

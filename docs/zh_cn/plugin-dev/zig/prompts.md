@@ -79,7 +79,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 标签接受[文本片段](./text)的样式和悬停文本。点击行为由提示提供。`word` 还允许玩家键入选项，这是基岩版玩家所必需的，因为他们的聊天不支持可点击命令。不匹配任何选项的聊天消息会继续作为普通聊天处理。
 
-在循环中构建的标签需要有自己的后备数组，并保持到 `choose` 返回。循环内临时的 `&.{ ... }` 可能复用上一个标签的内存。[提示示例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/prompt.zig)为其套件使用了独立的标签数组。
+在循环中构建的标签需要有自己的后备数组，并保持到 `choose` 返回。循环内临时的 `&.{ ... }` 可能复用上一个标签的内存。`examples/prompt.zig`为其套件使用了独立的标签数组。
 
 ## 结束或保留问题
 
@@ -94,6 +94,8 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 每个玩家同时只有一个问题。新问题会替换上一个问题，包括在答案处理函数中提出新问题的情况。旧的可点击选项携带旧问题的令牌，无法回答新问题。
 
 问题在没有完成答案的情况下结束时，会调用 `on_end`。它接收 `(Server, Player, prompt.End, data)`，结束原因为 `.timeout`、`.cancelled`、`.left` 或 `.replaced`。处理函数以 `done()` 完成时不会运行它。
+
+限时 30 秒的问题在第 29 秒收到无效数字，`retry` 后只剩约 1 秒。要重新计时，可以在回答处理函数中提出新问题并返回 `prompt.done()`。
 
 ## 选择行为
 

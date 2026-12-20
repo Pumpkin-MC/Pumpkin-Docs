@@ -6,6 +6,7 @@
 
 Call `prompt.listen(ctx, .{})` once in `onLoad`. It registers the chat and leave events and a command used by clickable choices.
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -50,6 +51,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 An answer is cancelled as a chat event, so it is not broadcast to other players. `Answer` contains the `server`, `player`, the raw `text` and the question's `data`. `number(T)` reads an integer or float, ignoring surrounding spaces, and returns `null` if it cannot.
 
@@ -79,7 +81,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 The label accepts the styles and hover text of [text spans](./text). The prompt supplies its click action. `word` also lets the player type a choice, which Bedrock players need because their chat does not support clickable commands. Chat messages that match no choice continue as normal chat.
 
-Labels built in a loop need their own backing arrays until `choose` returns. A temporary `&.{ ... }` inside the loop can reuse the previous label's memory. The [prompt example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/prompt.zig) shows separate label arrays for its kits.
+Labels built in a loop need their own backing arrays until `choose` returns. A temporary `&.{ ... }` inside the loop can reuse the previous label's memory. `examples/prompt.zig` shows separate label arrays for its kits.
 
 ## Ending or keeping a question
 
@@ -94,6 +96,8 @@ Both answer and choice handlers return a `prompt.Reply`:
 There is one question per player. A new question replaces the previous one, including when asked from an answer handler. Old clickable choices carry the old question's token and cannot answer the new one.
 
 `on_end` is called when a question ends without a completed answer. It receives `(Server, Player, prompt.End, data)`, with `.timeout`, `.cancelled`, `.left` or `.replaced`. It does not run when a handler finishes with `done()`.
+
+Try answering a 30-second prompt after 29 seconds with an invalid number. A retry leaves about one second of game time. To give the next question a full 30 seconds, ask it inside the answer handler and return `prompt.done()`. The helper removes the old session before calling you.
 
 ## Choosing the behavior
 
@@ -112,3 +116,7 @@ The options passed to `listen` set the choice `command`, its `permission` and `d
 Remove that state both when an answer succeeds and when `on_end` reports timeout, cancellation, leaving or replacement. A successful `done()` does not call `on_end`. If a handler opens the next question, return `done()` to finish the old one; the new session stays open.
 
 The helper copies choice words and the cancel word for later callbacks. Question and label spans are built immediately, so stack-backed arrays only need to remain valid until `ask` or `choose` returns. Text stored in your own map still needs [owned memory](./memory).
+
+## Following up asynchronously
+
+Decide whether to capture an answer during the blocking chat callback. A [scheduled task](./async) cannot make an already delivered message private. Copy the answer before the callback ends and pass the player UUID. Check that the question is still current before applying a delayed result.

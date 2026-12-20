@@ -1,6 +1,6 @@
 # 玩家資料
 
-`pumpkin.store` 儲存插件為每個玩家記錄的資料，例如金幣、家或統計資料。它也適用於其他有名稱的物件，例如城鎮或傳送點。每個條目都是插件資料資料夾中的一個檔案，預設使用 JSON，因此需要 `fs.read.data` 和 `fs.write.data` 權限。
+`pumpkin.store` 儲存插件為每個玩家記錄的資料，例如金幣、家或統計資料。它也適用於其他有名稱的物件，例如世界或重生點。每個條目都是插件資料資料夾中的一個檔案，預設使用 JSON，因此需要 `fs.read.data` 和 `fs.write.data` 權限。
 
 ## 一個儲存
 
@@ -24,12 +24,12 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     var profiles: pumpkin.store.Store(Profile) = .{ .dir = "players" };
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         const profile = profiles.player(ev.player) catch return;
         profile.visits += 1;
         ev.player.sendSystemMessage(msg.fmt(.gold, "Welcome! This is visit number {d}.", .{profile.visits}), false);
@@ -100,13 +100,15 @@ fn addHome(player: pumpkin.Player, name: []const u8) !void {
 
 ## 其他鍵
 
-`profiles.get(key)` 返回任意鍵對應的條目，例如城鎮名稱。鍵可以包含字母、數字、`-`、`_` 和 `.`，但不能為空或以 `.` 開頭，這可確保其路徑位於儲存資料夾內。`player(p)` 就是使用玩家 UUID 的 `get`。預設檢查也透過 `store.isValidKey` 公開。可以替換 `valid_key` 來接受不同的鍵；自訂檢查必須確保生成的路徑仍位於儲存資料夾內。
+`profiles.get(key)` 返回任意鍵對應的條目，例如`overworld`。鍵可以包含字母、數字、`-`、`_` 和 `.`，但不能為空或以 `.` 開頭，這可確保其路徑位於儲存資料夾內。`player(p)` 就是使用玩家 UUID 的 `get`。預設檢查也透過 `store.isValidKey` 公開。可以替換 `valid_key` 來接受不同的鍵；自訂檢查必須確保生成的路徑仍位於儲存資料夾內。
 
 `exists(key)` 表示鍵是否有對應條目，`save(key)` 立即寫入一個條目，`flush()` 寫入所有已更改的條目，`remove(key)` 刪除條目及其檔案。
 
 可以透過 UUID 讀取離線玩家的條目。但伺服器只能按名稱查詢線上玩家，因此需要按名稱查詢離線玩家的插件必須自行維護名稱和 UUID 列表。
 
-[`store` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/store.zig)會統計存取次數，並儲存玩家透過 `/sethome` 設定、透過 `/home` 傳送返回的家。
+`examples/store.zig`會統計存取次數，並儲存玩家透過 `/sethome` 設定、透過 `/home` 傳送返回的家。
+
+**檔案不存在，為何 `exists(key)` 返回真？** `get` 會快取預設值，`save` 會比較編碼後資料的雜湊值。初始值沒有變化時會略過寫入。修改一個欄位再儲存，就會建立檔案。
 
 ## 顯式儲存和快取檔案
 

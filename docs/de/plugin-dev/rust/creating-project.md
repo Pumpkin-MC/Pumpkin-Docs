@@ -2,7 +2,15 @@
 
 Pumpkin‑Plugins verwenden das Build‑System [Cargo](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html).
 
-Den kompletten Code dieses Plugins findest du als [Template auf GitHub](https://github.com/vyPal/Hello-Pumpkin).
+Den kompletten Code dieses Plugins findest du als [Template auf GitHub](https://github.com/BjornTheProgrammer/Hello-Pumpkin-Wasm).
+
+## Toolchain installieren
+
+Bevor wir ein Plugin kompilieren können, muss das Target `wasm32-wasip3` installiert sein. Du installierst es mit:
+
+```bash
+rustup target add wasm32-wasip3
+```
 
 ## Neue Crate initialisieren
 
@@ -12,12 +20,22 @@ Lege zuerst ein neues Projektverzeichnis an und führe darin aus:
 cargo new <project-name> --lib
 ```
 
-Dies erstellt einen Ordner mit Dateien. Die Struktur sieht so aus:
+Anschließend erstellen wir ein neues Verzeichnis namens `.cargo` und legen darin eine Datei `config.toml` mit folgendem Inhalt an:
+
+```toml [config.toml]
+[build]
+target = "wasm32-wasip3"
+```
+
+Insgesamt sollte die Ordnerstruktur nun so aussehen:
 
 ```bash
+├── .cargo/
+│   └── config.toml
+├── src/
+│   └── lib.rs
 ├── Cargo.toml
-└── src
-    └── lib.rs
+└── Cargo.lock
 ```
 
 ## Crate konfigurieren
@@ -28,11 +46,11 @@ Da Pumpkin‑Plugins zur Laufzeit als dynamische Bibliotheken geladen werden, mu
 
 ```toml [Cargo.toml]
 [package]
-name = "hello-pumpkin"
+name = "hello-pumpkin-wasm"
 version = "0.1.0"
 edition = "2024"
 
-[lib] // [!code ++:3]
+[lib] // [!code ++:2]
 crate-type = ["cdylib"]
 
 [dependencies]
@@ -40,7 +58,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Als Nächstes fügen wir Basis‑Abhängigkeiten hinzu. Da Pumpkin noch früh in der Entwicklung ist, sind die internen Crates nicht auf crates.io veröffentlicht; wir beziehen sie direkt von GitHub.
+Als Nächstes fügen wir Basis‑Abhängigkeiten von [crates.io](https://crates.io) hinzu:
 
 :::code-group
 
@@ -54,18 +72,10 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:13]
-# Dies ist die Basis-Crate mit den meisten High-Level-Typdefinitionen.
-pumpkin = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin" } 
-# Weitere von Pumpkin verwendete Hilfsprogramme (z. B. TextComponent, Vektoren...)
-pumpkin-util = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin-util" }
-# Makros zur einfacheren Plugin-Entwicklung
-pumpkin-api-macros = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", branch = "master", package = "pumpkin-api-macros" }
-
-# A rust asynchronous runtime
-tokio = "1.48"
-# Logging
-log = "0.4"
+// [!code ++:3]
+# Dies ist die API-Crate, die das Erstellen von Plugins vereinfacht und die WIT-Definitionen enthält
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
+tracing = "0.1"
 ```
 
 :::

@@ -6,10 +6,11 @@ Pumpkin 插件 API 仍处于非常早期的开发阶段，可能随时发生变�
 :::
 
 Pumpkin 插件 API 在许多方面借鉴了 Spigot/Bukkit 插件 API，
-因此，如果您有相关使用经验，并具备 Rust、Python、C#、Go、C、Kotlin、D、Zig 或 TypeScript 开发经验，
+因此，如果您有相关使用经验，并具备 Rust、Java、Python、C#、Go、C、Kotlin、D、Zig 或 TypeScript 开发经验，
 为 Pumpkin 编写插件应当会相当轻松。 :smile:
 
 * [Rust API](https://github.com/Pumpkin-MC/Pumpkin)
+* [Java API](https://github.com/Pumpkin-MC/pumpkin-api-java)
 * [Python API](https://github.com/Pumpkin-MC/pumpkin-api-py)
 * [C# API](https://github.com/Pumpkin-MC/pumpkin-api-cs)
 * [Go API](https://github.com/Pumpkin-MC/pumpkin-api-go)

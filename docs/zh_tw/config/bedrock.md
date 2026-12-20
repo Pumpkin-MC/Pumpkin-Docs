@@ -12,7 +12,7 @@ enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -34,7 +34,7 @@ stun_servers = []
 - **`online_mode`**：是否對基岩版玩家強制執行 Xbox Live 身分驗證（預設：`true`）。
 - **`max_players`**：基岩版最大併發玩家數量（設定為 `0` 表示不限制，預設：`1000`）。
 - **`view_distance`**：傳送給基岩版用戶端的最大區塊視距（`2` 到 `64`，預設：`16`）。
-- **`simulation_distance`**：基岩版玩家的最大 tick 模擬距離（預設：`10`）。
+- **`simulation_distance`**：基岩版玩家的最大 tick 模擬距離（預設：`16`）。
 - **`motd`**：在基岩版伺服器列表中顯示的每日訊息（MOTD）。
 - **`username_prefix`**：新增到基岩版玩家代號（Gamertag）前面的可選字首（例如 `"."` 或 `"*"`），防止在跨平臺連線伺服器中與 Java 版帳號發生名稱衝突（預設：`""`）。
 - **`replace_username_spaces`**：是否自動將基岩版玩家代號中的空格替換為下劃線 `_`，以確保在 Minecraft 斜槓指令中可以正常引用玩家名稱（預設：`true`）。

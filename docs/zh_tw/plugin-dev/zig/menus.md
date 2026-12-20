@@ -159,11 +159,13 @@ fn saveSettings(_: pumpkin.Server, player: pumpkin.Player) void {
 
 `menu.isOpen(player)` 表示玩家是否打開了插件的選單。
 
-[`menu` 範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/menu.zig)包含 `/colors` 和帶自由欄位的 `/trash` 選單。
+`examples/menu.zig`包含 `/colors` 和帶自由欄位的 `/trash` 選單。
+
+在 `on_close` 中，即使 `menu.isOpen(player)` 已經是 `false`，仍可透過 `menu.items(player)` 讀取剛關閉的選單。先儲存物品再開啟下一個選單，否則讀到的是新選單。
 
 ## 帶頁面的倉庫
 
-[倉庫範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/vault.zig)結合了選單、設定和玩家資料。`/vault` 開啟第一頁，`/vault <page>` 開啟指定編號的頁面，從 1 開始。每頁有 45 個儲存欄位，底行鎖定用於導航。
+`examples/vault.zig`結合了選單、設定和玩家資料。`/vault` 開啟第一頁，`/vault <page>` 開啟指定編號的頁面，從 1 開始。每頁有 45 個儲存欄位，底行鎖定用於導航。
 
 **All pages** 會開啟選擇器，顯示每頁已佔用的欄位數量和總容量。可以直接選擇頁面，也可以使用 Previous、Next 和 Back。終界箱按鈕會在儲存目前倉庫頁面後開啟玩家的終界箱。
 

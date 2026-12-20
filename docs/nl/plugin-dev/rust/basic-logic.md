@@ -1,184 +1,115 @@
-# Writing the basic logic
+# De basislogica schrijven
 
-## Plugin base
+## Plugin-basis
 
-There is a lot going on under the hood of even a basic plugin, so to greatly simplify plugin development we will use the
-`pumpkin-api-macros` crate to create a basic empty plugin.
+Zelfs in een eenvoudige plugin gebeurt er veel onder de motorkap. Om de ontwikkeling van plugins sterk te vereenvoudigen,
+gebruiken we de crate `pumpkin-plugin-api` om een lege basisplugin te maken.
 
 :::code-group
 
 ```rust:line-numbers [lib.rs]
-use pumpkin_api_macros::plugin_impl;
+use pumpkin_plugin_api::{Context, Plugin, PluginMetadata};
+use tracing::*;
 
-#[plugin_impl]
-pub struct MyPlugin {}
+struct HelloPlugin;
+impl Plugin for HelloPlugin {
+    fn new() -> Self {
+        HelloPlugin
+    }
 
-impl MyPlugin {
-    pub fn new() -> Self {
-        MyPlugin {}
+    fn metadata(&self) -> PluginMetadata {
+        PluginMetadata {
+            name: "Hello Plugin".into(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            authors: vec!["Bjorn".into()],
+            description: "A simple example plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
+        }
+    }
+
+    async fn on_load(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Hello from the example plugin!");
+        Ok(())
+    }
+
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+        info!("Example plugin unloaded. Goodbye!");
+        Ok(())
     }
 }
 
-impl Default for MyPlugin {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+pumpkin_plugin_api::register_plugin!(HelloPlugin);
 ```
 
 :::
 
-This will create a empty plugin and implement all the necessary methods for it to be loaded by pumpkin.
+Dit maakt een lege plugin en implementeert alle methoden die nodig zijn om de plugin door Pumpkin te laten laden.
 
-We can now try to compile our plugin for the first time, to do so, run this command in your project folder:
+`new` en `metadata` zijn gewone functies, terwijl `on_load` en `on_unload` `async` zijn. Daardoor kunnen ze aanroepen
+naar de host met `.await` afwachten, zoals het registreren van een commando.
+
+We kunnen nu proberen onze plugin voor het eerst te compileren. Voer hiervoor dit commando uit in je projectmap:
 
 ```bash
 cargo build --release
 ```
 
-::: tip NOTICE
-If you are using Windows, you **must** use the `--release` flag, or you will run into issues. If you are on another
-platform, you don't have to use it if you want to speed up compile time
-:::
-The initial compilation will take a bit, but don't worry, later compilations will be faster.
+Je hoeft niet in releasemodus te bouwen, maar dat verkleint de wasm-plugin sterk en verkort de opstarttijd.
 
-If all went well, you should be left with a message like this:
+Als alles goed is gegaan, zou je een bericht als dit moeten zien:
 
 ```log
 ╰─ cargo build --release
-   Compiling hello-pumpkin v0.1.0 (/home/vypal/Dokumenty/GitHub/hello-pumpkin)
-    Finished `release` profile [optimized] target(s) in 0.68s
+   Compiling hello-pumpkin-wasm v0.1.0 (/home/bjorn/Documents/GitHub/Hello-Pumpkin-Wasm)
+    Finished `release` profile [optimized] target(s) in 0.05s
 ```
 
-Now you can go to the `./target/release` folder (or `./target/debug` if you didn't use `--release`) and locate your
-plugin binary
+Nu kun je naar de map `./target/wasm32-wasip3/release` gaan (of `./target/wasm32-wasip3/debug` als je `--release` niet hebt gebruikt) en je pluginbestand opzoeken. De bestandsnaam ziet er dan als volgt uit.
 
-Depending on your operating system, the file will have one of three possible names:
-
-- For Windows: `hello-pumpkin.dll`
-- For MacOS: `libhello-pumpkin.dylib`
-- For Linux: `libhello-pumpkin.so`
+```
+hello_pumpkin_wasm.wasm
+```
 
 ::: info NOTE
-If you used a different project name in the `Cargo.toml` file, look for a file which contains your project name
+Als je in het bestand `Cargo.toml` een andere projectnaam hebt gebruikt, zoek dan naar een bestand dat je projectnaam bevat.
 :::
 
-You can rename this file to whatever you like, however you must keep the file extension (`.dll`, `.dylib`, or `.so`) the
-same.
+Je kunt dit bestand hernoemen zoals je wilt, maar de bestandsextensie (`.wasm`) moet hetzelfde blijven.
 
-## Testing the plugin
+## De plugin testen
 
-Now that we have our plugin binary, we can go ahead and test it on the Pumpkin server. Installing a plugin is as simple
-as putting the plugin binary that we just built into the `plugins/` folder of your Pumpkin server!
+Nu we ons pluginbestand hebben, kunnen we het testen op de Pumpkin-server. Een plugin installeren is zo simpel als het
+pluginbestand dat we zojuist hebben gebouwd in de map `plugins/` van je Pumpkin-server plaatsen!
 
-Thanks to the `#[plugin_impl]` macro, the plugin will have it's details (like the name, authors, version, and
-description) built into the binary so that the server can read them.
+Als je de server opstart en het commando `/plugins` uitvoert, zou je een uitvoer als deze moeten zien:
 
-When you start up the server and run the `/plugins` command, you should see an output like this:
-
-```
-There is 1 plugin loaded:
-hello-pumpkin
+```text
+Plugins (1):  Hello Plugin
 ```
 
-## Basic methods
-
-The Pumpkin server currently uses two "methods" to tell the plugin about it's state. These methods are `on_load` and
-`on_unload`.
-
-These methods don't have to be implemented, but you will usually implement at least the `on_load` method. In this method
-you get access to a `Context` object which can give the plugin access to information about the server, but also allows
-the plugin to register command handlers or events.
-
-To make implementing these methods easier, there is another macro provided by the `pumpkin-api-macros` crate.
-:::code-group
-
-```rust [lib.rs]
-use std::sync::Arc; // [!code ++:4]
-
-use pumpkin_api_macros::{plugin_impl, plugin_method};
-use pumpkin::plugin::Context;
-use pumpkin_api_macros::plugin_impl; // [!code --]
-
-#[plugin_method] // [!code ++:4]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    Ok(())
-}
-
-#[plugin_impl]
-pub struct MyPlugin {}
-
-impl MyPlugin {
-    pub fn new() -> Self {
-        MyPlugin {}
-    }
-}
-
-impl Default for MyPlugin {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-```
-
-:::
-
-::: warning IMPORTANT
-It is important that you define any plugin methods before the `#[plugin_impl]` block
-:::
-
-This method gets a mutable reference to itself (in this case the `MyPlugin` struct) which it can use to initialize any
-data stored in the plugin's main struct, and a reference to a `Context` object. This object is specifically constructed
-for this plugin, based on the plugin's metadata.
-
-### Methods implemented on the `Context` object:
+## Methoden van het `Context`-object
 
 ```rust
-fn get_data_folder() -> String
+fn get_server(&self) -> Server
 ```
 
-Returns the path to a folder dedicated to this plugin, which should be used for persistent data storage
+Geeft een instantie van de server terug.
 
 ```rust
-async fn get_player_by_name(player_name: String) -> Option<Arc<Player>>
+async fn register_command(&self, command: Command, permission: String)
 ```
 
-If a player by the name `player_name` is found (has to be currently online), this function will return a reference to
-him.
+Registreert een nieuwe commandohandler, samen met de permissie die voor het commando geldt.
 
 ```rust
-async fn register_command(tree: CommandTree, permission: PermissionLvl)
+fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-Registers a new command handler, with a minimum required permission level.
+Registreert een nieuwe permissienode bij de server.
 
 ```rust
-async fn register_event(handler: Arc<H>, priority: EventPriority, blocking: bool)
+fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
 ```
 
-Registers a new event handler with a set priority and if it is blocking or not.
-By the way, handler is `Arc<T>`, what means you can implement a lot of events on one handler, and then register it.
-
-## Basic on-load method
-
-For now we will only implement a very basic `on_load` method to be able to see that the plugin is running.
-
-Here we will setup the inner pumpkin logger and setup a "Hello, Pumpkin!", so that we can see out plugin in action.
-
-Add this to the `on_load` method:
-:::code-group
-
-```rust [lib.rs]
-#[plugin_method]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    server.init_log(); // [!code ++:3]
-
-    log::info!("Hello, Pumpkin!");
-
-    Ok(())
-}
-```
-
-:::
-
-If we build the plugin again and start up the server, you should now see this somewhere in the log Hello, Pumpkin!.
+Registreert een nieuwe eventhandler met een bepaalde prioriteit en de keuze of deze blokkerend is of niet, en geeft de id van de handler terug.

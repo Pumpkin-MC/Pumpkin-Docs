@@ -79,7 +79,7 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 
 標籤接受[文字片段](./text)的樣式和懸停文字。點選行為由提示提供。`word` 還允許玩家鍵入選項，這是基岩版玩家所必需的，因為他們的聊天不支援可點選指令。不匹配任何選項的聊天訊息會繼續作為普通聊天處理。
 
-在迴圈中建構的標籤需要有自己的後備陣列，並保持到 `choose` 返回。迴圈內臨時的 `&.{ ... }` 可能複用上一個標籤的記憶體。[提示範例](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/prompt.zig)為其套件使用了獨立的標籤陣列。
+在迴圈中建構的標籤需要有自己的後備陣列，並保持到 `choose` 返回。迴圈內臨時的 `&.{ ... }` 可能複用上一個標籤的記憶體。`examples/prompt.zig`為其套件使用了獨立的標籤陣列。
 
 ## 結束或保留問題
 
@@ -94,6 +94,8 @@ fn confirmed(_: pumpkin.Server, player: pumpkin.Player, _: usize) prompt.Reply {
 每個玩家同時只有一個問題。新問題會替換上一個問題，包括在答案處理函式中提出新問題的情況。舊的可點選選項攜帶舊問題的令牌，無法回答新問題。
 
 問題在沒有完成答案的情況下結束時，會呼叫 `on_end`。它接收 `(Server, Player, prompt.End, data)`，結束原因為 `.timeout`、`.cancelled`、`.left` 或 `.replaced`。處理函式以 `done()` 完成時不會執行它。
+
+限時 30 秒的問題在第 29 秒收到無效數字，`retry` 後只剩約 1 秒。若要重新計時，可在回答處理函式中提出新問題並傳回 `prompt.done()`。
 
 ## 選擇行為
 

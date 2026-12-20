@@ -12,7 +12,7 @@ enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -34,7 +34,7 @@ stun_servers = []
 - **`online_mode`**: Whether Xbox Live authentication is enforced for Bedrock players (default: `true`).
 - **`max_players`**: Maximum number of concurrent Bedrock players (`0` disables the limit, default: `1000`).
 - **`view_distance`**: Maximum chunk view distance sent to Bedrock clients (`2` to `64`, default: `16`).
-- **`simulation_distance`**: Maximum tick simulation distance for Bedrock players (default: `10`).
+- **`simulation_distance`**: Maximum tick simulation distance for Bedrock players (default: `16`).
 - **`motd`**: Message of the Day displayed in the Bedrock server list.
 - **`username_prefix`**: Optional prefix prepended to Bedrock player gamertags (e.g. `"."` or `"*"`), preventing name collisions with Java Edition accounts on cross-play servers (default: `""`).
 - **`replace_username_spaces`**: Whether spaces in Bedrock gamertags are automatically replaced with underscores `_`, ensuring player names can be referenced in Minecraft slash commands (default: `true`).
