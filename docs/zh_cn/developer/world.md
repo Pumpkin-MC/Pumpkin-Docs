@@ -27,6 +27,9 @@ Linear 是 Anvil 的现代替代方案。它使用 **Zstandard（zstd）** 对�
 
 ### 3. Slime 世界格式（`.slime`）
 
+> [!NOTE] 注意
+> Slime 世界格式目前待实现。
+
 Slime 格式最初由 Hypixel 开发，可将整个世界打包成单个紧凑且易于复制的二进制文件。它针对小游戏和临时的实例化世界进行了优化。
 
 ### 4. Pump 格式

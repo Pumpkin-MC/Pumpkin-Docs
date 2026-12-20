@@ -27,6 +27,9 @@ Linear is a modern alternative to Anvil that drastically reduces world save size
 
 ### 3. Slime World Format (`.slime`)
 
+> [!NOTE]
+> The Slime world format is not yet implemented.
+
 Originally developed by Hypixel, the Slime format packages entire worlds into a single, compact, easily duplicable binary file. It is optimized for minigames and temporary instance-based worlds.
 
 ### 4. Pump Format
