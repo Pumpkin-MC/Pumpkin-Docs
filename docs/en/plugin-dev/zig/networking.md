@@ -1,39 +1,49 @@
 # Networking
 
-Plugins can make web requests, run TCP servers, connect to other services and send UDP datagrams. `pumpkin.http` covers web requests, `pumpkin.net` covers sockets that are handled once per tick without blocking the game, and the standard `std.Io.net` functions work as well.
+A player runs a command to check how many people are on another Minecraft server. If you have an HTTP endpoint for that server, use `pumpkin.http`. For a protocol you implement yourself, use [TCP](#a-tcp-server) or [UDP](#udp).
+
+For a GET that can yield, use [`http.getAsync`](./async) with `tasks.then` and request `http.outbound`. Pumpkin handles TLS. The socket permissions and certificate bundle below apply to the synchronous client.
 
 ## Permissions
 
 | Permission | Grants |
 | --- | --- |
 | `network.dns` | Looking up host names |
-| `network.tcp.connect` | Connecting to TCP servers, which web requests need too |
+| `network.tcp.connect` | Connecting to TCP servers, including synchronous HTTP |
 | `network.tcp.bind` | Listening for TCP connections |
 | `network.udp` | UDP sockets |
 
-A request to a host name needs both `network.dns` and `network.tcp.connect`. Server admins can also restrict plugins to the loopback interface with `loopback_only` in the `[plugins]` section of `pumpkin.toml`.
+A synchronous request to a host name needs both `network.dns` and `network.tcp.connect`. Server admins can also restrict plugins to the loopback interface with `loopback_only` in the `[plugins]` section of `pumpkin.toml`.
 
-## Web requests
+## Synchronous web requests
 
+Replace the example URL with your own HTTP endpoint. This handler uses `cmd = pumpkin.cmd` and `msg = pumpkin.msg`. It expects JSON from a web service, so pointing it at the Minecraft game port won’t work.
+
+<!-- #region example -->
 ```zig
 const http = pumpkin.http;
 
-const Status = struct { online: bool, players: u32 };
+const Status = struct { online: bool, players: ?u32 = null };
 
 fn checkStatus(sender: cmd.Sender, _: pumpkin.Server, _: cmd.Args) cmd.Result {
-    const res = http.get("https://api.example.com/status", .{}) catch |err| return cmd.fail(@errorName(err));
+    const res = http.get("https://api.example.com/status", .{ .max_body = 4096 }) catch |err| return cmd.fail(@errorName(err));
     if (!res.ok()) return cmd.fail("the API answered with an error");
     const status = res.json(Status) catch return cmd.fail("the API sent something unexpected");
-    sender.sendMessage(msg.fmt(.green, "{d} players online", .{status.players}));
+    if (!status.online) return cmd.fail("The server is offline");
+    const count = status.players orelse return cmd.fail("Missing player count");
+    sender.sendMessage(msg.fmt(.green, "{d} players online", .{count}));
     return cmd.ok(1);
 }
 ```
+<!-- #endregion example -->
+
+Try two responses with HTTP status 200. `{"online":true,"players":0}` means the server is online and empty. `{"online":false}` means it is offline. `res.ok()` checks the HTTP status alone. The JSON tells you the state of the game server.
 
 `http.get`, `head` and `delete` take a URL, and `post`, `put` and `patch` a URL and a body. `http.sendJson(method, url, value, options)` sends any value as JSON. The options set `headers`, `content_type`, `authorization`, `user_agent`, and `max_body`, the longest response body accepted, which is 8 MiB unless you set it.
 
 A response has a `status`, a `body` and two helpers: `ok()` tells whether the status is in the 2xx range, and `json(T)` parses the body. The body and the parsed value are only valid until the callback returns.
 
-A request blocks until the response arrives, so send requests from commands or rare events, not from events that fire every tick.
+The command above waits for the entire response. If the endpoint stalls, so does the handler. For a public command, [acknowledge it first](./commands#commands-that-reply-later) and send the result when the task finishes.
 
 HTTPS needs certificates to check the server against. Copy the system's certificate bundle into the plugin's data folder, for example from `/etc/ssl/certs/ca-certificates.crt` on Linux, and add the `fs.read.data` permission. Without it, HTTPS requests fail with `error.NoCertificates` and a message in the log.
 
@@ -58,12 +68,13 @@ var game: pumpkin.Server = undefined;
 pub fn onLoad(ctx: pumpkin.Context) !void {
     game = ctx.getServer();
     game.keep();
-    pumpkin.on(ctx, .player_chat_event, onChat, .{});
+    errdefer game.deinit();
     server = try net.listen(.{
         .port = 25580,
         .on_connect = onConnect,
         .callbacks = .{ .on_line = onLine },
     });
+    pumpkin.on(ctx, .player_chat, onChat, .{});
 }
 
 pub fn onUnload(_: pumpkin.Context) !void {
@@ -76,15 +87,16 @@ fn onConnect(conn: *net.Connection) void {
 }
 
 fn onLine(_: *net.Connection, line: []const u8) void {
-    game.broadcast(std.fmt.allocPrint(pumpkin.abi.arena(), "[tcp] {s}", .{line}) catch return);
+    if (!std.unicode.utf8ValidateSlice(line)) return;
+    pumpkin.msg.broadcast(game, std.fmt.allocPrint(pumpkin.abi.arena(), "[tcp] {s}", .{line}) catch return);
 }
 
-fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat_event)) void {
+fn onChat(_: pumpkin.Server, ev: *pumpkin.EventData(.player_chat)) void {
     server.broadcast(std.fmt.allocPrint(pumpkin.abi.arena(), "<{s}> {s}\n", .{ ev.player.getName(), ev.message }) catch return);
 }
 ```
 
-`onChat` is registered for `player_chat_event`, so chat messages go out to every connected client. The server listens on `127.0.0.1` unless `host` says otherwise, so only programs on the same machine can connect. Set `.host = "0.0.0.0"` to accept connections from other machines.
+`onChat` is registered for `player_chat`, so chat messages go out to every connected client. The server listens on `127.0.0.1` unless `host` says otherwise, so only programs on the same machine can connect. Set `.host = "0.0.0.0"` to accept connections from other machines.
 
 Sockets are checked once per tick, and nothing runs for a socket until something happens on it, so a quiet socket costs almost nothing and never holds up the game. `on_connect` runs when the server accepts a connection, and each connection has these callbacks:
 
@@ -146,7 +158,7 @@ defer stream.close(io);
 
 These calls block until they finish, so the game waits for them. `net.ready(handle)` tells whether a raw socket has a connection, data or a datagram waiting, which lets a plugin check its own sockets from a task without blocking.
 
-The examples cover each of these: [`https`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/https.zig) for web requests, [`tcp-server`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/tcp-server.zig) for a TCP server, [`udp`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/udp.zig) for UDP, [`dns`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/dns.zig) and [`http`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/http.zig) for `std.Io.net`, and [`nettest`](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/nettest.zig) runs every networking path with `/nettest`.
+The examples cover each of these: `examples/https.zig` for web requests, `examples/tcp-server.zig` for a TCP server, `examples/udp.zig` for UDP, `examples/dns.zig` and `examples/http.zig` for `std.Io.net`, and `examples/nettest.zig` runs every networking path with `/nettest`.
 
 ## Buffer ownership and delivery
 
@@ -156,6 +168,6 @@ Each TCP connection owns its receive buffer. The listener's `read_buffer_size` i
 
 A successful polled `send` means the data was accepted locally or queued. It does not confirm remote delivery. `close()` attempts to flush what can be sent immediately and can discard the rest of the queue. `read_timeout_ms` applies to manual `readLine()` calls, not an idle-connection timer.
 
-For bounded HTTP responses, set `max_body`; a larger response returns `error.BodyTooLong`. `http.Options` has no request-timeout option in 0.2.0. Running the request in a scheduled task delays when it starts but does not make it non-blocking.
+For bounded HTTP responses, set `max_body`; a larger response returns `error.BodyTooLong`. `http.Options` has no request-timeout option. Running a synchronous request in a scheduled task delays when it starts but does not make it non-blocking.
 
-The [`nettest` example](https://github.com/Pumpkin-MC/pumpkin-api-zig/blob/v0.2.0/examples/nettest.zig) contains 22 server-side checks, including large custom receive buffers and a connection closed when an unterminated line fills its buffer. Grant its requested networking permissions, run `/nettest`, and inspect the individual results.
+`examples/nettest.zig` contains 22 server-side checks, including large custom receive buffers and a connection closed when an unterminated line fills its buffer. Grant its requested networking permissions, run `/nettest`, and inspect the individual results.

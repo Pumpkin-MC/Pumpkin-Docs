@@ -6,11 +6,11 @@ The complete code for this plugin can be found as a [template on GitHub](https:/
 
 ## Installing the toolchain
 
-Before we can compile a plugin, we have to have the `wasm32-wasip2` target installed. You can install the target
+Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
 by running:
 
 ```bash
-rustup target add wasm32-wasip2
+rustup target add wasm32-wasip3
 ```
 
 ## Initializing a new crate
@@ -26,7 +26,7 @@ contents
 
 ```toml [config.toml]
 [build]
-target = "wasm32-wasip2"
+target = "wasm32-wasip3"
 ```
 
 Altogether your new folder structure should look like this:
@@ -72,11 +72,9 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-// [!code ++:5]
+// [!code ++:3]
 # This is the api crate that makes creating plugins easier, and has wit definitions
-pumpkin-plugin-api = "0.2.1+26.3-26.51"
-# Optional: utilities for marketplace licensing and update checking
-pumpkin-plugin-utils = "0.1.0-dev+26.2-26.45"
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
 tracing = "0.1"
 ```
 

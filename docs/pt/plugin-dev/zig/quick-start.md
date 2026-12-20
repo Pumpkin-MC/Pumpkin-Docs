@@ -1,8 +1,12 @@
 # Início Rápido
 
+Use bindings para `pumpkin:plugin@0.2.0` e um servidor com WASI Preview 3. O pacote Zig `v0.2.0` ainda usa a API v0.1. [Guia de migração](./migration).
+
 Este guia ajudará você a começar a criar plugins para o servidor Pumpkin utilizando a linguagem de programação [Zig](https://ziglang.org/).
 
 Os plugins em Zig para o Pumpkin são compilados em componentes WebAssembly (Wasm) utilizando os bindings oficiais [`pumpkin-api-zig`](https://github.com/Pumpkin-MC/pumpkin-api-zig).
+
+[Chamadas síncronas e assíncronas](./async) · [GameTest](./gametest)
 
 ---
 
@@ -10,7 +14,7 @@ Os plugins em Zig para o Pumpkin são compilados em componentes WebAssembly (Was
 
 Antes de iniciar, certifique-se de ter as seguintes ferramentas instaladas:
 
-- **[Zig](https://ziglang.org/download/)**: Versão 0.16.0 ou posterior.
+- **[Zig](https://ziglang.org/download/)**: Versão 0.17.1.
 - **[`wasm-tools`](https://github.com/bytecodealliance/wasm-tools)**: Disponível no seu `PATH` (usado pelo script de compilação para embutir os metadados WIT e gerar o componente WebAssembly).
 
 ---
@@ -22,12 +26,13 @@ Crie um novo diretório para o seu projeto de plugin:
 ```bash
 mkdir my-zig-plugin
 cd my-zig-plugin
+zig init
 ```
 
-Adicione `pumpkin-api-zig` como dependência:
+Use o SDK Zig `v0.3.0` com a API `pumpkin:plugin@0.2.0`. O Zig baixa [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) automaticamente.
 
 ```bash
-zig fetch --save git+https://github.com/Pumpkin-MC/pumpkin-api-zig
+zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
 Crie o arquivo `build.zig` na raiz do projeto:
@@ -65,14 +70,14 @@ const MyPlugin = struct {
     };
 
     pub const events = .{
-        .player_join_event = onJoin,
+        .player_join = onJoin,
     };
 
     pub fn onLoad(_: pumpkin.Context) !void {
         std.log.info("Olá do plugin em Zig!", .{});
     }
 
-    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join_event)) void {
+    fn onJoin(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
         std.log.info("{s} entrou", .{ev.player.getName()});
     }
 };
@@ -85,12 +90,12 @@ comptime {
 ### Elementos Chave:
 - **`std_options`**: Redireciona os logs padrão do Zig (`std.log`) para o sistema de logs do Pumpkin através de `pumpkin.logFn`.
 - **`pub const metadata`**: Define os metadados do plugin (nome, versão, autores, descrição) exigidos pelo Pumpkin ao carregar o componente.
-- **`pub const events`**: Registra handlers de eventos (como `.player_join_event`).
+- **`pub const events`**: Registra handlers de eventos (como `.player_join`).
 - **`pub fn onLoad`**: Ponto de entrada invocado quando o Pumpkin inicializa o plugin.
 - **`pumpkin.register(MyPlugin)`**: Gera em tempo de compilação as exportações e pontos de entrada necessários para o componente WebAssembly.
 
 > [!NOTE]
-> Tudo o que a API retorna (incluindo identificadores/handles) é válido apenas até o retorno do callback atual. Chame `keep()` em um handle para mantê-lo e, em seguida, libere-o com `deinit()` quando terminar.
+> Para enviar uma mensagem mais tarde, guarde `ev.player.getId()` e procure o jogador com `server.getPlayerByUuid(id)` dentro da tarefa. O servidor recebe o recurso de volta quando o manipulador devolve o evento. [Exemplo com temporizador](./migration).
 
 ---
 
@@ -100,6 +105,7 @@ Compile o seu plugin como um componente WebAssembly:
 
 ```bash
 zig build
+wasm-tools validate zig-out/my-zig-plugin.wasm
 ```
 
 Isso gerará o arquivo `zig-out/my-zig-plugin.wasm` na raiz do seu projeto.
@@ -120,3 +126,5 @@ Isso gerará o arquivo `zig-out/my-zig-plugin.wasm` na raiz do seu projeto.
    ```text
    [INFO] Olá do plugin em Zig!
    ```
+
+[Como o plugin é executado](./runtime)

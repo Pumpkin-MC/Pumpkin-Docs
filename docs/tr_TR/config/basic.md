@@ -25,7 +25,11 @@ allow_chat_reports = false
 white_list = false
 enforce_whitelist = false
 accepts_transfers = true
+allow_flight = false
 spawn_protection = 16
+status_contact_details = ""
+initial_enabled_packs = ["vanilla"]
+initial_disabled_packs = []
 
 [logging]
 enabled = true
@@ -53,6 +57,7 @@ packs = []
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
 type = "pump"
@@ -73,6 +78,9 @@ allowed_origins = []
 status_heartbeat_interval = 0
 
 [networking.proxy]
+enabled = false
+
+[networking.proxy.haproxy]
 enabled = false
 
 [networking.proxy.velocity]
@@ -98,7 +106,7 @@ encryption = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 keep_alive_time = 15
 motd = "A blazingly fast Pumpkin server!"
 
@@ -136,12 +144,17 @@ max_packet_rate = 500.0
 burst_capacity = 500.0
 kick_message = "Kicked for spamming packets"
 
+[networking.java.book_size]
+enabled = true
+page_max = 2560
+total_multiplier = 0.98
+
 [networking.bedrock]
 enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -234,11 +247,18 @@ verify_signatures = true
 [plugins.overrides]
 
 [advancement]
+enabled = true
 save_advancements = true
+
+[update_checker]
+enabled = true
+notify_ops_on_join = true
+connect_timeout = 5000
+read_timeout = 5000
 
 [telemetry]
 enabled = true
-endpoint = "https://market.pumpkinmc.org/api/v1/rest/telemetry/heartbeat"
+endpoint = "https://telemetry.pumpkinmc.org/v1/heartbeat"
 interval_secs = 300
 public = false
 ```
@@ -264,6 +284,7 @@ Sunucuda izin verilen maksimum oyuncu sayısını değiştirir.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 max_players = 100000
 ```
 
@@ -276,6 +297,7 @@ Oyuncular için maksimum görüş mesafesini değiştirir.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 view_distance = 10
 ```
 
@@ -288,6 +310,7 @@ Oyuncular için maksimum simülasyon mesafesini değiştirir.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 simulation_distance = 10
 ```
 
@@ -355,6 +378,7 @@ hardcore = false
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 online_mode = true
 ```
 
@@ -370,6 +394,7 @@ Packet şifrelemesinin etkin olup olmadığını düzenler.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 encryption = true
 ```
 
@@ -382,6 +407,7 @@ Günün Mesajı; durum ekranında gösterilen sunucu açıklamasını düzenler.
 :::code-group
 
 ```toml [pumpkin.toml] {2}
+[networking.java]
 motd = "A Blazingly fast Pumpkin Server!"
 ```
 

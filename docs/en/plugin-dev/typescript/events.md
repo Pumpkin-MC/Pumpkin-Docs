@@ -8,10 +8,10 @@ You can register an event handler inside the `onLoad` method of your plugin usin
 
 ```typescript
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import { PlayerJoinEventData } from "pumpkin:plugin/event@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
-import * as logging from "pumpkin:plugin/logging@0.1.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import { PlayerJoinEventData } from "pumpkin:plugin/event@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
 
 class EventPlugin extends Plugin {
   metadata() {
@@ -59,7 +59,7 @@ An event handler is a callback function that receives the `Server` instance and 
 - To cancel an event that supports cancellation, set `evt.cancelled = true`.
 
 ```typescript
-import { PlayerChatEventData } from "pumpkin:plugin/event@0.1.0";
+import { PlayerChatEventData } from "pumpkin:plugin/event@0.2.0";
 
 this.registerEvent(
   ctx,

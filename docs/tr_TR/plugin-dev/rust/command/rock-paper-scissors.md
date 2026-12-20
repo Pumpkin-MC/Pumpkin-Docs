@@ -4,49 +4,48 @@ Minecraft'ta komutlar, hem normal oyuncuların hem de sunucu operatörlerinin oy
 
 Pumpkin, komutları ele almak için her komutun bir 'ağaç' yapısına sahip olmasına dayanan kendi sistemine sahiptir; bu ağaç, komutun ve argümanlarının tam yapısını tanımlar. Ağaçtaki her düğüm bir komutu veya argümanı temsil eder ve ağaç, çalıştırılacak komutu ve parametrelerini belirlemek için dolaşılır.
 
-Pumpkin'deki komutlar eşzamansızdır; yani yürütülürken ana iş parçacığını engellemezler. Bu, kaynakların daha verimli kullanılmasına ve daha pürüzsüz bir kullanıcı deneyimine olanak tanır.
-
 Bu eğitimin dayandığı orijinal [Taş-Kağıt-Makas eklentisini](https://github.com/ploxxxy/rock-paper-scissors-mc) yazdığı için [ploxxxy](https://github.com/ploxxxy)'ye de teşekkür ederiz.
 
 ## Temelleri ekleme
 
-Pumpkin'deki her komut, `CommandExecutor` trait'ini uygulayan bir yapı olarak tanımlanır. Bu trait, gönderici, sunucu ve tüketilen argümanları parameter olarak alan ve `-> Result<(), CommandError>` döndüren bir `execute` metodunun uygulanmasını gerektirir. Şimdi bu yapıyı tanımlayalım:
+Pumpkin'deki her komut, `CommandHandler` trait'ini uygulayan bir yapı olarak tanımlanır. Bu trait, gönderici, sunucu ve tüketilen argümanları parametre olarak alan ve `Result<i32, CommandError>` döndüren `async` bir `handle` metodunun uygulanmasını gerektirir. Şimdi bu yapıyı tanımlayalım:
 
 ```rust
-use pumpkin::{
-    command::{ // [!code ++:4]
-        args::ConsumedArgs, dispatcher::CommandError, tree::builder::literal, tree::CommandTree,
-        CommandExecutor, CommandSender,
-    },
-    plugin::{player::player_join::PlayerJoinEvent, Context, EventHandler, EventPriority},
-    server::Server,
+use pumpkin_plugin_api::{
+    Context, Plugin, PluginMetadata, Server,
+    command::{Command, CommandError, CommandNode, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
+    permission::{Permission, PermissionDefault},
+    text::{NamedColor, TextComponent},
 };
 
-struct RockPaperScissorsExecutor; // [!code ++]
-
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+struct RockPaperScissorsExecutor;
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async {
-            Ok(())
-        })
+        _sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        Ok(1)
     }
 }
 ```
 
-Bu kod, `CommandExecutor` trait'ini uygulayan boş bir `RockPaperScissorsExecutor` yapısını tanımlar. `execute` metodu çağrıldığında `Ok(())` döndürecek şekilde tanımlanmıştır.
+Bu kod, `CommandHandler` trait'ini uygulayan boş bir `RockPaperScissorsExecutor` yapısını tanımlar. `handle` metodu çağrıldığında `Ok(1)` döndürecek şekilde tanımlanmıştır.
+İçe aktarmalar (imports), bu eğitimin ilerleyen bölümlerinde kullanacağımız türleri şimdiden içerir.
 
 ## Yardımcı enum'ları ekleme
 
-İşimizi kolaylaştırmak için, oyunun olası seçimlerini ve sonuçlarını temsil eden birkaç enum ve rastgele seçim üretip sonucu kontrol eden birkaç fonksiyon tanımlayacağız. Bunları eklenti kodunuza ekleyin.
+Önce `rand` crate'ini şu komutla kurun:
+
+```bash
+cargo add rand
+```
+
+İşimizi kolaylaştırmak için, oyunun olası seçimlerini ve sonuçlarını temsil eden birkaç enum ve rastgele seçim üretip sonucu kontrol eden birkaç fonksiyon da tanımlayacağız. Bunları eklenti kodunuza ekleyin.
 
 ```rust
-use rand::{rng, Rng};
-
 #[derive(PartialEq, Debug, Clone, Copy)]
 enum Choice {
     Rock,
@@ -77,7 +76,7 @@ impl Choice {
 
 fn get_random_choice() -> Choice {
     let choices = [Choice::Rock, Choice::Paper, Choice::Scissors];
-    let index = rng().random_range(0..3);
+    let index = rand::random_range(0..3);
     choices[index]
 }
 ```
@@ -88,18 +87,16 @@ fn get_random_choice() -> Choice {
 struct RockPaperScissorsExecutor(Choice); // [!code ++]
 struct RockPaperScissorsExecutor; // [!code --]
 
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async move { // [!code ++:3]
-            let player_choice = self.0; 
-            let computer_choice = get_random_choice();
-            Ok(())
-        })
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        let player_choice = self.0; // [!code ++:3]
+        let computer_choice = get_random_choice();
+        Ok(1)
     }
 }
 ```
@@ -113,35 +110,26 @@ Artık oyun mantığını uygulamaya ve sonucu oyunculara göstermeye geçebilir
 Önce oyuncuya kendi seçimini ve bilgisayarın seçimini göstereceğiz. Bu kodu eklentinize ekleyin:
 
 ```rust
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async move {
-            let player_choice = self.0;
-            let computer_choice = get_random_choice();
-            
-            sender // [!code ++:15]
-                .send_message(
-                    TextComponent::text("Du wÃ¤hlst: ")
-                        .add_text(format!("{:?}", player_choice))
-                        .color_named(NamedColor::Aqua),
-                )
-                .await;
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        let player_choice = self.0;
+        let computer_choice = get_random_choice();
 
-            sender
-                .send_message(
-                    TextComponent::text("Ich wÃ¤hle: ")
-                        .add_text(format!("{:?}", computer_choice))
-                        .color_named(NamedColor::Gold),
-                )
-                .await;
-            
-            Ok(())
-        })
+        // [!code ++:9]
+        let you_chose = TextComponent::text("Senin seçimin: ")
+            .add_child(TextComponent::text(&format!("{:?}", player_choice)))
+            .color_named(NamedColor::Aqua);
+        sender.send_message(you_chose);
+
+        let i_chose = TextComponent::text("Benim seçimim: ")
+            .add_child(TextComponent::text(&format!("{:?}", computer_choice)))
+            .color_named(NamedColor::Gold);
+        sender.send_message(i_chose);
     }
 }
 ```
@@ -149,39 +137,23 @@ impl CommandExecutor for RockPaperScissorsExecutor {
 Ardından oyun sonucunu hesaplayıp oyuncuya gösterebiliriz. Bu kodu eklentinize ekleyin:
 
 ```rust
-impl CommandExecutor for RockPaperScissorsExecutor {
-    fn execute<'a>(
+impl CommandHandler for RockPaperScissorsExecutor {
+    async fn handle(
         &self,
-        sender: &mut CommandSender,
-        _: &Server,
-        _: &ConsumedArgs<'a>,
-    ) -> Result<(), CommandError> {
-        Box::pin(async move {
-            // Existierender Code
-            
+        sender: CommandSender,
+        _server: Server,
+        _args: ConsumedArgs,
+    ) -> Result<i32, CommandError> {
+        // Mevcut kod
 
-            match player_choice.beats(&computer_choice) { // [!code ++:19]
-                Outcome::Win => {
-                    sender
-                        .send_message(TextComponent::text("Du gewinnst!").color_named(NamedColor::Green))
-                        .await;
-                }
-                Outcome::Lose => {
-                    sender
-                        .send_message(TextComponent::text("Du verlierst!").color_named(NamedColor::Red))
-                        .await;
-                }
-                Outcome::Draw => {
-                    sender
-                        .send_message(
-                            TextComponent::text("Unentschieden!").color_named(NamedColor::Yellow),
-                        )
-                        .await;
-                }
-            }
-            
-            Ok(())
-        })
+        let message = match player_choice.beats(&computer_choice) { // [!code ++:6]
+            Outcome::Win => TextComponent::text("Kazandın!").color_named(NamedColor::Green),
+            Outcome::Lose => TextComponent::text("Kaybettin!").color_named(NamedColor::Red),
+            Outcome::Draw => TextComponent::text("Berabere!").color_named(NamedColor::Yellow),
+        };
+        sender.send_message(message);
+
+        Ok(1)
     }
 }
 ```
@@ -194,32 +166,47 @@ Daha önce belirtildiği gibi bir komut ağacı oluşturmamız ve bunu sunucuya 
 
 Bir komut ağacı oluşturmak çok zor değildir, ancak komutun ve argümanlarının tam yapısını bilmeniz gerekir. Bu durumda `rock-paper-scissors` adlı bir komutumuz var; bu komut bir adet zorunlu argüman alır (oyuncunun seçimi).
 
-Komut ağacı `CommandTree::new()` fonksiyonu ile başlatılır. Bu fonksiyon iki argüman alır: ilk elemanı ana komut adı olan isim listesi ve diğerleri komutun takma adlarıdır; ayrıca yardım menüsünde kullanılan bir komut açıklaması. Ardından `.then()` yöntemiyle ağaca 'dal' ekleyebiliriz. Bu yöntem, `literal()`, `argument()` veya `require()` fonksiyonlarıyla oluşturulabilen bir 'leaf' kabul eder.
+Komut ağacı `Command::new()` fonksiyonu ile başlatılır. Bu fonksiyon iki argüman alır: ilk elemanı ana komut adı olan isim listesi ve diğerleri komutun takma adlarıdır; ayrıca yardım menüsünde kullanılan bir komut açıklaması. Ardından, komutu döndürdüğü için çağrıların zincirlenmesine izin veren `.then()` yöntemiyle ağaca 'dal' ekleyebiliriz. Bu yöntem, `CommandNode::literal()` veya `CommandNode::argument()` fonksiyonlarıyla oluşturulabilen bir 'yaprak' kabul eder.
 
-Taş-kağıt-makas komutu için, oyuncunun seçimi için her biri bir `literal()` yaprak düğümü olan 3 ayrı dal oluşturacağız. Komut ağacını sunucuya kaydedeceğiz ve `PermissionLvl` değerini `Zero` olarak ayarlayacağız; bu, herkesin komutu çalıştırmasına izin verir. Aşağıdaki kodu `on_load()` yöntemine ekleyin:
+Taş-kağıt-makas komutu için, oyuncunun seçimi için her biri bir `CommandNode::literal()` yaprak düğümü olan 3 ayrı dal oluşturacağız. Komut ağacını ayrıca sunucuya `hello-pumpkin:command.rockpaperscissors` yetkisiyle (`permission`) kaydedeceğiz; bu yetkiye sahip olan herkes komutu çalıştırabilir. Aşağıdaki kodu `on_load()` yöntemine ekleyin:
 
 ```rust
-use pumpkin_util::PermissionLvl; // [!code ++]
+struct HelloPlugin;
+impl Plugin for HelloPlugin {
+    fn new() -> Self {
+        HelloPlugin
+    }
 
-const NAMES: [&str; 2] = ["rps", "rockpaperscissors"]; // [!code ++:2]
-const DESCRIPTION: &str = "Play Rock Paper Scissors with the server.";
+    fn metadata(&self) -> PluginMetadata {
+        // Mevcut kod
+    }
 
-#[plugin_method]
-async fn on_load(&mut self, server: Arc<Context>) -> Result<(), String> {
-    server.init_log();
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+        // Mevcut kod
 
-    log::info!("Hello, Pumpkin!");
+        let command = Command::new( // [!code ++:21]
+            &["rps".to_string(), "rockpaperscissors".to_string()],
+            "Sunucuyla Taş Kağıt Makas oyna.",
+        )
+        .then(CommandNode::literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
+        .then(CommandNode::literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
+        .then(
+            CommandNode::literal("scissors").execute(RockPaperScissorsExecutor(Choice::Scissors)),
+        );
 
-    server.register_event(Arc::new(MyJoinHandler), EventPriority::Lowest, true).await;
-    
-    let command = CommandTree::new(NAMES, DESCRIPTION) // [!code ++:6]
-        .then(literal("rock").execute(RockPaperScissorsExecutor(Choice::Rock)))
-        .then(literal("paper").execute(RockPaperScissorsExecutor(Choice::Paper)))
-        .then(literal("scissors").execute(RockPaperScissorsExecutor(Choice::Scissors)));
+        let permission = Permission {
+            node: "hello-pumpkin:command.rockpaperscissors".to_string(),
+            description: "Oyuncunun taş kağıt makas oynamasına izin verir".to_string(),
+            default: PermissionDefault::Allow,
+            children: Vec::new(),
+        };
 
-    server.register_command(command, PermissionLvl::Zero).await;
-
-    Ok(())
+        context.register_permission(&permission)?;
+        context
+            .register_command(command, "hello-pumpkin:command.rockpaperscissors".to_string())
+            .await;
+        Ok(())
+    }
 }
 ```
 
