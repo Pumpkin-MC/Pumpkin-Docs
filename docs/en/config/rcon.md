@@ -1,134 +1,27 @@
-# RCON
+# Management Server (MSMP) / RCON
 
-RCON is a protocol that allows you to remotely manage the server from a different device. Pumpkin has full support for RCON.
+> [!WARNING]
+> Legacy RCON (`[networking.rcon]`) has been replaced by the [Minecraft Server Management Protocol (MSMP)](./management) under `[networking.management]`.
 
-## Configuring RCON
-
-#### `enabled`: Boolean
-
-:::code-group
-
-```toml [features.toml] {2}
-[rcon]
-enabled = true
-```
-
-:::
-
-#### `address`: String
-
-The address and port that RCON should listen to.
+## Configuration
 
 :::code-group
 
-```toml [features.toml] {3}
-[rcon]
-enabled = true
-address = "0.0.0.0:25575"
-```
-
-:::
-
-#### `password`: String
-
-The password to use for RCON authentication.
-
-:::code-group
-
-```toml [features.toml] {3}
-[rcon]
-enabled = true
-password = "[your safe password here]"
-```
-
-:::
-
-#### `max_connections`: Integer
-
-The max number of RCON connections allowed at a single time. Set this to 0 to disable the limit.
-
-:::code-group
-
-```toml [features.toml] {3}
-[rcon]
-enabled = true
-max_connections = 5
-```
-
-:::
-
-### Logging
-
-#### `log_logged_successfully`: Boolean
-
-Whether successful logins should be logged to console or not.
-
-:::code-group
-
-```toml [features.toml] {2}
-[rcon.logging]
-log_logged_successfully = true
-```
-
-:::
-
-#### `log_wrong_password`: Boolean
-
-Whether wrong password attempts should be logged to console or not.
-
-:::code-group
-
-```toml [features.toml] {2}
-[rcon.logging]
-log_logged_successfully = true
-```
-
-:::
-
-#### `log_commands`: Boolean
-
-Whether to log commands ran from RCON to console or not.
-
-:::code-group
-
-```toml [features.toml] {2}
-[rcon.logging]
-log_commands = true
-```
-
-:::
-
-#### `log_quit`: Boolean
-
-Whether RCON client quit should be logged or not.
-
-:::code-group
-
-```toml [features.toml] {2}
-[rcon.logging]
-log_quit = true
-```
-
-:::
-
-## Default Config
-
-By default, RCON is disabled.
-
-:::code-group
-
-```toml [features.toml]
-[rcon]
+```toml [pumpkin.toml]
+[networking.management]
 enabled = false
-address = "0.0.0.0:25575"
-password = ""
-max_connections = 0
-
-[rcon.logging]
-log_logged_successfully = true
-log_wrong_password = true
-log_commands = true
-log_quit = true
+address = "127.0.0.1:25585"
+secret = ""
+allowed_origins = []
+status_heartbeat_interval = 0
 ```
 
 :::
+
+### Management Server Settings
+
+- **`enabled`**: Master switch to enable the Minecraft Server Management Protocol (MSMP) WebSocket service (default: `false`).
+- **`address`**: IP address and port where the management server listens for WebSocket connections (default: `"127.0.0.1:25585"`).
+- **`secret`**: 40-character alphanumeric secret required for authenticating management clients. If left empty (`""`) on startup, a random 40-character secret is automatically generated.
+- **`allowed_origins`**: List of allowed origins for web browser connections validated via the `Origin` HTTP header (default: `[]`).
+- **`status_heartbeat_interval`**: Interval in seconds between automatic server status heartbeat broadcasts (`0` disables heartbeats, default: `0`).

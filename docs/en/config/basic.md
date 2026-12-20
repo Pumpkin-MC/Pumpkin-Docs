@@ -1,237 +1,263 @@
-# Basic Configuration
+# Configuration
 
-Representing `configuration.toml`
+Pumpkin uses a single `pumpkin.toml` file to configure all aspects of the server. Below is the complete structure of the configuration file with all available sections and default values.
 
-## Server Address
+## Complete Default `pumpkin.toml`
 
-The address to bind the server to.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-server_address = "0.0.0.0:25565"
-```
-
-:::
-
-## Seed
-
-The seed for world generation.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-seed = ""
-```
-
-:::
-
-## Max players
-
-The maximum number of players allowed on the server.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-max_players = 100000
-```
-
-:::
-
-## View distance
-
-The maximum view distance for players.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-view_distance = 10
-```
-
-:::
-
-## Simulation distance
-
-The maximum simulation distance for players.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-simulation_distance = 10
-```
-
-:::
-
-## Default difficulty
-
-The default game difficulty.
-
-:::code-group
-
-```toml [configuration.toml] {2}
+```toml
+seed = "1790155153199293024"
 default_difficulty = "Normal"
-```
-
-:::
-
-```toml
-Peaceful
-Easy
-Normal
-Hard
-```
-
-## Operation permission level
-
-The permission level assigned by the `/op` command.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 op_permission_level = 4
-```
-
-:::
-
-## Allow nether
-
-Whether the Nether dimension is enabled.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 allow_nether = true
-```
-
-:::
-
-## Allow end
-
-Whether the End dimension is enabled.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 allow_end = true
-```
-
-:::
-
-## Hardcore
-
-Whether the server is in hardcore mode.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 hardcore = false
-```
-
-:::
-
-## Online Mode
-
-Whether online mode is enabled. Requires valid Minecraft accounts.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-online_mode = true
-```
-
-:::
-
-## Encryption
-
-Whether packet encryption is enabled.
-
-> [!IMPORTANT]
-> Required when online mode is enabled.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-encryption = true
-```
-
-:::
-
-## MOTD
-
-Message of the Day; the server's description displayed on the status screen.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-motd = "A Blazingly fast Pumpkin Server!"
-```
-
-:::
-
-## TPS
-
-The server's target tick rate.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 tps = 20.0
-```
-
-:::
-
-## Default gamemode
-
-The default game mode for players.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 default_gamemode = "Survival"
-```
-
-:::
-
-```toml
-Undefined
-Survival
-Creative
-Adventure
-Spectator
-```
-
-## IP Scrubbing
-
-Whether to scrub players' IP addresses from logs.
-
-:::code-group
-
-```toml [configuration.toml] {2}
+force_gamemode = false
 scrub_ips = true
-```
-
-:::
-
-## Use favicon
-
-Whether to use a server favicon or not.
-
-:::code-group
-
-```toml [configuration.toml] {2}
 use_favicon = true
+default_level_name = "world"
+allow_chat_reports = false
+white_list = false
+enforce_whitelist = false
+accepts_transfers = true
+spawn_protection = 16
+
+[logging]
+enabled = true
+level = "info"
+threads = false
+thread_ids = false
+target = false
+color = true
+timestamp = true
+timestamp_format = "[hour]:[minute]:[second]"
+file = "latest.log"
+
+[resource_pack.java]
+enabled = false
+url = ""
+sha1 = ""
+prompt_message = ""
+force = false
+
+[resource_pack.bedrock]
+enabled = false
+force = false
+packs = []
+
+[world]
+lighting = "default"
+autosave_ticks = 6000
+
+[world.chunk]
+type = "pump"
+
+[world.entity_islands]
+unaudited_reach = 16.0
+knockback_reach = 4.0
+
+[networking.query]
+enabled = false
+address = "0.0.0.0:25565"
+
+[networking.management]
+enabled = false
+address = "127.0.0.1:25585"
+secret = ""
+allowed_origins = []
+status_heartbeat_interval = 0
+
+[networking.proxy]
+enabled = false
+
+[networking.proxy.velocity]
+enabled = false
+secret = ""
+
+[networking.proxy.bungeecord]
+enabled = false
+secret = ""
+
+[networking.proxy.vine]
+enabled = false
+public_key = ""
+secret = ""
+
+[networking.lan_broadcast]
+enabled = false
+
+[networking.java]
+enabled = true
+address = "0.0.0.0:25565"
+encryption = true
+online_mode = true
+max_players = 1000
+view_distance = 16
+simulation_distance = 10
+keep_alive_time = 15
+motd = "A blazingly fast Pumpkin server!"
+
+[networking.java.compression]
+enabled = true
+threshold = 256
+level = 4
+
+[networking.java.authentication]
+enabled = true
+fallbacks = []
+profile_by_name_fallbacks = []
+profile_by_uuid_fallbacks = []
+connect_timeout = 5000
+read_timeout = 5000
+prevent_proxy_connections = false
+
+[networking.java.authentication.player_profile]
+allow_banned_players = false
+allowed_actions = ["FORCED_NAME_CHANGE", "USING_BANNED_SKIN"]
+
+[networking.java.authentication.textures]
+enabled = true
+allowed_url_schemes = ["http", "https"]
+allowed_url_domains = [".minecraft.net", ".mojang.com"]
+
+[networking.java.authentication.textures.types]
+skin = true
+cape = true
+elytra = true
+
+[networking.java.packet_limiter]
+enabled = true
+max_packet_rate = 500.0
+burst_capacity = 500.0
+kick_message = "Kicked for spamming packets"
+
+[networking.bedrock]
+enabled = true
+online_mode = true
+max_players = 1000
+view_distance = 16
+simulation_distance = 10
+motd = "A blazingly fast Pumpkin server!"
+username_prefix = ""
+replace_username_spaces = true
+chunk_caching = true
+
+[networking.bedrock.compression]
+enabled = true
+threshold = 256
+level = 4
+
+[networking.bedrock.authentication]
+enabled = true
+connect_timeout = 5000
+read_timeout = 5000
+
+[networking.bedrock.nethernet]
+enabled = true
+address = "0.0.0.0:19132"
+external_ip = ""
+identity_key = "nethernet-key.der"
+stun_servers = []
+
+[networking.bedrock.packet_limiter]
+enabled = true
+max_packet_rate = 500.0
+burst_capacity = 500.0
+kick_message = "Kicked for spamming packets"
+
+[commands]
+use_console = true
+use_tty = true
+log_console = true
+broadcast_console_to_ops = true
+default_op_level = 0
+
+[commands.overrides]
+
+[chat]
+format = "<{DISPLAYNAME}> {MESSAGE}"
+
+[chat.anti_spam]
+enabled = true
+spam_threshold = 200
+message_cost = 20
+decay_per_tick = 1
+ops_bypass = true
+
+[pvp]
+enabled = true
+hurt_animation = true
+protect_creative = true
+knockback = true
+swing = true
+
+[server_links]
+enabled = true
+bug_report = "https://github.com/Pumpkin-MC/Pumpkin/issues"
+support = ""
+status = ""
+feedback = ""
+community = ""
+website = ""
+forums = ""
+news = ""
+announcements = ""
+
+[server_links.custom]
+
+[player_data]
+save_player_data = true
+save_player_cron_interval = 300
+
+[fun]
+april_fools = true
+
+[recipe]
+send_recipes = true
+
+[plugins]
+enabled = true
+hot_reload = false
+ask_permission_confirmation = true
+allow_unsigned = true
+allowed_permissions = []
+blocked_permissions = []
+inherit_env = false
+loopback_only = false
+verify_signatures = true
+
+[plugins.overrides]
+
+[advancement]
+save_advancements = true
+
+[telemetry]
+enabled = true
+endpoint = "https://market.pumpkinmc.org/api/v1/rest/telemetry/heartbeat"
+interval_secs = 300
+public = false
 ```
 
-:::
+## Settings Breakdown
 
-## Favicon path
+### Top-Level Settings
 
-The path to the server's favicon.
-
-:::code-group
-
-```toml [configuration.toml] {2}
-favicon_path = "icon.png"
-```
-
-:::
+- **`seed`**: Seed string for world generation.
+- **`default_difficulty`**: Default difficulty (`"Peaceful"`, `"Easy"`, `"Normal"`, `"Hard"`).
+- **`op_permission_level`**: Default permission level assigned to operators (1-4).
+- **`allow_nether`**: Whether the Nether dimension is enabled.
+- **`allow_end`**: Whether the End dimension is enabled.
+- **`hardcore`**: Enables hardcore mode (players cannot respawn in survival).
+- **`tps`**: Target ticks per second (default: `20.0`).
+- **`default_gamemode`**: Default game mode (`"Survival"`, `"Creative"`, `"Adventure"`, `"Spectator"`).
+- **`force_gamemode`**: Force players to join in the default gamemode.
+- **`scrub_ips`**: Anonymize player IP addresses in logs.
+- **`use_favicon`**: Enable server icon (`icon.png`).
+- **`favicon_path`**: Optional file path to a custom server favicon icon.
+- **`default_level_name`**: Name of the main world directory (default: `"world"`).
+- **`allow_chat_reports`**: Enable signed chat reporting (requires `networking.java.online_mode = true`).
+- **`white_list`**: Enable server whitelist.
+- **`enforce_whitelist`**: Kick non-whitelisted players when whitelist is toggled on.
+- **`accepts_transfers`**: Whether this server accepts incoming player transfers from other servers (default: `true`, also accepts `accepts-transfers`).
+- **`spawn_protection`**: Radius in blocks around the world spawn point where players without operator privileges cannot break or place blocks. Set to `0` to disable spawn protection (default: `16`).

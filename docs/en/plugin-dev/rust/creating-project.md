@@ -6,11 +6,11 @@ The complete code for this plugin can be found as a [template on GitHub](https:/
 
 ## Installing the toolchain
 
-Before we can compile a plugin, we have to have the `wasm32-wasip2` target installed. You can install the target
+Before we can compile a plugin, we have to have the `wasm32-wasip3` target installed. You can install the target
 by running:
 
 ```bash
-rustup target add wasm32-wasip2
+rustup target add wasm32-wasip3
 ```
 
 ## Initializing a new crate
@@ -26,7 +26,7 @@ contents
 
 ```toml [config.toml]
 [build]
-target = "wasm32-wasip2"
+target = "wasm32-wasip3"
 ```
 
 Altogether your new folder structure should look like this:
@@ -59,7 +59,7 @@ crate-type = ["cdylib"]
 
 :::
 
-Next we need to add some basic dependencies. Since Pumpkin is still in early development, the internal crates aren't published to crates.io, so we need to tell Cargo to download the dependencies directly from GitHub.
+Next we need to add some basic dependencies from [crates.io](https://crates.io):
 :::code-group
 
 ```toml [Cargo.toml]
@@ -74,7 +74,7 @@ crate-type = ["cdylib"]
 [dependencies]
 // [!code ++:3]
 # This is the api crate that makes creating plugins easier, and has wit definitions
-pumpkin-plugin-api = { version = "0.1.0", git = "https://github.com/Pumpkin-MC/Pumpkin", package = "pumpkin-plugin-api" }
+pumpkin-plugin-api = "0.3.0+26.4-26.70"
 tracing = "0.1"
 ```
 
