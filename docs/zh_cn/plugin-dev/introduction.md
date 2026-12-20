@@ -2,7 +2,7 @@
 
 ::: warning 警告
 Pumpkin 插件 API 仍处于非常早期的开发阶段，可能随时发生变化。
-如果您遇到任何问题，请通过[我们的 Discord 服务器](https://discord.gg/aaNuD6rFEe)联系我们。
+如果您遇到任何问题，请通过[我们的 Matrix 空间](https://matrix.to/#/#pumpkin:pumpkinmc.org)（或备选[我们的 Discord 服务器](https://discord.gg/aaNuD6rFEe)）联系我们。
 :::
 
 Pumpkin 插件 API 在许多方面借鉴了 Spigot/Bukkit 插件 API，

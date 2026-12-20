@@ -66,6 +66,9 @@ export const zhCN = defineConfig({
                     { text: "概述", link: "/zh_cn/admin/introduction" },
                     { text: "从 Bukkit 迁移", link: "/zh_cn/admin/migrating-from-bukkit" },
                     { text: "服主与托管服务商指南", link: "/zh_cn/admin/server-hosters" },
+                    { text: "systemd 服务", link: "/zh_cn/admin/systemd-service" },
+                    { text: "在 nginx 后方运行 Vine", link: "/zh_cn/admin/vine-behind-nginx" },
+                    { text: "服务器数据文件", link: "/zh_cn/admin/data-files" },
                     {
                         text: "配置",
                         collapsed: true,
@@ -296,6 +299,10 @@ export const zhCN = defineConfig({
                                         link: "/zh_cn/plugin-dev/rust/command/rock-paper-scissors",
                                     },
                                 ],
+                            },
+                            {
+                                text: "调度任务",
+                                link: "/zh_cn/plugin-dev/rust/scheduling",
                             },
                             {
                                 text: "许可证与更新",

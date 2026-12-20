@@ -36,7 +36,7 @@ type = "anvil"
 
 ### 无需 JVM
 Pumpkin 是由 Rust 编译而成的独立原生可执行文件（Linux/macOS 上为 `pumpkin`，Windows 上为 `pumpkin.exe`）：
-- **极简基础镜像**：除非用户明确安装了可选的 [PatchBukkit](./migrating-from-bukkit#bukkit-插件兼容性-patchbukkit) 兼容层，否则容器内无需安装 Java 运行时环境（JRE/JDK）。极简 Linux 镜像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:master`）均可开箱即用。
+- **极简基础镜像**：除非用户明确安装了可选的 [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) 兼容层，否则容器内无需安装 Java 运行时环境（JRE/JDK）。极简 Linux 镜像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:master`）均可开箱即用。
 - **预编译二进制文件**：面向 `x86_64` 与 `aarch64`（Linux、Windows、macOS）的官方二进制文件发布在 [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) 和[下载页面](https://pumpkinmc.org/download)。
 - **直接启动**：直接在服务器工作目录中执行 `./pumpkin`。**请勿**传递 JVM 启动参数（如 `-Xms`、`Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`），因为二进制程序会拒绝未知的命令行标志。
 
@@ -78,7 +78,7 @@ color = true # 如果面板日志查看器不支持 ANSI 转义序列，请设�
 
 Pumpkin 不使用 `server.properties`，而是在 `pumpkin.toml` 中配置所有监听器和代理模式。
 
-> [!IMPORTANT]
+> [!IMPORTANT] 重要
 > **单端口共享节点：** Pumpkin 默认**同时**启用 Java 版（`25565`）和基于 NetherNet 的基岩版（`19132`）。在每个容器仅分配单个端口的共享节点上，多个实例会在 `19132` 端口发生冲突，除非你的面板为 `[networking.bedrock.nethernet]` 分配第二个端口，或者将 `[networking.bedrock] enabled = false`。
 
 ```toml

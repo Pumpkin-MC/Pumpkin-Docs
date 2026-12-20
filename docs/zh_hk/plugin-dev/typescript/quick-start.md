@@ -1,6 +1,6 @@
 # 快速入門
 
-你可以使用官方的 [`@pumpkinmc/pumpkin-api-ts`](https://github.com/Pumpkin-MC/pumpkin-api-ts) 綁定，以 [TypeScript](https://www.typescriptlang.org/) 編寫 Pumpkin 插件。插件會編譯為 WebAssembly 元件，由伺服器從其 `plugins/` 目錄載入。
+Pumpkin 插件可以使用 [TypeScript](https://www.typescriptlang.org/) 編寫，並透過官方 [`@pumpkinmc/pumpkin-api-ts`](https://github.com/Pumpkin-MC/pumpkin-api-ts) 綁定。插件會編譯為 WebAssembly 元件，由伺服器從其 `plugins/` 目錄載入。
 
 ## 前提條件
 
@@ -24,7 +24,7 @@ npm init -y
 npm install https://github.com/Pumpkin-MC/pumpkin-api-ts/releases/download/CI/pumpkinmc-pumpkin-api-ts-XXXXXXXX.tgz
 ```
 
-> [!TIP]
+> [!TIP] 提示
 > 你也可以從 [GitHub Releases](https://github.com/Pumpkin-MC/pumpkin-api-ts/releases) 頁面下載最新的 `.tgz` 歸檔檔案，然後執行 `npm install ./pumpkinmc-pumpkin-api-ts-*.tgz`。
 
 3. 在 `package.json` 中新增構建指令碼：
@@ -51,11 +51,11 @@ npm install https://github.com/Pumpkin-MC/pumpkin-api-ts/releases/download/CI/pu
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
-import * as logging from "pumpkin:plugin/logging@0.1.0";
-import { PlayerJoinEventData } from "pumpkin:plugin/event@0.1.0";
+import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
+import { PlayerJoinEventData } from "pumpkin:plugin/event@0.2.0";
 
 class MyPlugin extends Plugin {
   metadata(): PluginMetadata {

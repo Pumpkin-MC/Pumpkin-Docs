@@ -109,7 +109,7 @@ Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。�
   - `crates/pumpkin-plugin-runtime`：由 Wasmtime 驅動的 WebAssembly 執行主機。
   - `crates/pumpkin-plugin-wit`：WebAssembly 界面類型（WIT）規範。
   - `crates/pumpkin-host-bindings`：連線 Wasmtime 與伺服器核心的自動生成主機綁定。
-- **用途**：透過沙箱記憶體和接近原生的效能，實現安全的多語言插件執行（Rust、Python、C#、C、Go、Kotlin）。
+- **用途**：透過沙箱記憶體和接近原生的效能，實現安全的多語言插件執行（Rust、Java、Python、C#、C、Go、Kotlin、D、Zig、TypeScript）。
 
 ### 11. `pumpkin-util` 與 `pumpkin-macros`（基礎設施）
 - **路徑**：`crates/pumpkin-util`、`crates/pumpkin-macros`、`crates/pumpkin-api-macros`

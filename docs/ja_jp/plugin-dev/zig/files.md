@@ -2,7 +2,7 @@
 
 初回起動時に `config.toml` ができます。`message` を変更し、`/welcome reload` を実行して入り直してください。
 
-<!-- @include: @/en/plugin-dev/zig/files.md#example -->
+<!-- @include: @/en_us/plugin-dev/zig/files.md#example -->
 
 `fs.read.data` と `fs.write.data` を許可します。既定ではオペレーターレベル 2 が必要です。TOML の構文エラー時は前の設定が残ります。再読み込み後は `config.value` から文字列を取り直してください。
 

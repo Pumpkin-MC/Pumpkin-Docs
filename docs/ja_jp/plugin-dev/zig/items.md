@@ -2,7 +2,7 @@
 
 `player` を使えるハンドラーに追加します。剣の名前が変更されても識別できるように、`data` のキーを使います。
 
-<!-- @include: @/en/plugin-dev/zig/items.md#example -->
+<!-- @include: @/en_us/plugin-dev/zig/items.md#example -->
 
 `item.give` は入らなかった個数を返します。販売時には必ず確認してください。スタックの所有権が移るため、コピーが必要なら先に `item.copy` を呼びます。
 

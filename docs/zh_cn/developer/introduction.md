@@ -51,7 +51,7 @@ Pumpkin 建立在以下几项基础工程原则之上：
 
 ## 插件开发与核心开发
 
-> [!NOTE]
+> [!NOTE] 注意
 > 如果你希望开发用于扩展 Pumpkin 的第三方插件，而不是为服务器本身做贡献，请查阅专门的 **[插件开发](/zh_cn/plugin-dev/introduction)** 章节。
 >
-> 依托我们的 WebAssembly（Wasmtime）运行时和 WIT 接口，Pumpkin 支持使用 **Rust**、**Python**、**C#**、**C**、**Go** 和 **Kotlin** 编写插件。
+> 依托我们的 WebAssembly（Wasmtime）运行时和 WIT 接口，Pumpkin 支持使用 **Rust**、**Java**、**Python**、**C#**、**C**、**Go**、**Kotlin**、**D**、**Zig** 和 **TypeScript** 编写插件。

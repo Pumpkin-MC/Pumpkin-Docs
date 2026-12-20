@@ -67,9 +67,9 @@ typos
 
 To add a new language translation:
 
-1. Create a new locale configuration file in `docs/.vitepress/` (e.g., `fr.ts` for French).
+1. Create a new locale configuration file in `docs/.vitepress/` (e.g., `fr_fr.ts` for French).
 2. Register the new locale in `docs/.vitepress/config.ts`.
-3. Duplicate the English documentation folder (`docs/en/`) and rename it to your language's ISO code (e.g., `docs/fr/`).
+3. Duplicate the English documentation folder (`docs/en_us/`) and rename it to your language's regional code (e.g., `docs/fr_fr/`).
 4. Translate all markdown files in the newly created folder, updating links to preserve the locale prefix.
 5. Add the translation folder to the exclude list in `.typos.toml` if your language uses non-English words.
 6. Run `bun run build` to verify that there are no broken links or syntax errors.

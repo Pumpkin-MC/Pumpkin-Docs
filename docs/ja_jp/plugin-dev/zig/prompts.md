@@ -2,7 +2,7 @@
 
 `/quantity` の後に `0`、次に `12` を入力します。最初は再入力を求められ、次の回答は受け付けられます。
 
-<!-- @include: @/en/plugin-dev/zig/prompts.md#example -->
+<!-- @include: @/en_us/plugin-dev/zig/prompts.md#example -->
 
 制限時間は 30 秒です。`cancel` でも終了できます。回答が全員に届かないようにするには、`prompt.listen` のハンドラーがチャットをキャンセルできる必要があります。
 

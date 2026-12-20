@@ -53,7 +53,7 @@ cd my-d-plugin
 }
 ```
 
-> [!NOTE]
+> [!NOTE] 注意
 > WebAssembly 链接器需要 `-Xcc=-mexec-model=reactor` 标志，以便将插件视为 reactor（公开入口点的组件），而不是具有退出点的命令行程序。
 
 ---
