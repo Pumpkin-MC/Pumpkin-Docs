@@ -1,8 +1,8 @@
-# Logging
+# ログ
 
-Pumpkin provides customizable logging options in `pumpkin.toml`.
+Pumpkin は `pumpkin.toml` でカスタマイズ可能なログオプションを提供しています。
 
-## Configuration
+## 設定
 
 :::code-group
 
@@ -21,14 +21,14 @@ file = "latest.log"
 
 :::
 
-### Configuration Options
+### 設定オプション
 
-- **`enabled`**: Master switch to enable or disable server logging (default: `true`).
-- **`level`**: Minimum log level for console and file output. Available levels are `"trace"`, `"debug"`, `"info"`, `"warn"`, `"error"`, and `"off"` (default: `"info"`). Can also be overridden with the `RUST_LOG` environment variable.
-- **`threads`**: Whether to include thread names in log messages (default: `false`).
-- **`thread_ids`**: Whether to include numeric thread IDs in log messages (default: `false`).
-- **`target`**: Whether to include module and component targets in log entries (default: `false`).
-- **`color`**: Whether to enable ANSI colored log output in the console (default: `true`).
-- **`timestamp`**: Whether to include timestamps in log entries (default: `true`).
-- **`timestamp_format`**: Timestamp format string using `time` format description syntax (default: `"[hour]:[minute]:[second]"`).
-- **`file`**: File path to write log output to (default: `"latest.log"`).
+- **`enabled`**: サーバーログを有効または無効にするマスタースイッチ (デフォルト: `true`)。
+- **`level`**: コンソールとファイル出力の最小ログレベル。利用可能なレベルは `"trace"`, `"debug"`, `"info"`, `"warn"`, `"error"`, `"off"` (デフォルト: `"info"`)。`RUST_LOG` 環境変数で上書きすることもできます。
+- **`threads`**: ログメッセージにスレッド名を含めるかどうか (デフォルト: `false`)。
+- **`thread_ids`**: ログメッセージに数値のスレッド ID を含めるかどうか (デフォルト: `false`)。
+- **`target`**: ログエントリにモジュールとコンポーネントのターゲットを含めるかどうか (デフォルト: `false`)。
+- **`color`**: コンソールで ANSI カラーのログ出力を有効にするかどうか (デフォルト: `true`)。
+- **`timestamp`**: ログエントリにタイムスタンプを含めるかどうか (デフォルト: `true`)。
+- **`timestamp_format`**: `time` のフォーマット記述構文を使用するタイムスタンプ形式文字列 (デフォルト: `"[hour]:[minute]:[second]"`)。
+- **`file`**: ログ出力を書き込むファイルパス (デフォルト: `"latest.log"`)。

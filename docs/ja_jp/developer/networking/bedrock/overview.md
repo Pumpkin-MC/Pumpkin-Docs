@@ -1,50 +1,50 @@
-# Bedrock Edition Networking Overview
+# Bedrock Edition ネットワーク概要
 
-Pumpkin features native support for **Minecraft: Bedrock Edition** clients (iOS, Android, Windows, Xbox, PlayStation, Switch).
+Pumpkin は **Minecraft: Bedrock Edition** クライアント（iOS、Android、Windows、Xbox、PlayStation、Switch）をネイティブにサポートしています。
 
-Bedrock protocol structures and wire codecs reside in `pumpkin-protocol::bedrock`, while connection management and gameplay handlers reside in `pumpkin::net::bedrock`.
+Bedrock のプロトコル構造とワイヤコーデックは `pumpkin-protocol::bedrock` にあり、接続管理とゲームプレイハンドラーは `pumpkin::net::bedrock` にあります。
 
 ---
 
-## Transport Layers: NetherNet
+## トランスポート層: NetherNet
 
-Unlike Java Edition, which communicates exclusively over TCP streams, Bedrock Edition operates over UDP using the NetherNet transport layer:
+TCP ストリームのみで通信する Java Edition とは異なり、Bedrock Edition は NetherNet トランスポート層を使用して UDP 上で動作します:
 
 1. **NetherNet**:
-   - Modern peer-to-peer and relayed transport protocol used by modern Bedrock versions.
-   - Integrated in Pumpkin via `crates/pumpkin/src/net/bedrock/nethernet.rs`.
+   - モダンな Bedrock バージョンで使用される、モダンなピアツーピアおよびリレー型トランスポートプロトコル。
+   - `crates/pumpkin/src/net/bedrock/nethernet.rs` を介して Pumpkin に統合されています。
 
 ---
 
-## Packet Framing & Batching (`0xfe`)
+## パケットフレーミングとバッチ処理（`0xfe`）
 
-Bedrock does not send individual game packets over the network directly. Instead, multiple game packets are bundled into a single **batch packet**:
+Bedrock は個々のゲームパケットをネットワーク上に直接送信しません。代わりに、複数のゲームパケットを 1 つの**バッチパケット**にまとめます:
 
-1. **Header Byte**: Every Bedrock game packet batch starts with `0xfe`.
-2. **Compression**: The payload following `0xfe` is compressed using **Deflate** (or ZLib) above a negotiated threshold.
-3. **Sub-packet Framing**: When decompressed, the batch contains one or more sequential game packets, each prefixed by its length encoded as a `VarUInt`.
+1. **ヘッダーバイト**: すべての Bedrock ゲームパケットバッチは `0xfe` で始まります。
+2. **圧縮**: `0xfe` に続くペイロードは、ネゴシエートされたしきい値を超えると **Deflate**（または ZLib）で圧縮されます。
+3. **サブパケットのフレーミング**: 解凍されると、バッチには 1 つ以上の連続するゲームパケットが含まれ、それぞれの先頭に `VarUInt` としてエンコードされた長さが付きます。
 
-In Pumpkin, batch decoding and assembly are managed by `BedrockBatchDecoder` and `BedrockBatchEncoder` in `crates/pumpkin-protocol/src/bedrock/`.
+Pumpkin では、バッチのデコードと組み立ては `crates/pumpkin-protocol/src/bedrock/` の `BedrockBatchDecoder` と `BedrockBatchEncoder` によって管理されます。
 
 ---
 
-## Connection Lifecycle & State Progression
+## 接続ライフサイクルと状態遷移
 
-Bedrock does not have explicit protocol states like Java Edition. Instead, it follows a strict sequence of packets:
+Bedrock には Java Edition のような明示的なプロトコル状態はありません。代わりに、厳密なパケットの順序に従います:
 
-| Step | Packet Exchanged | Purpose |
+| ステップ | 交換されるパケット | 目的 |
 | :--- | :--- | :--- |
-| **1. Network Settings** | `SRequestNetworkSettings` -> `CNetworkSettings` | Negotiates compression algorithm (Deflate/Snappy) and payload threshold |
-| **2. Authentication** | `SLogin` -> `CPlayStatus` | Transmits JWT identity chain and client hardware data; verifies Xbox Live tokens |
-| **3. Resource Negotiation** | `CResourcePacksInfo` -> `SResourcePackClientResponse` | Negotiates server resource packs and download behavior |
-| **4. World Initialization** | `CStartGame` + `CItemRegistry` + `CCreativeContent` | Streams world spawn position, dimension settings, runtime player entity ID, and item palettes |
-| **5. Ready to Spawn** | `SSetLocalPlayerAsInitialized` -> `CPlayStatus` | Signals client loading completion and transitions to active in-game play |
+| **1. ネットワーク設定** | `SRequestNetworkSettings` -> `CNetworkSettings` | 圧縮アルゴリズム（Deflate/Snappy）とペイロードのしきい値をネゴシエートする |
+| **2. 認証** | `SLogin` -> `CPlayStatus` | JWT ID チェーンとクライアントのハードウェアデータを送信し、Xbox Live トークンを検証する |
+| **3. リソースのネゴシエーション** | `CResourcePacksInfo` -> `SResourcePackClientResponse` | サーバーのリソースパックとダウンロード動作をネゴシエートする |
+| **4. ワールドの初期化** | `CStartGame` + `CItemRegistry` + `CCreativeContent` | ワールドのスポーン地点、ディメンション設定、実行時のプレイヤーエンティティ ID、アイテムパレットをストリーミングする |
+| **5. スポーン準備完了** | `SSetLocalPlayerAsInitialized` -> `CPlayStatus` | クライアントの読み込み完了を通知し、アクティブなゲームプレイへ遷移する |
 
 ---
 
-## Packet Dispatching in `pumpkin`
+## `pumpkin` でのパケットディスパッチ
 
-Inside `crates/pumpkin/src/net/bedrock/mod.rs`, decompressed sub-packets are dispatched based on their numeric packet ID:
+`crates/pumpkin/src/net/bedrock/mod.rs` 内で、解凍されたサブパケットは数値のパケット ID に基づいてディスパッチされます:
 
 ```rust
 match packet.id {
@@ -68,10 +68,10 @@ match packet.id {
 
 ---
 
-## Authentication & NetherNet
+## 認証と NetherNet
 
-- **JWT Authentication**: Bedrock verifies player identities via certificate chains signed by Microsoft / Xbox Live root authorities.
-- **NetherNet WebRTC**: High-performance peer-to-peer transport using WebRTC DataChannels, ICE NAT traversal, and P-384 ECDSA keys.
+- **JWT 認証**: Bedrock は Microsoft / Xbox Live のルート認証局によって署名された証明書チェーンを介してプレイヤー ID を検証します。
+- **NetherNet WebRTC**: WebRTC DataChannel、ICE NAT トラバーサル、P-384 ECDSA 鍵を使用した高性能なピアツーピアトランスポート。
 
-For complete implementation details, see **[Bedrock Authentication & NetherNet](/developer/networking/bedrock/authentication)**.
+実装の詳細は **[Bedrock 認証と NetherNet](/developer/networking/bedrock/authentication)** を参照してください。
 

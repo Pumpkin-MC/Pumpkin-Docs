@@ -1,21 +1,21 @@
-# Licensing & Updates (`pumpkin-plugin-utils`)
+# ライセンスとアップデート (`pumpkin-plugin-utils`)
 
-`pumpkin-plugin-utils` is an official utility crate for Pumpkin Rust plugins. It provides built-in tools for **licensing checks**, **cryptographic signature verification**, and **update checks** against the [Pumpkin Marketplace](https://market.pumpkinmc.org).
+`pumpkin-plugin-utils` は Pumpkin の Rust プラグイン向けの公式ユーティリティクレートです。**ライセンスチェック**、**暗号署名検証**、[Pumpkin Marketplace](https://market.pumpkinmc.org) に対する**アップデートチェック**のための組み込みツールを提供します。
 
-## Features
+## 機能
 
-- **Offline Ed25519 Signature Verification**: Verifies plugin integrity and embedded marketplace metadata in `< 1ms` on startup without blocking the server.
-- **Global Metadata Caching**: Call `init(&context)` once in your plugin's `on_load` lifecycle method to cache verified metadata globally.
-- **Online License Verification**: Query the marketplace `/api/v1/rest/check-license` endpoint with automatic 7-day lease caching (`license_lease.json`).
-- **Offline Grace Period**: Resilient offline lease evaluation ensures your plugin keeps working during marketplace maintenance or network outages.
-- **Zero-Argument Update Checking**: Easily check if newer plugin releases are available on the marketplace.
-- **Dynamic Public Key Resolution**: Resolves the marketplace public key dynamically via host WIT imports or HTTPS fallback without hardcoding keys.
+- **オフライン Ed25519 署名検証**: 起動時に `< 1ms` でプラグインの整合性と埋め込みのマーケットプレイスメタデータを検証し、サーバーをブロックしません。
+- **グローバルメタデータキャッシュ**: プラグインの `on_load` ライフサイクルメソッドで `init(&context)` を一度呼び出すと、検証済みメタデータがグローバルにキャッシュされます。
+- **オンラインライセンス検証**: マーケットプレイスの `/api/v1/rest/check-license` エンドポイントにクエリし、7 日間のリースを自動でキャッシュします (`license_lease.json`)。
+- **オフライン猶予期間**: 障害に強いオフラインリース評価により、マーケットプレイスのメンテナンス中やネットワーク障害中もプラグインが動作し続けます。
+- **引数なしのアップデートチェック**: マーケットプレイスに新しいプラグインリリースがあるかを簡単に確認できます。
+- **動的な公開鍵の解決**: 鍵をハードコードせずに、ホストの WIT インポートまたは HTTPS フォールバックを通じてマーケットプレイスの公開鍵を動的に解決します。
 
 ---
 
-## Adding the Dependency
+## 依存関係の追加
 
-Add `pumpkin-plugin-utils` alongside `pumpkin-plugin-api` in your plugin's `Cargo.toml`:
+プラグインの `Cargo.toml` で、`pumpkin-plugin-api` とあわせて `pumpkin-plugin-utils` を追加します:
 
 :::code-group
 
@@ -38,9 +38,9 @@ tracing = "0.1"
 
 ---
 
-## Initialization
+## 初期化
 
-Before performing license or update checks, initialize the utility crate inside your plugin's `on_load` method using the plugin's `Context`:
+ライセンスチェックやアップデートチェックを行う前に、プラグインの `on_load` メソッド内でプラグインの `Context` を使ってユーティリティクレートを初期化します:
 
 ```rust
 use pumpkin_plugin_api::{Context, Plugin, PluginMetadata};
@@ -62,7 +62,7 @@ impl Plugin for MyPlugin {
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // Initialize pumpkin-plugin-utils (verifies signature & caches metadata)
         let metadata = pumpkin_plugin_utils::init(&context)
             .map_err(|e| format!("Initialization failed: {e}"))?;
@@ -77,22 +77,22 @@ impl Plugin for MyPlugin {
 }
 ```
 
-::: info What happens during `init`?
-1. Locates the plugin's `.wasm` binary in the server directory.
-2. Extracts the `pumpkin.metadata` and `wasm_signature` custom sections.
-3. Cryptographically verifies the Ed25519 signature over the WASM binary and metadata.
-4. Caches the verified `PumpkinMetadata` globally for subsequent calls.
+::: info `init` 中に何が起きる？
+1. サーバーディレクトリ内でプラグインの `.wasm` バイナリを特定します。
+2. `pumpkin.metadata` と `wasm_signature` のカスタムセクションを抽出します。
+3. WASM バイナリとメタデータ上の Ed25519 署名を暗号学的に検証します。
+4. 検証済みの `PumpkinMetadata` を、後続の呼び出しのためにグローバルにキャッシュします。
 :::
 
 ---
 
-## Checking for Updates
+## アップデートの確認
 
-`pumpkin-plugin-utils` provides both zero-argument automatic checking and custom manual checking.
+`pumpkin-plugin-utils` は、引数なしの自動チェックとカスタムの手動チェックの両方を提供します。
 
-### 1. Automatic Update Check (Recommended)
+### 1. 自動アップデートチェック（推奨）
 
-Once initialized, call `pumpkin_plugin_utils::check_for_updates()` without arguments. It automatically uses the cached plugin name, current version, and marketplace endpoint:
+初期化したら、引数なしで `pumpkin_plugin_utils::check_for_updates()` を呼び出します。キャッシュされたプラグイン名、現在のバージョン、マーケットプレイスのエンドポイントを自動的に使用します:
 
 ```rust
 use tracing::{info, warn};
@@ -116,9 +116,9 @@ fn check_updates() {
 }
 ```
 
-### 2. Manual Update Check (`UpdateChecker`)
+### 2. 手動アップデートチェック (`UpdateChecker`)
 
-If you want to manually specify the plugin name, version, or a custom marketplace URL, use `UpdateChecker`:
+プラグイン名、バージョン、またはカスタムのマーケットプレイス URL を手動で指定したい場合は、`UpdateChecker` を使用します:
 
 ```rust
 use pumpkin_plugin_utils::UpdateChecker;
@@ -135,9 +135,9 @@ if response.update_available {
 }
 ```
 
-### Update Response Structure
+### アップデート応答の構造
 
-The update check returns a `CheckUpdateResponse`:
+アップデートチェックは `CheckUpdateResponse` を返します:
 
 ```rust
 pub struct CheckUpdateResponse {
@@ -150,13 +150,13 @@ pub struct CheckUpdateResponse {
 
 ---
 
-## Checking and Verifying Licenses
+## ライセンスの確認と検証
 
-`pumpkin-plugin-utils` supports online verification against the marketplace API as well as offline lease management with configurable grace periods.
+`pumpkin-plugin-utils` は、マーケットプレイス API に対するオンライン検証と、設定可能な猶予期間を備えたオフラインリース管理をサポートします。
 
-### 1. Online License Check
+### 1. オンラインライセンスチェック
 
-To verify a license against the marketplace (`GET /api/v1/rest/check-license`):
+マーケットプレイスに対してライセンスを検証するには (`GET /api/v1/rest/check-license`):
 
 ```rust
 // Pass `None` to use the embedded license key from metadata
@@ -171,21 +171,21 @@ if response.valid {
 }
 ```
 
-#### Providing a Custom License Key Override
-If your plugin allows server owners to configure a license key in a `config.toml` file, pass `Some(&key)`:
+#### カスタムライセンスキーの上書きを指定する
+プラグインでサーバー管理者が `config.toml` ファイルにライセンスキーを設定できるようにする場合は、`Some(&key)` を渡します:
 
 ```rust
 let config_key = "LIC-CUSTOM-KEY-12345";
 let response = pumpkin_plugin_utils::check_license_online(Some(config_key))?;
 ```
 
-::: tip 7-Day Lease Caching
-Successful online checks automatically save a verified lease file (`license_lease.json`) into the plugin's data folder with a 7-day expiration.
+::: tip 7 日間のリースキャッシュ
+オンラインチェックが成功すると、検証済みのリースファイル (`license_lease.json`) がプラグインのデータフォルダーに 7 日の有効期限付きで自動保存されます。
 :::
 
-### 2. Evaluating License with Grace Period
+### 2. 猶予期間付きでライセンスを評価する
 
-To keep paid plugins functional when the server is offline or the marketplace is unreachable, use `evaluate_license`:
+サーバーがオフラインの場合やマーケットプレイスに到達できない場合でも有料プラグインを動作させ続けるには、`evaluate_license` を使用します:
 
 ```rust
 use pumpkin_plugin_utils::LicenseStatus;
@@ -213,20 +213,20 @@ match pumpkin_plugin_utils::evaluate_license(grace_period_days) {
 }
 ```
 
-### `LicenseStatus` Enum
+### `LicenseStatus` 列挙型
 
-| Variant | Description |
+| バリアント | 説明 |
 | :--- | :--- |
-| `LicenseStatus::Valid(PumpkinMetadata)` | License is valid, verified, or the plugin is free / open-source. |
-| `LicenseStatus::GracePeriod { metadata, days_remaining, reason }` | Operating offline with a previously validated lease that is within the allowable grace period. |
-| `LicenseStatus::Invalid(String)` | Signature is invalid, expired, revoked, or metadata was tampered with. |
-| `LicenseStatus::Unsigned` | Binary does not contain marketplace metadata/signature (useful during local development). |
+| `LicenseStatus::Valid(PumpkinMetadata)` | ライセンスが有効もしくは検証済み、またはプラグインが無料 / オープンソースです。 |
+| `LicenseStatus::GracePeriod { metadata, days_remaining, reason }` | 以前に検証済みのリースが許容される猶予期間内にある状態で、オフラインで動作しています。 |
+| `LicenseStatus::Invalid(String)` | 署名が無効、期限切れ、取り消し済み、またはメタデータが改ざんされています。 |
+| `LicenseStatus::Unsigned` | バイナリにマーケットプレイスのメタデータ/署名が含まれていません（ローカル開発中に便利です）。 |
 
 ---
 
-## Accessing Plugin Metadata
+## プラグインメタデータへのアクセス
 
-You can access the verified plugin metadata anywhere in your codebase using `get_metadata` or `metadata()`:
+`get_metadata` または `metadata()` を使うと、コードベースのどこからでも検証済みのプラグインメタデータにアクセスできます:
 
 ```rust
 if let Some(meta) = pumpkin_plugin_utils::get_metadata() {
@@ -241,26 +241,26 @@ if let Some(meta) = pumpkin_plugin_utils::get_metadata() {
 }
 ```
 
-### `PumpkinMetadata` Fields
+### `PumpkinMetadata` のフィールド
 
-| Field | Type | Description |
+| フィールド | 型 | 説明 |
 | :--- | :--- | :--- |
-| `plugin_name` | `String` | Canonical plugin name on the marketplace. |
-| `version` | `String` | SemVer version string of the plugin binary. |
-| `plugin_id` | `i64` | Unique plugin identifier on the marketplace. |
-| `dev_id` | `i64` | Developer account ID. |
-| `dev_name` | `String` | Developer display name. |
-| `is_paid` | `bool` | `true` if this is a premium/commercial plugin. |
-| `user_id` | `i64` | Buyer / licensee user ID (`0` for free plugins). |
-| `license_key` | `Option<String>` | Unique license key issued to the licensee. |
-| `marketplace_url` | `String` | Base marketplace URL (`https://market.pumpkinmc.org`). |
-| `issued_at` | `String` | ISO-8601 timestamp when the binary/license was issued. |
+| `plugin_name` | `String` | マーケットプレイスでの正規のプラグイン名。 |
+| `version` | `String` | プラグインバイナリの SemVer バージョン文字列。 |
+| `plugin_id` | `i64` | マーケットプレイスでの一意のプラグイン識別子。 |
+| `dev_id` | `i64` | 開発者アカウント ID。 |
+| `dev_name` | `String` | 開発者の表示名。 |
+| `is_paid` | `bool` | プレミアム/商用プラグインの場合は `true`。 |
+| `user_id` | `i64` | 購入者 / ライセンス保持者のユーザー ID（無料プラグインは `0`）。 |
+| `license_key` | `Option<String>` | ライセンス保持者に発行された固有のライセンスキー。 |
+| `marketplace_url` | `String` | マーケットプレイスのベース URL (`https://market.pumpkinmc.org`)。 |
+| `issued_at` | `String` | バイナリ/ライセンスが発行された日時の ISO-8601 タイムスタンプ。 |
 
 ---
 
-## Complete Example
+## 完全な例
 
-Here is a full plugin implementation combining initialization, online licensing checks, offline grace periods, and update checking:
+初期化、オンラインライセンスチェック、オフライン猶予期間、アップデートチェックを組み合わせた完全なプラグイン実装を次に示します:
 
 :::code-group
 
@@ -285,7 +285,7 @@ impl Plugin for CommercialPlugin {
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. Initialize plugin-utils (verifies Ed25519 signature & caches metadata)
         let meta = pumpkin_plugin_utils::init(&context).map_err(|err| {
             error!("Signature verification failed: {err}");
@@ -336,7 +336,7 @@ impl Plugin for CommercialPlugin {
         Ok(())
     }
 
-    fn on_unload(&mut self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("CommercialPlugin unloaded.");
         Ok(())
     }

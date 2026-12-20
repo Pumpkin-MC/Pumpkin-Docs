@@ -14,7 +14,7 @@ log_console = true
 broadcast_console_to_ops = true
 default_op_level = 0
 
-# 任意のコマンドごとのオーバーライド
+# Optional per-command overrides
 [commands.overrides.gamemode]
 permission_level = 4
 

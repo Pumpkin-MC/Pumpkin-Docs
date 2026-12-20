@@ -1,50 +1,50 @@
-# Entity Metadata & Synced Data
+# エンティティメタデータと同期データ
 
-Minecraft synchronizes persistent entity visual states, animation flags, poses, and properties via **Entity Metadata** (historically called *DataWatchers* in Java Edition and *Actor Data* in Bedrock Edition).
+Minecraft は、**エンティティメタデータ**（Java Edition では歴史的に *DataWatchers*、Bedrock Edition では *Actor Data* と呼ばれていました）を介して、永続的なエンティティの視覚状態、アニメーションフラグ、ポーズ、プロパティを同期します。
 
-Instead of transmitting full state packets whenever an entity crouches, catches fire, or takes damage, the server broadcasts compact metadata updates to nearby observers.
+エンティティがしゃがんだり、燃えたり、ダメージを受けたりするたびに完全な状態パケットを送信する代わりに、サーバーは近くの観測者にコンパクトなメタデータ更新をブロードキャストします。
 
 ---
 
-## Edition Comparison
+## エディション比較
 
-| Feature | Minecraft: Java Edition | Minecraft: Bedrock Edition |
+| 機能 | Minecraft: Java Edition | Minecraft: Bedrock Edition |
 | :--- | :--- | :--- |
-| **Packet Name** | `CSetEntityMetadata` (`SET_ENTITY_DATA`) | `CSetActorData` (Packet ID `39`) |
-| **Storage Structure** | `TrackedData` list terminating with `0xFF` | `SyncedActorDataList` (`HashMap<u32, MetadataValue>`) |
-| **Key Type** | Index (`u8`) mapped to typed `MetaDataType` | Enum keys (`entity_data_key::*`) |
-| **Flags** | Bitfield byte (fire, crouching, sprinting, glowing) | Bitfield int64 (`entity_data_flag::*`) |
-| **Dynamic Properties** | N/A (baked into tracked indices) | `PropertySyncData` (client/server sync) |
-| **Crate Location** | `crates/pumpkin-protocol/src/java/client/play/entity_metadata.rs` | `crates/pumpkin-protocol/src/bedrock/client/set_actor_data.rs` |
+| **パケット名** | `CSetEntityMetadata`（`SET_ENTITY_DATA`） | `CSetActorData`（パケット ID `39`） |
+| **格納構造** | `0xFF` で終端する `TrackedData` リスト | `SyncedActorDataList`（`HashMap<u32, MetadataValue>`） |
+| **キー型** | 型付き `MetaDataType` にマップされるインデックス（`u8`） | 列挙型キー（`entity_data_key::*`） |
+| **フラグ** | ビットフィールドバイト（延焼、しゃがみ、ダッシュ、発光） | ビットフィールド int64（`entity_data_flag::*`） |
+| **動的プロパティ** | N/A（トラッキングインデックスに組み込み） | `PropertySyncData`（クライアント/サーバー同期） |
+| **クレートの場所** | `crates/pumpkin-protocol/src/java/client/play/entity_metadata.rs` | `crates/pumpkin-protocol/src/bedrock/client/set_actor_data.rs` |
 
 ---
 
 ## 1. Java Edition: `CSetEntityMetadata`
 
-In Java Edition, entity metadata consists of numbered index entries. Each entry defines an index, a `MetaDataType` ID, and the encoded value. The list terminates with a single `0xFF` byte.
+Java Edition では、エンティティメタデータは番号付きのインデックスエントリで構成されます。各エントリはインデックス、`MetaDataType` ID、エンコードされた値を定義します。リストは単一の `0xFF` バイトで終端します。
 
-### Key Index Hierarchy
+### キーインデックスの階層
 
-Entity metadata follows an object-oriented inheritance model:
+エンティティメタデータはオブジェクト指向の継承モデルに従います:
 
-1. **Entity (Base)**:
-   - `0`: State bitfield (flags: bit `0` = on fire, bit `1` = crouching, bit `3` = sprinting, bit `5` = invisible, bit `6` = glowing).
-   - `1`: Air supply (`VarInt`).
-   - `2`: Custom name (optional `TextComponent`).
-   - `3`: Custom name visible (`bool`).
-   - `4`: Silent (`bool`).
-   - `5`: No gravity (`bool`).
-   - `6`: Pose (`Standing`, `FallFlying`, `Sleeping`, `Swimming`, `SpinAttack`, `Crouching`, `Dying`).
-2. **LivingEntity (extends Entity)**:
-   - `8`: Hand states (using item, active hand).
-   - `9`: Health (`f32`).
-   - `10`: Potion effect ambient color.
-3. **Player (extends LivingEntity)**:
-   - Additional hearts, skin customization bitmask, main hand indicator.
+1. **Entity（基底）**:
+   - `0`: 状態ビットフィールド（フラグ: ビット `0` = 延焼中、ビット `1` = しゃがみ中、ビット `3` = ダッシュ中、ビット `5` = 透明化、ビット `6` = 発光）。
+   - `1`: 酸素供給量（`VarInt`）。
+   - `2`: カスタム名（任意の `TextComponent`）。
+   - `3`: カスタム名の表示（`bool`）。
+   - `4`: 無音（`bool`）。
+   - `5`: 無重力（`bool`）。
+   - `6`: ポーズ（`Standing`、`FallFlying`、`Sleeping`、`Swimming`、`SpinAttack`、`Crouching`、`Dying`）。
+2. **LivingEntity（Entity を継承）**:
+   - `8`: 手の状態（アイテム使用中、アクティブな手）。
+   - `9`: 体力（`f32`）。
+   - `10`: ポーション効果のアンビエントカラー。
+3. **Player（LivingEntity を継承）**:
+   - 追加のハート、スキンのカスタマイズビットマスク、メインハンドのインジケーター。
 
-### Sending Metadata Updates in Pumpkin
+### Pumpkin でのメタデータ更新の送信
 
-Pumpkin encodes entity metadata in `pumpkin-protocol`:
+Pumpkin は `pumpkin-protocol` でエンティティメタデータをエンコードします:
 
 ```rust
 use pumpkin_protocol::VarInt;
@@ -64,23 +64,23 @@ world.broadcast_packet_all(&packet).await;
 
 ## 2. Bedrock Edition: `CSetActorData`
 
-Bedrock Edition uses `CSetActorData` (`packet(39)`), storing properties in a dictionary mapping `u32` keys to strongly-typed `MetadataValue` variants.
+Bedrock Edition は `CSetActorData`（`packet(39)`）を使用し、`u32` キーから強く型付けされた `MetadataValue` バリアントへのディクショナリにプロパティを格納します。
 
-### Key & Flag Constants
+### キーとフラグの定数
 
-Bedrock exposes flags as a 64-bit integer bitfield under `entity_data_key::FLAGS`:
+Bedrock はフラグを `entity_data_key::FLAGS` 配下の 64 ビット整数ビットフィールドとして公開します:
 
-- `entity_data_flag::ON_FIRE` (`0`): Entity is burning.
-- `entity_data_flag::SNEAKING` (`1`): Player is sneaking.
-- `entity_data_flag::RIDING` (`2`): Entity is mounted on a vehicle.
-- `entity_data_flag::SPRINTING` (`3`): Player is sprinting.
-- `entity_data_flag::USING_ITEM` (`4`): Player is actively charging a bow, eating food, or using a shield.
-- `entity_data_flag::INVISIBLE` (`5`): Entity is invisible.
-- `entity_data_flag::GLOWING` (`26`): Entity has the glowing effect outline.
+- `entity_data_flag::ON_FIRE`（`0`）: エンティティが燃えています。
+- `entity_data_flag::SNEAKING`（`1`）: プレイヤーがスニークしています。
+- `entity_data_flag::RIDING`（`2`）: エンティティが乗り物に乗っています。
+- `entity_data_flag::SPRINTING`（`3`）: プレイヤーがダッシュしています。
+- `entity_data_flag::USING_ITEM`（`4`）: プレイヤーが弓を引く、食べ物を食べる、盾を使用するなど、アイテムを積極的に使用しています。
+- `entity_data_flag::INVISIBLE`（`5`）: エンティティが透明化しています。
+- `entity_data_flag::GLOWING`（`26`）: エンティティに発光効果のアウトラインがあります。
 
-### Constructing and Updating Actor Data in Pumpkin
+### Pumpkin でのアクターデータの構築と更新
 
-In `crates/pumpkin/src/entity/living.rs`:
+`crates/pumpkin/src/entity/living.rs` 内:
 
 ```rust
 use pumpkin_protocol::bedrock::client::set_actor_data::{
@@ -115,9 +115,9 @@ client.try_enqueue_client_packet(&packet);
 
 ---
 
-## Multi-Version Compatibility
+## 複数バージョン互換性
 
-Because Mojang frequently shifts metadata indices between Minecraft releases, `pumpkin-protocol` leverages translation tables from `pumpkin-data`:
+Mojang は Minecraft のリリース間でメタデータインデックスを頻繁に変更するため、`pumpkin-protocol` は `pumpkin-data` の変換テーブルを活用しています:
 
-- For Java Edition, `pumpkin_data::meta_data_type::MetaDataType` remaps indices dynamically based on the client's `JavaMinecraftVersion`.
-- For Bedrock Edition, `SyncedActorDataList` validates keys against the active Bedrock protocol version to prevent client crashes.
+- Java Edition では、`pumpkin_data::meta_data_type::MetaDataType` がクライアントの `JavaMinecraftVersion` に基づいてインデックスを動的に再マッピングします。
+- Bedrock Edition では、`SyncedActorDataList` がアクティブな Bedrock プロトコルバージョンに対してキーを検証し、クライアントのクラッシュを防ぎます。

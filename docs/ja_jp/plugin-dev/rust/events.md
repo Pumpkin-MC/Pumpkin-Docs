@@ -1,18 +1,18 @@
-# Writing a Event Handler
+# イベントハンドラーの記述
 
-Event handlers are one of the main functions of plugins. They allow a plugin to tap into the
-internal workings of the server and alter its behavior to perform some other action. For a
-simple example, we will implement a handler for the `PlayerJoinEvent` and the `PlayerLeaveEvent`.
+イベントハンドラーはプラグインの主要な機能の 1 つです。プラグインがサーバーの内部動作に介入し、
+動作を変更して別の処理を行えるようにします。簡単な例として、
+`PlayerJoinEvent` と `PlayerLeaveEvent` のハンドラーを実装します。
 
-## Implementing an Event
+## イベントの実装
 
-Individual event handlers are just structs which implement the `EventHandler<E>` trait (where `E` is a specific event, such as `PlayerJoinEvent`).
+個々のイベントハンドラーは、`EventHandler<E>` トレイトを実装する単なる構造体です（`E` は `PlayerJoinEvent` のような特定のイベント）。
 
-### What are blocking events?
+### ブロッキングイベントとは？
 
-The Pumpkin plugin event system differentiates between two types of events: blocking and non-blocking. Each have their benefits:
+Pumpkin のプラグインイベントシステムは、ブロッキングと非ブロッキングの 2 種類のイベントを区別します。それぞれに利点があります:
 
-#### Blocking events
+#### ブロッキングイベント
 
 ```diff
 Pros:
@@ -24,7 +24,7 @@ Cons:
 - Can slow down the server if not implemented well
 ```
 
-#### Non-blocking events
+#### 非ブロッキングイベント
 
 ```diff
 Pros:
@@ -37,9 +37,10 @@ Cons:
 - Allow for less control over the event
 ```
 
-### Writing a handler
+### ハンドラーの記述
 
-Since our main aim here is to change the welcome message that the player sees when they join a server, we will be choosing the blocking event type with a normal priority.
+ここでの主な目的は、プレイヤーがサーバーに参加したときに表示されるウェルカムメッセージを変更することなので、
+通常の優先度を持つブロッキングイベントを選びます。
 
 :::code-group
 
@@ -62,15 +63,15 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 
 :::
 
-**Explanation**:
+**説明**:
 
-- `struct MyJoinHandler;`: The struct for our event handler
-- `handle` is `async` and returns nothing. The `EventRef` gives access to the live event: `get` reads it, `set` replaces it, and `update` reads it, applies a closure and writes it back.
-- Only a blocking handler can modify the event. In a non-blocking handler, `set` and `update` return an `EventAccessError`. We will register this handler as blocking, so the update goes through.
+- `struct MyJoinHandler;`: イベントハンドラー用の構造体です
+- `handle` は `async` で、何も返しません。`EventRef` を使うとライブイベントにアクセスできます。`get` は読み取り、`set` は置き換え、`update` は読み取ってクロージャを適用してから書き戻します。
+- イベントを変更できるのはブロッキングハンドラーのみです。非ブロッキングハンドラーでは、`set` と `update` は `EventAccessError` を返します。このハンドラーはブロッキングとして登録するので、更新は反映されます。
 
-### Registering the handler
+### ハンドラーの登録
 
-Now that we have written the event handler, we need to tell the plugin to use it. We can do that by adding a single line into the `on_load` method:
+イベントハンドラーを書いたので、プラグインにそれを使うよう伝える必要があります。`on_load` メソッドに 1 行追加するだけです:
 :::code-group
 
 ```rust [lib.rs]
@@ -98,8 +99,8 @@ impl Plugin for HelloPlugin {
 ```
 
 :::
-Now if we build the plugin and join the server, we should see a "Hello, World!" message!
+プラグインをビルドしてサーバーに参加すると、「Hello, World!」というメッセージが表示されるはずです！
 
-## Adding a leave event
+## 退出イベントの追加
 
-As an exercise for the reader, try adding a PlayerLeaveEvent
+読者の演習として、PlayerLeaveEvent を追加してみてください

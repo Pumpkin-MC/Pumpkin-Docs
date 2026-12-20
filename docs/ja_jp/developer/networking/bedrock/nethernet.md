@@ -1,51 +1,51 @@
-# NetherNet WebRTC Transport
+# NetherNet WebRTC トランスポート
 
-**NetherNet** is Mojang's modern, WebRTC-based transport protocol for Minecraft: Bedrock Edition. Designed for high-resilience peer-to-peer and relayed communication, NetherNet enables seamless cross-platform multiplayer (mobile, console, desktop) without requiring server operators or players to configure router port-forwarding.
+**NetherNet** は、Minecraft: Bedrock Edition 向けの Mojang によるモダンな WebRTC ベースのトランスポートプロトコルです。高耐性のピアツーピア通信およびリレー通信向けに設計されており、サーバー運営者やプレイヤーがルーターのポート転送を設定しなくても、モバイル、コンソール、デスクトップ間のシームレスなクロスプラットフォームマルチプレイを実現します。
 
-Pumpkin provides a native, zero-dependency NetherNet implementation in [`crates/pumpkin/src/net/bedrock/nethernet.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/bedrock/nethernet.rs).
+Pumpkin は [`crates/pumpkin/src/net/bedrock/nethernet.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/bedrock/nethernet.rs) に、ネイティブで依存関係のない NetherNet 実装を提供しています。
 
 ---
 
-## Architectural Layers
+## アーキテクチャレイヤー
 
-| Layer | Implementation | Responsibility |
+| レイヤー | 実装 | 役割 |
 | :--- | :--- | :--- |
-| **HTTP Signaling** | Axum HTTP Router (`ice_router.rs`) | Handles SDP Offer (`POST /offer`), SDP Answer (`GET /answer`), and ICE Candidates (`POST /candidate`) |
-| **NAT Traversal** | ICE Agent | Coordinates STUN/TURN binding discovery and hole punching |
-| **Transport Security** | DTLS Handshake | Generates ephemeral session keys and secures the WebRTC transport using ECDSA P-384 keys |
-| **Data Delivery** | WebRTC DataChannels | Unordered/ordered datagram channels streaming standard Bedrock game batches to the dispatcher |
+| **HTTP シグナリング** | Axum HTTP ルーター（`ice_router.rs`） | SDP Offer（`POST /offer`）、SDP Answer（`GET /answer`）、ICE Candidate（`POST /candidate`）を処理する |
+| **NAT トラバーサル** | ICE エージェント | STUN/TURN のバインディング検出とホールパンチングを調整する |
+| **トランスポートセキュリティ** | DTLS ハンドシェイク | 一時的なセッション鍵を生成し、ECDSA P-384 鍵を使用して WebRTC トランスポートを保護する |
+| **データ配信** | WebRTC DataChannel | 標準の Bedrock ゲームバッチをディスパッチャーにストリーミングする、順序なし/順序ありのデータグラムチャネル |
 
 ---
 
-## Core Components in Pumpkin
+## Pumpkin のコアコンポーネント
 
-Pumpkin's NetherNet subsystem is divided into four distinct modules:
+Pumpkin の NetherNet サブシステムは 4 つの独立したモジュールに分かれています:
 
-### 1. Cryptographic Identity (`nethernet-key.der`)
-- Pumpkin generates and loads a **NIST P-384 ECDSA private key** (`nethernet-key.der`).
-- Used to cryptographically sign session descriptions (SDP offers and answers), authenticating the server's identity to connecting clients.
-- Encoded using standard PKCS#8 DER formatting.
+### 1. 暗号学的 ID（`nethernet-key.der`）
+- Pumpkin は **NIST P-384 ECDSA 秘密鍵**（`nethernet-key.der`）を生成して読み込みます。
+- セッション記述（SDP offer と answer）に暗号学的に署名し、接続するクライアントに対してサーバーの ID を認証するために使用されます。
+- 標準の PKCS#8 DER 形式でエンコードされます。
 
-### 2. HTTP Signaling Router (`ice_router.rs`)
-Signaling is handled over HTTP via an [Axum](https://github.com/tokio-rs/axum) router:
+### 2. HTTP シグナリングルーター（`ice_router.rs`）
+シグナリングは [Axum](https://github.com/tokio-rs/axum) ルーターを介して HTTP 上で処理されます:
 
-- **`POST /offer`**: The client submits an SDP offer describing its WebRTC codecs, transport profiles, and network interfaces.
-- **`GET /answer`**: Pumpkin generates a corresponding local SDP answer containing its negotiated capabilities.
-- **`POST /candidate`**: Both endpoints exchange trickle ICE candidates to discover the fastest direct network path (host, server-reflexive, or relay).
+- **`POST /offer`**: クライアントは自身の WebRTC コーデック、トランスポートプロファイル、ネットワークインターフェースを記述した SDP offer を送信します。
+- **`GET /answer`**: Pumpkin はネゴシエートされた機能を含む対応するローカル SDP answer を生成します。
+- **`POST /candidate`**: 両エンドポイントは trickle ICE candidate を交換し、最速の直接ネットワークパス（host、server-reflexive、relay）を見つけます。
 
-### 3. Local Network Discovery (`discovery.rs`)
-- Listens and broadcasts availability on the local subnet via UDP multicast.
-- Allows Bedrock clients on the same Wi-Fi or LAN to discover and connect to the Pumpkin server automatically without entering an IP address.
+### 3. ローカルネットワーク検出（`discovery.rs`）
+- UDP マルチキャストを介してローカルサブネット上の可用性をリスンし、ブロードキャストします。
+- 同じ Wi-Fi や LAN 上の Bedrock クライアントが IP アドレスを入力せずに Pumpkin サーバーを自動検出して接続できるようにします。
 
-### 4. DataChannel Packet Streaming
-- Once the WebRTC peer connection transitions to the `Connected` state, an ordered, reliable **WebRTC DataChannel** is opened.
-- Bedrock batch packets (`0xfe`) flow bidirectionally through the DataChannel directly into Pumpkin's `incoming_game_packet_send` channel.
+### 4. DataChannel パケットストリーミング
+- WebRTC のピア接続が `Connected` 状態に遷移すると、順序保証された信頼性の高い **WebRTC DataChannel** が開かれます。
+- Bedrock のバッチパケット（`0xfe`）は DataChannel を双方向に通過し、Pumpkin の `incoming_game_packet_send` チャネルに直接流れます。
 
 ---
 
-## Configuration in `pumpkin.toml`
+## `pumpkin.toml` での設定
 
-NetherNet is configured under `[networking.bedrock.nethernet]` in `pumpkin.toml`:
+NetherNet は `pumpkin.toml` の `[networking.bedrock.nethernet]` で設定します:
 
 ```toml
 [networking.bedrock]

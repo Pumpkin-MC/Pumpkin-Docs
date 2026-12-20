@@ -1,37 +1,37 @@
-# Porting to Newer Minecraft Versions
+# より新しい Minecraft バージョンへの移植
 
-Upgrading Pumpkin to support a newer Minecraft release—whether a minor patch (e.g., `1.21.4` to `1.21.5`) or a major update (e.g., `1.21` to `26.1`/`26.2`)—is a structured, multi-step process.
+Pumpkin をアップグレードしてより新しい Minecraft リリース（マイナーパッチ（例: `1.21.4` から `1.21.5`）またはメジャーアップデート（例: `1.21` から `26.1`/`26.2`））に対応させることは、構造化された多段階のプロセスです。
 
 > [!IMPORTANT]
-> **The Extractor mod must be ported first!**
-> Pumpkin cannot be ported in isolation. The primary source for Pumpkin's assets (`blocks.json`, `items.json`, `entities.json`, `packets.json`, `tracked_data.json`, `synced_registries.json`, etc.) is our dedicated Fabric mod: [Pumpkin-MC/Extractor](https://github.com/Pumpkin-MC/Extractor). You **must first port and run the Extractor on the target Minecraft version** before running `pumpkin-codegen` or updating server crates.
+> **エクストラクター Mod を最初に移植する必要があります！**
+> Pumpkin を単独で移植することはできません。Pumpkin のアセット（`blocks.json`、`items.json`、`entities.json`、`packets.json`、`tracked_data.json`、`synced_registries.json` など）の主要なソースは、専用の Fabric mod [Pumpkin-MC/Extractor](https://github.com/Pumpkin-MC/Extractor) です。`pumpkin-codegen` を実行したりサーバーのクレートを更新したりする前に、**まず対象の Minecraft バージョンにエクストラクターを移植して実行する必要があります**。
 
-### Porting Lifecycle at a Glance
+### 移植ライフサイクル早見表
 
-| Stage | Responsibility | Primary Crates / Tools |
+| 段階 | 責務 | 主なクレート / ツール |
 | :--- | :--- | :--- |
-| **1. Port Extractor** | Extract vanilla block states, entities, items, packets, and registries | `Pumpkin-MC/Extractor` (Fabric mod) |
-| **2. Update Datapacks** | Ingest new data packs, tags, recipes, and Bedrock mappings | `assets/datapacks/<ver>`, `assets/bedrock` |
-| **3. Version Declarations** | Register protocol version and ViaVersion/ViaBackwards remap nodes | `pumpkin-util`, `tools/pumpkin-codegen` |
-| **4. Code Generation** | Regenerate zero-cost Rust data tables and registries | `pumpkin-codegen` -> `pumpkin-data` |
-| **5. Compiler Fixes** | Update packet layouts, codecs, and data components | `pumpkin-protocol`, `pumpkin-inventory` |
-| **6. Gameplay Logic** | Implement new block behaviors, item mechanics, and mob AI | `crates/pumpkin/src/block`, `item`, `entity` |
-| **7. Multi-Version QA** | Validate backward compatibility, test suites, and client joins | `cargo test`, `pumpkin-gametest` |
+| **1. エクストラクターの移植** | バニラのブロック状態、エンティティ、アイテム、パケット、レジストリを抽出 | `Pumpkin-MC/Extractor`（Fabric mod） |
+| **2. データパックの更新** | 新しいデータパック、タグ、レシピ、Bedrock マッピングを取り込む | `assets/datapacks/<ver>`, `assets/bedrock` |
+| **3. バージョン宣言** | プロトコルバージョンと ViaVersion/ViaBackwards のリマップノードを登録 | `pumpkin-util`, `tools/pumpkin-codegen` |
+| **4. コード生成** | ゼロコストの Rust データテーブルとレジストリを再生成 | `pumpkin-codegen` -> `pumpkin-data` |
+| **5. コンパイラエラーの修正** | パケットレイアウト、コーデック、データコンポーネントを更新 | `pumpkin-protocol`, `pumpkin-inventory` |
+| **6. ゲームプレイロジック** | 新しいブロックの挙動、アイテムのメカニクス、Mob の AI を実装 | `crates/pumpkin/src/block`, `item`, `entity` |
+| **7. マルチバージョン QA** | 後方互換性、テストスイート、クライアント接続を検証 | `cargo test`, `pumpkin-gametest` |
 
 ---
 
-## Phase 1: Port the Extractor Mod First (`Pumpkin-MC/Extractor`)
+## フェーズ 1: まずエクストラクター Mod を移植する（`Pumpkin-MC/Extractor`）
 
-The [Extractor](https://github.com/Pumpkin-MC/Extractor) is a Kotlin-based Fabric mod that boots an actual Minecraft client or server instance to introspect live game registries and extract data into the exact JSON formats Pumpkin expects.
+[Extractor](https://github.com/Pumpkin-MC/Extractor) は Kotlin ベースの Fabric mod で、実際の Minecraft クライアントまたはサーバーインスタンスを起動してゲームのレジストリを内省し、Pumpkin が期待する正確な JSON 形式にデータを抽出します。
 
-### 1. Clone or Update the Extractor Repository
+### 1. エクストラクターリポジトリのクローンまたは更新
 ```bash
 git clone https://github.com/Pumpkin-MC/Extractor
 cd Extractor
 ```
 
-### 2. Update `gradle.properties`
-Bump the dependency versions to match the target Minecraft version, Yarn mappings, and Fabric ecosystem:
+### 2. `gradle.properties` の更新
+対象の Minecraft バージョン、Yarn マッピング、Fabric エコシステムに合わせて依存関係のバージョンを更新します:
 
 ```properties
 minecraft_version=26.2
@@ -40,38 +40,38 @@ loader_version=0.16.10
 fabric_version=0.115.0+26.2
 ```
 
-### 3. Resolve Extractor Compilation Errors
-Minecraft and Fabric internal APIs often change between releases. Check and fix any broken extractors in `src/main/kotlin/de/snowii/extractor/extractors/`:
-- **`Blocks.kt`**: Extracts block states, hardness, resistance, luminance, and collision box offsets.
-- **`Items.kt`**: Extracts item IDs, max stack sizes, and default components.
-- **`Entities.kt`**: Extracts entity IDs, dimensions (width, height), and eye heights.
-- **`Packets.kt`**: Extracts packet IDs for handshake, status, login, configuration, and play states.
-- **`SyncedRegistries.kt`**: Extracts dynamic registries synchronized to clients.
-- **`TrackedData.kt`**: Extracts entity tracked data indices and serializers.
-- **`MultiNoise.kt` & `Biome.kt`**: Extracts world generation biome trees and noise parameters.
+### 3. エクストラクターのコンパイルエラーを解決する
+Minecraft と Fabric の内部 API はリリース間で頻繁に変わります。`src/main/kotlin/de/snowii/extractor/extractors/` 内の壊れたエクストラクターを確認して修正してください:
+- **`Blocks.kt`**: ブロック状態、硬さ、耐性、輝度、衝突ボックスのオフセットを抽出します。
+- **`Items.kt`**: アイテム ID、最大スタックサイズ、デフォルトのコンポーネントを抽出します。
+- **`Entities.kt`**: エンティティ ID、寸法（幅、高さ）、目の高さを抽出します。
+- **`Packets.kt`**: ハンドシェイク、ステータス、ログイン、コンフィギュレーション、プレイ状態のパケット ID を抽出します。
+- **`SyncedRegistries.kt`**: クライアントに同期される動的レジストリを抽出します。
+- **`TrackedData.kt`**: エンティティの追跡データのインデックスとシリアライザーを抽出します。
+- **`MultiNoise.kt` & `Biome.kt`**: ワールド生成のバイオームツリーとノイズパラメータを抽出します。
 
-### 4. Run the Extractor
-Execute the server runner (or client runner for translation/screen dumps):
+### 4. エクストラクターを実行する
+サーバーランナーを実行します（翻訳や画面のダンプにはクライアントランナーを使用）:
 
 ```bash
 ./gradlew runServer
 ```
 
-Once the extraction finishes, all dumped JSON files will be located in `run/pumpkin_extractor_output/`.
+抽出が完了すると、ダンプされたすべての JSON ファイルは `run/pumpkin_extractor_output/` に配置されます。
 
-### 5. Replace the Old Asset Files in Pumpkin
-Copy the newly generated JSON files from `run/pumpkin_extractor_output/` and use them to **replace the old asset files** in Pumpkin:
-- Replace the core game assets in `Pumpkin/assets/` (`blocks.json`, `items.json`, `entities.json`, `packets.json`, `properties.json`, `synced_registries.json`, `tracked_data.json`, `en_us.json`, etc.).
-- Replace the world generation test files in `Pumpkin/crates/pumpkin-world/assets/`.
+### 5. Pumpkin の古いアセットファイルを置き換える
+`run/pumpkin_extractor_output/` から新しく生成された JSON ファイルをコピーし、Pumpkin の**古いアセットファイルを置き換える**ために使用します:
+- `Pumpkin/assets/` のコアゲームアセット（`blocks.json`、`items.json`、`entities.json`、`packets.json`、`properties.json`、`synced_registries.json`、`tracked_data.json`、`en_us.json` など）を置き換えます。
+- `Pumpkin/crates/pumpkin-world/assets/` のワールド生成テストファイルを置き換えます。
 
 ---
 
-## Phase 2: Update Assets & Datapacks
+## フェーズ 2: アセットとデータパックの更新
 
-Once the raw extractor assets are in place, update the versioned datapacks and supplemental files in Pumpkin:
+生のエクストラクターアセットが揃ったら、Pumpkin のバージョン付きデータパックと補足ファイルを更新します:
 
-### 1. Add the Versioned Datapack
-Extract the internal vanilla data pack from the new Minecraft server JAR and place it under `assets/datapacks/<version>/`:
+### 1. バージョン付きデータパックを追加する
+新しい Minecraft サーバー JAR から内部のバニラデータパックを抽出し、`assets/datapacks/<version>/` の下に配置します:
 
 ```
 assets/datapacks/<version>/
@@ -91,26 +91,26 @@ assets/datapacks/<version>/
         └── tags/ (Conventional / Common Tags)
 ```
 
-### 2. Update Versioned Assets
-Update or generate the corresponding versioned metadata files:
-- `assets/registry/<version>_synced_registries.json`: Dynamic registries streamed to the client during the `Configuration` network state.
-- `assets/tags/<version>_tags.json`: Tag collections.
-- `assets/tracked_data/<version>_tracked_data.json`: Entity metadata indices.
+### 2. バージョン付きアセットを更新する
+対応するバージョン付きメタデータファイルを更新または生成します:
+- `assets/registry/<version>_synced_registries.json`: `Configuration` ネットワーク状態でクライアントにストリームされる動的レジストリ。
+- `assets/tags/<version>_tags.json`: タグのコレクション。
+- `assets/tracked_data/<version>_tracked_data.json`: エンティティメタデータのインデックス。
 
-### 3. Update Bedrock Mappings
-If porting Bedrock Edition support simultaneously, update the files in `assets/bedrock/` using the latest mappings from [GeyserMC](https://github.com/GeyserMC/Geyser) and Bedrock Dedicated Server (BDS).
+### 3. Bedrock マッピングを更新する
+Bedrock Edition のサポートも同時に移植する場合は、[GeyserMC](https://github.com/GeyserMC/Geyser) と Bedrock Dedicated Server（BDS）の最新マッピングを使って `assets/bedrock/` のファイルを更新してください。
 
-### 4. Decompile Sources for Reverse Engineering (Optional but Recommended)
-For complex changes—such as worldgen noise router formulas and custom block collision shapes—decompile the matching vanilla JAR into `minecraft-sources-<version>/` (using Vineflower or Fabric Loom with official Mojang mappings) for reference.
+### 4. リバースエンジニアリング用のソースを逆コンパイルする（任意だが推奨）
+ワールド生成のノイズルーターの数式やカスタムブロックの衝突シェイプなど複雑な変更については、参照用として一致するバニラ JAR を `minecraft-sources-<version>/` に逆コンパイルしてください（Vineflower または公式 Mojang マッピングを使った Fabric Loom を使用）。
 
 ---
 
-## Phase 3: Register Version Constants & ViaVersion Mappings
+## フェーズ 3: バージョン定数と ViaVersion マッピングの登録
 
-Pumpkin supports multi-version clients through automated protocol remapping powered by **ViaBackwards** / **ViaRewind** mapping tables.
+Pumpkin は **ViaBackwards** / **ViaRewind** のマッピングテーブルを利用した自動プロトコルリマッピングにより、マルチバージョンのクライアントをサポートします。
 
-### 1. Declare Version in `pumpkin-util`
-Open `crates/pumpkin-util/src/version.rs` and add the new version to [`JavaMinecraftVersion`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-util/src/version.rs):
+### 1. `pumpkin-util` でバージョンを宣言する
+`crates/pumpkin-util/src/version.rs` を開き、[`JavaMinecraftVersion`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-util/src/version.rs) に新しいバージョンを追加します:
 
 ```rust
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -138,16 +138,16 @@ impl JavaMinecraftVersion {
 }
 ```
 
-### 2. Declare Version in `pumpkin-codegen`
-Open `tools/pumpkin-codegen/src/version.rs` and add the identical enum variant to the codegen AST.
+### 2. `pumpkin-codegen` でバージョンを宣言する
+`tools/pumpkin-codegen/src/version.rs` を開き、同じ enum バリアントをコード生成側の AST に追加します。
 
-### 3. Add ViaVersion / ViaBackwards Mappings
-To enable clients on older versions to connect to the updated server (e.g., a `1.21.4` client connecting to a `26.2` server):
-1. Obtain the NBT mapping file from the [ViaBackwards repository](https://github.com/ViaVersion/ViaBackwards):
+### 3. ViaVersion / ViaBackwards マッピングを追加する
+古いバージョンのクライアントが更新されたサーバーに接続できるようにするには（例: `1.21.4` のクライアントが `26.2` のサーバーに接続）:
+1. [ViaBackwards リポジトリ](https://github.com/ViaVersion/ViaBackwards) から NBT マッピングファイルを取得します:
    `mappings-<new_version>to<previous_version>.nbt`
-2. Save it to:
+2. 次の場所に保存します:
    `assets/viabackwards/data/mappings-<new_version>to<previous_version>.nbt`
-3. In `tools/pumpkin-codegen/src/remap/mod.rs`, link the new node into the `remap_nodes!` macro:
+3. `tools/pumpkin-codegen/src/remap/mod.rs` で、新しいノードを `remap_nodes!` マクロにリンクします:
 
 ```rust
 let node_26_2 = $crate::remap::MappingNode {
@@ -158,65 +158,65 @@ let node_26_2 = $crate::remap::MappingNode {
 $remapper.process(&node_26_2)
 ```
 
-4. Check `tools/pumpkin-codegen/src/remap/` to ensure specific remap builders (`block_state.rs`, `item_id.rs`, `entity_id.rs`, `sound_id.rs`, `argument_type.rs`) correctly process any new remapping structures introduced by ViaVersion.
+4. `tools/pumpkin-codegen/src/remap/` を確認し、個別のリマップビルダー（`block_state.rs`、`item_id.rs`、`entity_id.rs`、`sound_id.rs`、`argument_type.rs`）が ViaVersion によって導入された新しいリマッピング構造を正しく処理することを確かめます。
 
 ---
 
-## Phase 4: Run Code Generation (`pumpkin-codegen`)
+## フェーズ 4: コード生成の実行（`pumpkin-codegen`）
 
-With all extractor assets, datapacks, and mapping nodes in place, execute the codegen tool from the workspace root:
+すべてのエクストラクターアセット、データパック、マッピングノードが揃ったら、ワークスペースのルートからコード生成ツールを実行します:
 
 ```bash
 cargo run -p pumpkin-codegen
 ```
 
-### What Gets Regenerated?
-`pumpkin-codegen` generates zero-cost Rust data tables into `crates/pumpkin-data/src/generated/`:
-- **`block.rs`**: All block IDs, properties, state masks, and collision shapes.
-- **`item.rs`**: Items, default components, and tool tiers.
-- **`entity_type.rs` & `tracked_data.rs`**: Entity type IDs, default bounding boxes, and metadata serializers.
-- **`packet.rs`**: Serverbound and clientbound packet ID constants across protocol states.
-- **`recipes.rs`**: All crafting, cooking, and stonecutting recipes parsed from the new datapack.
-- **`tag.rs`**: Tag lookups (`#minecraft:mineable/axe`, `#c:iron_ingots`).
-- **`remap/*.rs`**: State remap lookup tables (`block_state_remap.rs`, `item_id_remap.rs`, `entity_id_remap.rs`, `sound_id_remap.rs`).
+### 何が再生成されるか？
+`pumpkin-codegen` はゼロコストの Rust データテーブルを `crates/pumpkin-data/src/generated/` に生成します:
+- **`block.rs`**: すべてのブロック ID、プロパティ、状態マスク、衝突シェイプ。
+- **`item.rs`**: アイテム、デフォルトのコンポーネント、ツールティア。
+- **`entity_type.rs` & `tracked_data.rs`**: エンティティタイプ ID、デフォルトのバウンディングボックス、メタデータシリアライザー。
+- **`packet.rs`**: プロトコル状態ごとのサーバーバウンドおよびクライアントバウンドのパケット ID 定数。
+- **`recipes.rs`**: 新しいデータパックから解析されたすべてのクラフト、調理、石切りのレシピ。
+- **`tag.rs`**: タグ検索（`#minecraft:mineable/axe`、`#c:iron_ingots`）。
+- **`remap/*.rs`**: 状態リマップのルックアップテーブル（`block_state_remap.rs`、`item_id_remap.rs`、`entity_id_remap.rs`、`sound_id_remap.rs`）。
 
 ---
 
-## Phase 5: Resolve Workspace Compilation Errors
+## フェーズ 5: ワークスペースのコンパイルエラーを解決する
 
-After regenerating `pumpkin-data`, the Rust compiler will flag breaking changes across the workspace. Run:
+`pumpkin-data` を再生成した後、Rust コンパイラがワークスペース全体の破壊的変更を指摘します。次を実行してください:
 
 ```bash
 cargo check --workspace
 ```
 
-### Common Compiler Breakages & Fixes:
+### よくあるコンパイルエラーと修正:
 
-#### 1. Packet ID & Layout Changes (`pumpkin-protocol`)
-Mojang frequently adds, moves, or alters packet IDs and payloads:
-- Update `pumpkin-protocol/src/java/client/` and `pumpkin-protocol/src/java/server/`.
-- Inspect packets like `LoginSuccess`, `PlayLogin`, `Respawn`, and `PlayerSpawnData` for newly added fields (e.g., new game mode flags, dimension attributes, or teleportation IDs).
-- For Bedrock Edition, check `StartGame`, `NetworkItem`, and container transaction packets in `pumpkin-protocol/src/bedrock/`.
+#### 1. パケット ID とレイアウトの変更（`pumpkin-protocol`）
+Mojang はパケット ID とペイロードを頻繁に追加、移動、変更します:
+- `pumpkin-protocol/src/java/client/` と `pumpkin-protocol/src/java/server/` を更新します。
+- `LoginSuccess`、`PlayLogin`、`Respawn`、`PlayerSpawnData` などのパケットに新しく追加されたフィールド（新しいゲームモードフラグ、ディメンション属性、テレポート ID など）がないか確認します。
+- Bedrock Edition については、`pumpkin-protocol/src/bedrock/` の `StartGame`、`NetworkItem`、コンテナトランザクションパケットを確認します。
 
-#### 2. Data Component Changes
-If items switched from older NBT structures to new Data Components (or if components were renamed/restructured):
-- Update `crates/pumpkin-data/src/data_component.rs`.
-- Update serialization and deserialization in `pumpkin-inventory`.
+#### 2. データコンポーネントの変更
+アイテムが古い NBT 構造から新しいデータコンポーネントに切り替わった場合（またはコンポーネントの名前変更・再構成があった場合）:
+- `crates/pumpkin-data/src/data_component.rs` を更新します。
+- `pumpkin-inventory` のシリアライゼーションとデシリアライゼーションを更新します。
 
-#### 3. Registry Synchronization
-During the `Configuration` phase, servers send dynamic registry contents to Java clients. If new registries were added to vanilla Minecraft (e.g., trim materials, banner patterns, instrument sounds):
-- Verify `crates/pumpkin-data/src/generated/registry.rs`.
-- Ensure `pumpkin/src/net/java/config.rs` streams all required registry codecs to the client.
+#### 3. レジストリの同期
+`Configuration` フェーズでは、サーバーが動的レジストリの内容を Java クライアントに送信します。バニラ Minecraft に新しいレジストリが追加された場合（トリム素材、バナーパターン、楽器の音など）:
+- `crates/pumpkin-data/src/generated/registry.rs` を確認します。
+- `pumpkin/src/net/java/config.rs` がすべての必要なレジストリコーデックをクライアントにストリームしていることを確認します。
 
 ---
 
-## Phase 6: Implement Logic for New Blocks, Items & Entities
+## フェーズ 6: 新しいブロック、アイテム、エンティティのロジックを実装する
 
-Once the server compiles, any newly introduced gameplay content must be implemented.
+サーバーがコンパイルできるようになったら、新たに導入されたゲームプレイコンテンツを実装する必要があります。
 
-### 1. New Blocks
-1. Locate new block identifiers in `pumpkin-data::Block`.
-2. Create a behavior module under `crates/pumpkin/src/block/blocks/<block_name>.rs` implementing [`BlockBehaviour`](/developer/blocks/adding-blocks):
+### 1. 新しいブロック
+1. `pumpkin-data::Block` で新しいブロック識別子を特定します。
+2. `crates/pumpkin/src/block/blocks/<block_name>.rs` に、[`BlockBehaviour`](/developer/blocks/adding-blocks) を実装する挙動モジュールを作成します:
    ```rust
    pub struct NewBlockBehaviour;
 
@@ -226,62 +226,62 @@ Once the server compiles, any newly introduced gameplay content must be implemen
        }
    }
    ```
-3. Register the behavior in the block registry in `crates/pumpkin/src/block/mod.rs`.
+3. `crates/pumpkin/src/block/mod.rs` のブロックレジストリに挙動を登録します。
 
-### 2. New Items
-1. Locate new item identifiers in `pumpkin-data::Item`.
-2. If the item has unique right-click or use behavior (e.g., weapons, projectiles, instruments), create an item behavior in `crates/pumpkin/src/item/items/<item_name>.rs` implementing [`ItemBehaviour`](/developer/items/adding-items).
-3. If the item places entities (e.g., spawn eggs, boats, minecarts), configure entity spawning logic in `pumpkin/src/item/items/spawn_egg.rs`.
-4. Register the behavior in `crates/pumpkin/src/item/mod.rs`.
+### 2. 新しいアイテム
+1. `pumpkin-data::Item` で新しいアイテム識別子を特定します。
+2. アイテムに固有の右クリックや使用の挙動がある場合（武器、投射物、楽器など）、`crates/pumpkin/src/item/items/<item_name>.rs` に [`ItemBehaviour`](/developer/items/adding-items) を実装するアイテム挙動を作成します。
+3. アイテムがエンティティを配置する場合（スポーンエッグ、ボート、トロッコなど）、`pumpkin/src/item/items/spawn_egg.rs` でエンティティのスポーンロジックを設定します。
+4. `crates/pumpkin/src/item/mod.rs` に挙動を登録します。
 
-### 3. New Entities
-1. Check `pumpkin-data::entity_type::EntityType` for new entity IDs.
-2. Create an entity struct in `crates/pumpkin/src/entity/mob/` or `living/` extending [`LivingEntity`](/developer/entities/).
-3. Implement `TrackedData` fields to match vanilla client expectations (e.g., poses, animations, glowing states).
-4. Assign AI goals and navigation tasks using the [Mob AI & Goals system](/developer/entities/ai-and-mobs).
-5. Add spawn packet construction in `crates/pumpkin/src/entity/spawning.rs`.
-
----
-
-## Phase 7: Multi-Version & ViaVersion Verification
-
-Ensure that older clients can still connect seamlessly:
-
-1. **Verify Generated Remap Tables**:
-   Check `crates/pumpkin-data/src/generated/block_state_remap.rs` and `item_id_remap.rs`. Ensure that novel block states fall back gracefully to compatible equivalents on older client versions (e.g., new wood variants mapping to oak or spruce).
-2. **Packet Translation**:
-   Verify that packet writers in `pumpkin-protocol` apply `remap` functions when serializing data for a connection whose negotiated `protocol_version` is older than the server's native version.
+### 3. 新しいエンティティ
+1. `pumpkin-data::entity_type::EntityType` で新しいエンティティ ID を確認します。
+2. `crates/pumpkin/src/entity/mob/` または `living/` に、[`LivingEntity`](/developer/entities/) を拡張するエンティティ構造体を作成します。
+3. バニラクライアントの期待に合わせて `TrackedData` フィールドを実装します（ポーズ、アニメーション、発光状態など）。
+4. [Mob AI とゴールのシステム](/developer/entities/ai-and-mobs) を使って AI ゴールとナビゲーションタスクを割り当てます。
+5. `crates/pumpkin/src/entity/spawning.rs` にスポーンパケットの構築を追加します。
 
 ---
 
-## Phase 8: Testing & Verification Checklist
+## フェーズ 7: マルチバージョンと ViaVersion の検証
 
-Before opening a Pull Request for a version port, complete the following QA checklist:
+古いクライアントも問題なく接続できることを確認してください:
 
-- [ ] **Automated Tests**:
+1. **生成されたリマップテーブルを検証する**:
+   `crates/pumpkin-data/src/generated/block_state_remap.rs` と `item_id_remap.rs` を確認します。新しいブロック状態が古いクライアントバージョンで互換性のある代替（新しい木材の種類がオークやトウヒにマッピングされるなど）へ適切にフォールバックすることを確かめます。
+2. **パケットの変換**:
+   `pumpkin-protocol` のパケットライターが、ネゴシエートされた `protocol_version` がサーバーのネイティブバージョンより古い接続向けにデータをシリアライズする際に `remap` 関数を適用していることを確認します。
+
+---
+
+## フェーズ 8: テストと検証チェックリスト
+
+バージョン移植のプルリクエストを作成する前に、次の QA チェックリストを完了してください:
+
+- [ ] **自動テスト**:
   ```bash
   cargo test --workspace
   ```
-- [ ] **Game Test Suite**:
+- [ ] **ゲームテストスイート**:
   ```bash
   cargo test -p pumpkin-gametest
   ```
-- [ ] **Strict Linter Rules**:
+- [ ] **厳格なリンタールール**:
   ```bash
   cargo clippy --workspace --all-targets -- -D warnings
   ```
-- [ ] **Spellcheck**:
+- [ ] **スペルチェック**:
   ```bash
   typos
   ```
-- [ ] **In-Game Java Client Test**:
-  - Connect with the native new Minecraft client version.
-  - Test login, world loading, chunk generation, and player movement.
-  - Place and break new blocks; verify collision boxes and redstone reactivity.
-  - Use and equip new items; test attack speed, durability, and animations.
-  - Spawn and fight new entities; test animations, hurt sounds, and drops.
-- [ ] **In-Game Older Version Client Test**:
-  - Connect with an older supported client version (e.g., 1.21.x).
-  - Verify that blocks, items, and entities translate without causing client crashes or desyncs.
-- [ ] **In-Game Bedrock Client Test**:
-  - Verify that Bedrock clients can authenticate, join, load world chunks, and view custom items.
+- [ ] **ゲーム内 Java クライアントテスト**:
+  - ネイティブの新しい Minecraft クライアントバージョンで接続します。
+  - ログイン、ワールドのロード、チャンク生成、プレイヤーの移動をテストします。
+  - 新しいブロックを設置・破壊し、衝突ボックスとレッドストーンの反応を確認します。
+  - 新しいアイテムを使用・装備し、攻撃速度、耐久値、アニメーションをテストします。
+  - 新しいエンティティをスポーンさせて戦闘し、アニメーション、ダメージ音、ドロップをテストします。
+- [ ] **ゲーム内の旧バージョンクライアントテスト**:
+  - サポートされている古いクライアントバージョン（例: 1.21.x）で接続します。
+  - ブロック、アイテム、エンティティがクライアントのクラッシュやデシンクを引き起こさずに変換されることを確認します。
+- [ ] **ゲーム内 Bedrock クライアントテスト**:
+  - Bedrock クライアントが認証し、参加し、ワールドチャンクをロードし、カスタムアイテムを表示できることを確認します。

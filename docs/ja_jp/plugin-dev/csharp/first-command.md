@@ -1,12 +1,12 @@
-# Creating Your First Command
+# 最初のコマンドを作成する
 
-Registering custom commands in Pumpkin using C# provides a strongly-typed, clean structure.
+Pumpkin で C# を使用してカスタムコマンドを登録すると、強力な型付けとクリーンな構造が得られます。
 
 ---
 
-## 1. Quick Example
+## 1. クイック例
 
-Here is a complete C# plugin file (`MyPlugin.cs`) that registers a `/hello` command with permission checks and sends a response back to the player.
+権限チェック付きで `/hello` コマンドを登録し、プレイヤーに応答を送信する、完全な C# プラグインファイル（`MyPlugin.cs`）の例です。
 
 ```csharp [MyPlugin.cs]
 using PluginWorld;
@@ -65,20 +65,20 @@ public class MyPlugin : IPluginWorldExports, IMetadataExports
 
 ---
 
-## 2. In-Game Preview
+## 2. ゲーム内プレビュー
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+登録されると、コマンドは Minecraft 内でクライアント側の自動補完、構文検証、色付けを自動的に取得します:
 
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
+<img src="/assets/first_command_preview.png" alt="ゲーム内コマンド自動補完プレビュー" width="500"/>
 
 ---
 
-## 3. How It Works
+## 3. 仕組み
 
-::: details Step-by-Step Breakdown
+::: details ステップごとの詳細
 
-### Step 1: Define the Permission Node
-Construct an `IPermissionImports.Permission` record and register it via `IContextImports.RegisterPermission`:
+### ステップ 1: 権限ノードを定義する
+`IPermissionImports.Permission` レコードを構築し、`IContextImports.RegisterPermission` で登録します:
 ```csharp
 var perm = new IPermissionImports.Permission(
     "my_csharp_plugin:hello",
@@ -89,14 +89,14 @@ var perm = new IPermissionImports.Permission(
 IContextImports.RegisterPermission(context, perm);
 ```
 
-### Step 2: Build the Command Tree
-Instantiate your command with primary names and description:
+### ステップ 2: コマンドツリーを構築する
+プライマリ名と説明を指定してコマンドをインスタンス化します:
 ```csharp
 var command = ICommandImports.Command.New(["hello", "hi"], "Greets the player");
 ```
 
-### Step 3: Register and Handle
-Register the command with `IContextImports.RegisterCommand` and process incoming executions inside `HandleCommand`:
+### ステップ 3: 登録して処理する
+`IContextImports.RegisterCommand` でコマンドを登録し、`HandleCommand` 内で受信した実行を処理します:
 ```csharp
 IContextImports.RegisterCommand(context, command, "my_csharp_plugin:hello");
 ```
@@ -105,6 +105,6 @@ IContextImports.RegisterCommand(context, command, "my_csharp_plugin:hello");
 
 ---
 
-## Next Steps
+## 次のステップ
 
-- Follow the [C# Quick Start Guide](./quick-start) to configure `.csproj` and build WebAssembly outputs.
+- `.csproj` を設定して WebAssembly 出力をビルドするには、[C# クイックスタートガイド](./quick-start)に従ってください。

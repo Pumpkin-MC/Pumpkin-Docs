@@ -1,21 +1,21 @@
-# Adding a Block Behavior
+# ブロック挙動の追加
 
-This guide walks through implementing interactive behavior for a block in Pumpkin.
-
----
-
-## When Is a Behavior Needed?
-
-- **Non-Interactive Blocks** (e.g., stone, dirt, terracotta): Do **not** require any custom Rust code. Their breaking speeds, hardness, and placement properties are automatically derived from `pumpkin-data`.
-- **Interactive or Functional Blocks** (e.g., doors, chests, levers, crops, campfires, TNT): Require an implementation of the `BlockBehaviour` trait to respond to player clicks, redstone signals, physics steps, or timer ticks.
+このガイドでは、Pumpkin でブロックにインタラクティブな挙動を実装する手順を説明します。
 
 ---
 
-## Step 1: Create the Behavior Struct
+## 挙動が必要になるのはいつか？
 
-Create a new file under `crates/pumpkin/src/block/blocks/<category>/<block_name>.rs` (or directly in `crates/pumpkin/src/block/blocks/`).
+- **非インタラクティブブロック**（例: 石、土、テラコッタ）: カスタム Rust コードは **不要** です。破壊速度、硬度、設置特性は `pumpkin-data` から自動的に導出されます。
+- **インタラクティブまたは機能的なブロック**（例: ドア、チェスト、レバー、作物、キャンプファイヤー、TNT）: プレイヤーのクリック、レッドストーン信号、物理ステップ、タイマーティックに応答するために、`BlockBehaviour` トレイトの実装が必要です。
 
-Use the `#[pumpkin_block(...)]` macro to associate your behavior struct with one or more vanilla block identifiers:
+---
+
+## ステップ 1: 挙動構造体を作成する
+
+`crates/pumpkin/src/block/blocks/<category>/<block_name>.rs`（または `crates/pumpkin/src/block/blocks/` 直下）に新しいファイルを作成します。
+
+`#[pumpkin_block(...)]` マクロを使用して、挙動構造体を 1 つ以上のバニラのブロック識別子に関連付けます:
 
 ```rust
 use std::sync::Arc;
@@ -63,49 +63,49 @@ impl BlockBehaviour for DoorBlock {
 
 ---
 
-## Step 2: `BlockBehaviour` Hook Reference
+## ステップ 2: `BlockBehaviour` フックリファレンス
 
-The `BlockBehaviour` trait exposes lifecycle hooks modeled on vanilla mechanics:
+`BlockBehaviour` トレイトは、バニラのメカニズムを模したライフサイクルフックを公開します:
 
-### Player & Item Interaction Hooks
+### プレイヤーとアイテムのインタラクションフック
 
-| Hook | Signature | Description |
+| フック | シグネチャ | 説明 |
 | :--- | :--- | :--- |
-| `normal_use` | `(&self, args: NormalUseArgs<'_>) -> BlockActionResult` | Triggered when right-clicking the block with an empty hand. |
-| `use_with_item` | `(&self, args: UseWithItemArgs<'_>) -> BlockActionResult` | Triggered when right-clicking the block while holding an item. |
-| `get_screen_handler_factory` | `(&self, args: GetScreenHandlerFactoryArgs<'_>) -> Option<Box<dyn ScreenHandlerFactory>>` | Returns an inventory container factory to open a UI screen (e.g., Chests, Crafting Tables). |
+| `normal_use` | `(&self, args: NormalUseArgs<'_>) -> BlockActionResult` | 空の手でブロックを右クリックしたときにトリガーされます。 |
+| `use_with_item` | `(&self, args: UseWithItemArgs<'_>) -> BlockActionResult` | アイテムを持った状態でブロックを右クリックしたときにトリガーされます。 |
+| `get_screen_handler_factory` | `(&self, args: GetScreenHandlerFactoryArgs<'_>) -> Option<Box<dyn ScreenHandlerFactory>>` | UI 画面（チェスト、作業台など）を開くインベントリコンテナファクトリを返します。 |
 
-### World Lifecycle & Physics Hooks
+### ワールドのライフサイクルと物理フック
 
-| Hook | Signature | Description |
+| フック | シグネチャ | 説明 |
 | :--- | :--- | :--- |
-| `placed` | `(&self, args: PlacedArgs<'_>)` | Triggered immediately after the block is placed in the world. |
-| `broken` | `(&self, args: BrokenArgs<'_>)` | Triggered when broken by a player or game mechanics. |
-| `on_entity_collision` | `(&self, args: OnEntityCollisionArgs<'_>)` | Triggered when an entity walks inside, steps on, or falls into the block. |
-| `on_neighbor_update` | `(&self, args: OnNeighborUpdateArgs<'_>)` | Triggered when an adjacent block state updates or is destroyed. |
-| `on_projectile_hit` | `(&self, args: OnProjectileHitArgs<'_>)` | Triggered when an arrow, snowball, or projectile strikes the block. |
+| `placed` | `(&self, args: PlacedArgs<'_>)` | ブロックがワールドに設置された直後にトリガーされます。 |
+| `broken` | `(&self, args: BrokenArgs<'_>)` | プレイヤーまたはゲームメカニクスによって破壊されたときにトリガーされます。 |
+| `on_entity_collision` | `(&self, args: OnEntityCollisionArgs<'_>)` | エンティティがブロックの内部を歩いたり、上に乗ったり、中に落ちたりしたときにトリガーされます。 |
+| `on_neighbor_update` | `(&self, args: OnNeighborUpdateArgs<'_>)` | 隣接するブロック状態が更新または破壊されたときにトリガーされます。 |
+| `on_projectile_hit` | `(&self, args: OnProjectileHitArgs<'_>)` | 矢、雪玉、その他の発射物がブロックに当たったときにトリガーされます。 |
 
-### Redstone & Power Hooks
+### レッドストーンと電力のフック
 
-| Hook | Signature | Description |
+| フック | シグネチャ | 説明 |
 | :--- | :--- | :--- |
-| `emits_redstone_power` | `(&self, state_id: BlockStateId) -> bool` | Declares whether the block emits redstone power to neighbors. |
-| `get_weak_redstone_power` | `(&self, ...) -> u8` | Returns emitted weak power level (0–15). |
-| `get_strong_redstone_power` | `(&self, ...) -> u8` | Returns emitted strong direct power level (0–15). |
+| `emits_redstone_power` | `(&self, state_id: BlockStateId) -> bool` | ブロックが隣接ブロックにレッドストーン電力を放出するかどうかを宣言します。 |
+| `get_weak_redstone_power` | `(&self, ...) -> u8` | 放出される弱い電力レベル（0〜15）を返します。 |
+| `get_strong_redstone_power` | `(&self, ...) -> u8` | 放出される強い直接電力レベル（0〜15）を返します。 |
 
-### Foliage & Bonemeal Hooks
+### 植物と骨粉のフック
 
-| Hook | Signature | Description |
+| フック | シグネチャ | 説明 |
 | :--- | :--- | :--- |
-| `is_valid_bonemeal_target` | `(&self, args: BonemealArgs<'_>) -> bool` | Checks if bone meal can be applied (e.g., crop not fully grown). |
-| `is_bonemeal_success` | `(&self, args: BonemealArgs<'_>) -> bool` | Evaluates random chance roll for bone meal success. |
-| `perform_bonemeal` | `(&self, args: BonemealArgs<'_>)` | Advances growth stages or spawns adjacent flora. |
+| `is_valid_bonemeal_target` | `(&self, args: BonemealArgs<'_>) -> bool` | 骨粉を適用できるか（作物が完全に成長していない場合など）を検査します。 |
+| `is_bonemeal_success` | `(&self, args: BonemealArgs<'_>) -> bool` | 骨粉の成功に関するランダム判定を評価します。 |
+| `perform_bonemeal` | `(&self, args: BonemealArgs<'_>)` | 成長段階を進めるか、隣接する植物をスポーンさせます。 |
 
 ---
 
-## Step 3: Modifying Block States
+## ステップ 3: ブロック状態を変更する
 
-All block properties are strongly typed in `pumpkin_data::block_properties`:
+すべてのブロックプロパティは `pumpkin_data::block_properties` で型付きになっています:
 
 ```rust
 use pumpkin_data::block_properties::{BedLikeProperties, Part};
@@ -123,11 +123,11 @@ world.set_block_state(pos, updated_state).await;
 
 ---
 
-## Step 4: Adding a Block Entity (Tile Entity)
+## ステップ 4: ブロックエンティティ（タイルエンティティ）を追加する
 
-If your block needs to store persistent custom state (inventories, custom text, timers):
+ブロックが永続的なカスタム状態（インベントリ、カスタムテキスト、タイマー）を保存する必要がある場合:
 
-1. Create a block entity struct in `crates/pumpkin/src/block/entities/`:
+1. `crates/pumpkin/src/block/entities/` にブロックエンティティ構造体を作成します:
    ```rust
    use pumpkin_util::math::position::BlockPos;
    use crate::block::entities::BlockEntity;
@@ -156,7 +156,7 @@ If your block needs to store persistent custom state (inventories, custom text, 
    }
    ```
 
-2. Link the block entity in your `BlockBehaviour`:
+2. `BlockBehaviour` でブロックエンティティを関連付けます:
    ```rust
    impl BlockBehaviour for CustomBlock {
        fn create_block_entity(&self, pos: BlockPos) -> Option<Arc<Mutex<dyn BlockEntity>>> {
@@ -167,16 +167,16 @@ If your block needs to store persistent custom state (inventories, custom text, 
 
 ---
 
-## Step 5: Registering the Block
+## ステップ 5: ブロックを登録する
 
-1. Export your module in `crates/pumpkin/src/block/blocks/mod.rs`:
+1. `crates/pumpkin/src/block/blocks/mod.rs` でモジュールをエクスポートします:
    ```rust
    pub mod doors;
    ```
 
-2. Register the behavior struct in `crates/pumpkin/src/block/registry.rs`:
+2. `crates/pumpkin/src/block/registry.rs` で挙動構造体を登録します:
    ```rust
    manager.register(DoorBlock);
    ```
 
-At startup, `manager.register` automatically reads the block IDs declared in `#[pumpkin_block(...)]` and routes interactions to your implementation.
+起動時に、`manager.register` は `#[pumpkin_block(...)]` で宣言されたブロック ID を自動的に読み取り、インタラクションを実装へルーティングします。

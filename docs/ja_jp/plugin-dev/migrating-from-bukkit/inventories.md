@@ -1,25 +1,25 @@
-# Migrating Inventories & GUIs from Bukkit
+# Bukkit からのインベントリと GUI の移行
 
-Creating inventory GUIs (like chest menus, shop interfaces, or custom player windows) is a common task in Minecraft plugin development.
+インベントリ GUI（チェストメニュー、ショップ画面、カスタムのプレイヤーウィンドウなど）の作成は、Minecraft プラグイン開発でよくある作業です。
 
-In Bukkit, custom GUIs are created using `Bukkit.createInventory()` and handled via `InventoryClickEvent`. In Pumpkin, plugins build menus with the **GUI API** (`Gui`) and intercept clicks with an `InventoryClickEvent` handler.
+Bukkit では、カスタム GUI は `Bukkit.createInventory()` で作成し、`InventoryClickEvent` で処理します。Pumpkin では、プラグインは **GUI API** (`Gui`) でメニューを構築し、`InventoryClickEvent` ハンドラーでクリックを捕捉します。
 
 ---
 
-## Key Differences
+## 主な違い
 
-| Feature | Bukkit / Spigot | Pumpkin |
+| 機能 | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Inventory Creation** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
-| **Opening Windows** | `player.openInventory(inv)` | `player.open_gui(gui)` |
-| **Click Interception** | `InventoryClickEvent` handling | `EventHandler<InventoryClickEvent>` |
-| **Item Stacking** | `ItemStack` with `ItemMeta` | `ItemStack` with components / NBT |
+| **インベントリの作成** | `Bukkit.createInventory(owner, size, title)` | `Gui::new(Screen::Generic9x1, title)` |
+| **ウィンドウを開く** | `player.openInventory(inv)` | `player.open_gui(gui)` |
+| **クリックの捕捉** | `InventoryClickEvent` の処理 | `EventHandler<InventoryClickEvent>` |
+| **アイテムの積み重ね** | `ItemMeta` 付きの `ItemStack` | コンポーネント / NBT 付きの `ItemStack` |
 
 ---
 
-## Code Comparison: Opening a Custom Menu GUI
+## コード比較: カスタムメニュー GUI を開く
 
-### 1. Bukkit Implementation (Java)
+### 1. Bukkit での実装 (Java)
 
 ```java [MenuGUI.java]
 public class MenuGUI implements Listener {
@@ -48,7 +48,7 @@ public class MenuGUI implements Listener {
 }
 ```
 
-### 2. Pumpkin Implementation (Rust)
+### 2. Pumpkin での実装 (Rust)
 
 この例には Pumpkin `0.3.0+26.4-26.70` が必要です。`Cargo.toml` で、Rust セットアップガイドの `pumpkin-plugin-api` の依存関係を次の行に置き換えてください。
 

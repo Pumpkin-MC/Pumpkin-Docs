@@ -1,26 +1,26 @@
-# Quick Start
+# クイックスタート
 
-This guide will help you get started with writing Pumpkin server plugins using C#.
+このガイドでは、C# を使用して Pumpkin サーバープラグインを書き始める方法を説明します。
 
-## Prerequisites
+## 前提条件
 
-Before you start, ensure you have the following installed:
-- [.NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) or later.
-- [WebAssembly Workload](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/webassembly-overview): You may need to install the WASI workload:
+開始する前に、以下がインストールされていることを確認してください:
+- [.NET 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) 以降。
+- [WebAssembly ワークロード](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/webassembly-overview): WASI ワークロードのインストールが必要な場合があります:
   ```bash
   dotnet workload install wasi-experimental
   ```
 
-## Setting up the project
+## プロジェクトのセットアップ
 
-First, create a new class library project:
+まず、新しいクラスライブラリプロジェクトを作成します:
 
 ```bash
 dotnet new classlib -n MyPumpkinPlugin
 cd MyPumpkinPlugin
 ```
 
-Create a `NuGet.Config` file in your project root to include the experimental .NET feed:
+プロジェクトルートに、実験的な .NET フィードを含めるための `NuGet.Config` ファイルを作成します:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -31,14 +31,14 @@ Create a `NuGet.Config` file in your project root to include the experimental .N
 </configuration>
 ```
 
-Add the Pumpkin API and the WebAssembly SDK:
+Pumpkin API と WebAssembly SDK を追加します:
 
 ```bash
 dotnet add package PumpkinMC.PumpkinApi
 dotnet add package ByteCodeAlliance.Componentize.DotNet.Wasm.SDK --prerelease
 ```
 
-Edit your `.csproj` file to target `wasi-wasm` and use .NET 10.0:
+`.csproj` ファイルを編集して `wasi-wasm` をターゲットにし、.NET 10.0 を使用します:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -58,9 +58,9 @@ Edit your `.csproj` file to target `wasi-wasm` and use .NET 10.0:
 </Project>
 ```
 
-## Creating your first plugin
+## 最初のプラグインを作成する
 
-Replace the content of `Class1.cs` (or create a new file `MyPlugin.cs`) with the following code:
+`Class1.cs` の内容を次のコードに置き換えます（または新しいファイル `MyPlugin.cs` を作成します）:
 
 ```csharp
 using PluginWorld;
@@ -105,12 +105,12 @@ public class MyPlugin : IPluginWorldExports, IMetadataExports
 }
 ```
 
-## Building the plugin
+## プラグインをビルドする
 
-To build your plugin into a WebAssembly component:
+プラグインを WebAssembly コンポーネントにビルドするには:
 
 ```bash
 dotnet build -c Release
 ```
 
-The compiled `.wasm` file will be located in `bin/Release/net10.0/wasi-wasm/publish/`. You can place this file in the `plugins` folder of your Pumpkin server.
+コンパイルされた `.wasm` ファイルは `bin/Release/net10.0/wasi-wasm/publish/` に配置されます。このファイルを Pumpkin サーバーの `plugins` フォルダーに配置できます。
