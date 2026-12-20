@@ -80,7 +80,6 @@ export const nlNL = defineConfig({
                             { text: "Spelergegevens", link: "/nl_nl/config/player-data" },
                             { text: "Logbestanden", link: "/nl_nl/config/logging" },
                             { text: "Query", link: "/nl_nl/config/query" },
-                            { text: "RCON", link: "/nl_nl/config/rcon" },
                             { text: "PVP", link: "/nl_nl/config/pvp" },
                             { text: "LAN Broadcast", link: "/nl_nl/config/lan-broadcast" },
                         ],
@@ -173,10 +172,6 @@ export const nlNL = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/nl_nl/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/nl_nl/developer/networking/rcon",
                             },
                         ],
                     },

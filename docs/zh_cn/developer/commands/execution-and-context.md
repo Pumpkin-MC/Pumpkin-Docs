@@ -12,7 +12,7 @@
 | :--- | :--- | :--- |
 | **概念** | 物理来源和网络目标 | 可变的运行时执行环境 |
 | **可变性** | 在命令执行期间不可变 | 在 `/execute` 分支之间被克隆和修改 |
-| **关键字段** | 终端套接字、连接句柄、RCON 缓冲区 | 世界、位置坐标、朝向、实体、静默标志 |
+| **关键字段** | 终端套接字、连接句柄 | 世界、位置坐标、朝向、实体、静默标志 |
 | **创建方式** | 在网络连接或终端输入时实例化 | 通过 `sender.into_source(&server)` 构造 |
 
 ### 1. `CommandSender`（物理调用方）
@@ -22,14 +22,13 @@
 ```rust
 pub enum CommandSender {
     Console,
-    Rcon(Arc<std::sync::Mutex<Vec<String>>>),
     Player(Arc<Player>),
     CommandBlock(Arc<CommandBlockEntity>, Arc<World>),
     Dummy,
 }
 ```
 
-- **输出目标**：决定使用 `send_message` 格式化的消息发送到哪里（例如标准输出、RCON 缓冲区、玩家数据包或方块实体 NBT）。
+- **输出目标**：决定使用 `send_message` 格式化的消息发送到哪里（例如标准输出、玩家数据包或方块实体 NBT）。
 - **固定权限**：保存固定的基础权限（例如控制台具有 4 级绕过权限；命令方块具有 2 级权限）。
 
 ### 2. `CommandSource`（执行环境）
@@ -122,4 +121,4 @@ context.source.send_feedback(
 | `silent == true` | 输出被完全抑制。 |
 | `send_command_feedback == false` | 玩家发送者不会收到成功反馈（仍会显示错误）。 |
 | `command_block_output == false` | 命令方块的执行输出不会广播给在线管理员。 |
-| `broadcast_console_to_ops == true` | 服务器控制台和 RCON 命令会向所有在线的 2 级及以上 OP 玩家发送一份反馈副本。 |
+| `broadcast_console_to_ops == true` | 服务器控制台会向所有在线的 2 级及以上 OP 玩家发送一份反馈副本。 |

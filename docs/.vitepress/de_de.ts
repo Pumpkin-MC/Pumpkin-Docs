@@ -80,7 +80,6 @@ export const deDE = defineConfig({
                             { text: "Spielerdaten", link: "/de_de/config/player-data" },
                             { text: "Logging", link: "/de_de/config/logging" },
                             { text: "Query", link: "/de_de/config/query" },
-                            { text: "RCON", link: "/de_de/config/rcon" },
                             { text: "PVP", link: "/de_de/config/pvp" },
                             { text: "LAN-Broadcast", link: "/de_de/config/lan-broadcast" },
                         ],
@@ -173,10 +172,6 @@ export const deDE = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/de_de/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/de_de/developer/networking/rcon",
                             },
                         ],
                     },

@@ -12,7 +12,7 @@ Understanding the distinction between `CommandSender` and `CommandSource` is fun
 | :--- | :--- | :--- |
 | **Concept** | The physical origin and network destination | The mutable runtime execution environment |
 | **Mutability** | Immutable throughout command execution | Cloned and modified across `/execute` branches |
-| **Key Fields** | Terminal socket, connection handle, RCON buffer | World, position coordinates, rotation, entity, silent flag |
+| **Key Fields** | Terminal socket, connection handle | World, position coordinates, rotation, entity, silent flag |
 | **Creation** | Instantiated on network connection or terminal input | Constructed via `sender.into_source(&server)` |
 
 ### 1. `CommandSender` (Physical Caller)
@@ -21,14 +21,13 @@ Represents the entity or socket that initiated the command and receives its outp
 ```rust
 pub enum CommandSender {
     Console,
-    Rcon(Arc<std::sync::Mutex<Vec<String>>>),
     Player(Arc<Player>),
     CommandBlock(Arc<CommandBlockEntity>, Arc<World>),
     Dummy,
 }
 ```
 
-- **Output Target**: Determines where messages formatted with `send_message` are routed (e.g., standard out, RCON buffer, player packet, or block entity NBT).
+- **Output Target**: Determines where messages formatted with `send_message` are routed (e.g., standard out, player packet, or block entity NBT).
 - **Hard Permissions**: Holds fixed base permissions (e.g., Console has level 4 bypass; Command Blocks have level 2).
 
 ### 2. `CommandSource` (Execution Environment)
@@ -115,4 +114,4 @@ context.source.send_feedback(
 | `silent == true` | Output is suppressed completely. |
 | `send_command_feedback == false` | Player senders do not receive success feedback (errors are still displayed). |
 | `command_block_output == false` | Command block execution output is not broadcast to online operators. |
-| `broadcast_console_to_ops == true` | Server console and RCON commands emit a copy of their feedback to all online OP level 2+ players. |
+| `broadcast_console_to_ops == true` | Server console commands emit a copy of their feedback to all online OP level 2+ players. |

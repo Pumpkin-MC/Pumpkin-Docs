@@ -27,7 +27,7 @@ Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。�
 - **用途**：主伺服器二進位程式和集中式編排引擎。
 - **職責**：
   - 初始化設定、日誌記錄（`tracing`）和遙測。
-  - 為 Minecraft: Java Edition、Minecraft: Bedrock Edition、RCON、Query 和 LAN 廣播啟動 Tokio 網路監聽器。
+  - 為 Minecraft: Java Edition、Minecraft: Bedrock Edition、Query 和 LAN 廣播啟動 Tokio 網路監聽器。
   - 管理server tick 迴圈（`Server::tick`），協調世界更新、玩家操作、實體移動和區塊廣播。
   - 透過 `crates/pumpkin/src/net/java/` 和 `net/bedrock/` 分派傳入的用戶端封包。
   - 整合插件管理器，在封包處理前後觸發事件處理器。
@@ -40,7 +40,7 @@ Pumpkin 採用模組化 Cargo 工作區組織，由多個專用 crate 組成。�
   - 處理協定基礎型別：`VarInt`、`VarLong`、UUID、NBT 複合標籤和字串編解碼器。
   - 實現所有狀態下的封包：`Handshake`、`Status`、`Login`、`Config` 和 `Play`。
   - 提供封包壓縮（ZLib/Fast 壓縮）和封包加密（AES-128/CFB8）。
-  - 封裝 RCON 和 GameSpy4 Query 協定。
+  - 封裝 GameSpy4 Query 協定。
 
 ### 3. `pumpkin-world`（世界與區塊）
 - **路徑**：`crates/pumpkin-world`

@@ -78,10 +78,10 @@ services.pumpkin-mc = {
 };
 ```
 
-Der Dienst läuft mit `DynamicUser`, `ProtectSystem = "strict"` und ohne zusätzliche Capabilities unter `/var/lib/pumpkin-mc`. Das Modul deckt den Großteil von `pumpkin.toml` über typisierte Optionen deklarativ ab. Netzwerk (Java/Bedrock/RCON/Query/Proxy), Whitelist, Weltformat, Logging, PvP. Was fehlt, lässt sich über die freeform‐Option `settings` einbinden.
+Der Dienst läuft mit `DynamicUser`, `ProtectSystem = "strict"` und ohne zusätzliche Capabilities unter `/var/lib/pumpkin-mc`. Das Modul deckt den Großteil von `pumpkin.toml` über typisierte Optionen deklarativ ab. Netzwerk (Java/Bedrock/Query/Proxy), Whitelist, Weltformat, Logging, PvP. Was fehlt, lässt sich über die freeform‐Option `settings` einbinden.
 
 > [!NOTE]
-> RCON‐Passwort und Velocity‐Secret werden beim Start aus einer Datei gelesen (`rcon.passwordFile` / `proxy.velocity.secretFile`) und damit nicht im Nix‐Store gespeichert, daher ist der service kompatibel mit `sops-nix`/`agenix`.
+> Das Velocity‐Secret wird beim Start aus einer Datei gelesen (`proxy.velocity.secretFile`) und damit nicht im Nix‐Store gespeichert, daher ist der Dienst kompatibel mit `sops-nix`/`agenix`.
 
 Vollständige Optionsliste: [Modul‐Quellcode](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix), oder:
 

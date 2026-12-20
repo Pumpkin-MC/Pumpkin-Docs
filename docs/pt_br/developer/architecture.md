@@ -27,7 +27,7 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
 - **Purpose**: The main server binary and centralized orchestration engine.
 - **Responsibilities**:
   - Initializes configuration, logging (`tracing`), and telemetry.
-  - Spawns Tokio network listeners for Minecraft: Java Edition, Bedrock Edition, RCON, Query, and LAN broadcast.
+  - Spawns Tokio network listeners for Minecraft: Java Edition, Bedrock Edition, Query, and LAN broadcast.
   - Manages the server tick loop (`Server::tick`), coordinating world updates, player actions, entity movements, and chunk broadcasting.
   - Dispatches incoming client packets through `crates/pumpkin/src/net/java/` and `net/bedrock/`.
   - Integrates the plugin manager, firing event handlers before and after packet processing.
@@ -40,7 +40,7 @@ This architecture enables high parallel compilation speeds, isolated testing, ze
   - Handles protocol primitives: `VarInt`, `VarLong`, UUIDs, NBT compounds, and string codecs.
   - Implements packets across all states: `Handshake`, `Status`, `Login`, `Config`, and `Play`.
   - Provides packet compression (ZLib/Fast compression) and packet encryption (AES-128/CFB8).
-  - Encapsulates RCON and GameSpy4 Query protocols.
+  - Encapsulates the GameSpy4 Query protocol.
 
 ### 3. `pumpkin-world` (World & Chunks)
 - **Path**: `crates/pumpkin-world`

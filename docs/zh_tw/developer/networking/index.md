@@ -46,4 +46,3 @@ Pumpkin 採用高效能的非同步網路棧，能夠同時為 **Minecraft：Jav
   - **[架構與傳輸](/zh_tw/developer/networking/bedrock/overview)**：RakNet 和 NetherNet 整合、批處理以及會話處理。
   - **[如何新增封包](/zh_tw/developer/networking/bedrock/adding-packets)**：定義和處理基岩版封包的指南。
   - **[身分驗證與 NetherNet](/zh_tw/developer/networking/bedrock/authentication)**：JWT 證書鏈驗證、WebRTC DataChannels、P-384 金鑰和信令。
-- **[RCON](/zh_tw/developer/networking/rcon)**：用於行政管理的 Valve 遠端主控台協定實現。

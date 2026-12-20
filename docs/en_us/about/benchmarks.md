@@ -48,7 +48,6 @@ Here, common Minecraft server software (**Paper** and **Folia**) is compared aga
 - View distance: 8
 - Simulated distance: 8
 - Online mode: false
-- RCON: false
 
 <sub><sup>Online mode was disabled for easier testing with non-premium accounts.</sup></sub>
 

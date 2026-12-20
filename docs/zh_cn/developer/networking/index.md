@@ -46,4 +46,3 @@ Pumpkin 采用高性能的异步网络栈，能够同时为 **Minecraft：Java �
   - **[架构与传输](/zh_cn/developer/networking/bedrock/overview)**：RakNet 和 NetherNet 集成、批处理以及会话处理。
   - **[如何添加数据包](/zh_cn/developer/networking/bedrock/adding-packets)**：定义和处理基岩版数据包的指南。
   - **[身份验证与 NetherNet](/zh_cn/developer/networking/bedrock/authentication)**：JWT 证书链验证、WebRTC DataChannels、P-384 密钥和信令。
-- **[RCON](/zh_cn/developer/networking/rcon)**：用于行政管理的 Valve 远程控制台协议实现。

@@ -46,4 +46,3 @@ Explore the documentation for each edition:
   - **[Architecture & Transports](/developer/networking/bedrock/overview)**: RakNet and NetherNet integration, batching, and session handling.
   - **[How to Add a Packet](/developer/networking/bedrock/adding-packets)**: Guide to defining and handling Bedrock Edition packets.
   - **[Authentication & NetherNet](/developer/networking/bedrock/authentication)**: JWT certificate chain verification, WebRTC DataChannels, P-384 keys, and signaling.
-- **[RCON](/developer/networking/rcon)**: Implementation of Valve's Remote Console protocol for administrative management.

@@ -80,7 +80,6 @@ export const jaJP = defineConfig({
                             { text: "プレイヤーデータ", link: "/ja_jp/config/player-data" },
                             { text: "ロギング", link: "/ja_jp/config/logging" },
                             { text: "Query", link: "/ja_jp/config/query" },
-                            { text: "RCON", link: "/ja_jp/config/rcon" },
                             { text: "PVP", link: "/ja_jp/config/pvp" },
                             { text: "LAN ブロードキャスト", link: "/ja_jp/config/lan-broadcast" },
                         ],
@@ -173,10 +172,6 @@ export const jaJP = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/ja_jp/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/ja_jp/developer/networking/rcon",
                             },
                         ],
                     },

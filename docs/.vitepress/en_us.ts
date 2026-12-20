@@ -165,10 +165,6 @@ export const enUS = defineConfig({
                                 text: "Query (GameSpy4)",
                                 link: "/developer/networking/query",
                             },
-                            {
-                                text: "RCON",
-                                link: "/developer/networking/rcon",
-                            },
                         ],
                     },
                     {
