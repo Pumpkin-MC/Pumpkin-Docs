@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ diagram: 'build' | 'teleport', left: string, right: string }>()
+defineProps<{ diagram: 'build' | 'teleport' | 'internals', left: string, right: string }>()
 </script>
 
 <template>
@@ -12,6 +12,14 @@ defineProps<{ diagram: 'build' | 'teleport', left: string, right: string }>()
             <b>pumpkin-api-compiler</b>
             <span>pumpkin:plugin@0.2.1</span>
         </template>
+        <template v-else-if="diagram === 'internals'">
+            <div class="inputs">
+                <div><b>api::collect</b><span>Interface, Operation</span></div>
+                <div><b>events::collect</b><span>Event, Field</span></div>
+            </div>
+            <b>WIT package</b>
+            <span>wit_parser::Resolve</span>
+        </template>
         <b v-else>PlayerTeleportEvent</b>
         <div class="branches">
             <div>
@@ -20,6 +28,10 @@ defineProps<{ diagram: 'build' | 'teleport', left: string, right: string }>()
                     <b>pumpkin-wasm-host</b>
                     <span>api_host.rs</span>
                     <span>event_bindings.rs</span>
+                </template>
+                <template v-else-if="diagram === 'internals'">
+                    <b>prepare_bindings</b>
+                    <span>OUT_DIR/api_host.rs</span>
                 </template>
                 <template v-else>
                     <b>set-player-teleport</b>
@@ -33,6 +45,10 @@ defineProps<{ diagram: 'build' | 'teleport', left: string, right: string }>()
                     <b>pumpkin-plugin-api</b>
                     <span>sdk.rs</span>
                     <span>event_bindings.rs</span>
+                </template>
+                <template v-else-if="diagram === 'internals'">
+                    <b>sync_package</b>
+                    <span>wit/plugin.wit</span>
                 </template>
                 <template v-else>
                     <b>set-teleport-details</b>

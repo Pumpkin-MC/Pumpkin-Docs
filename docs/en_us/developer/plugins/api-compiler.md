@@ -6,6 +6,8 @@ import ApiCompiler from '../../../.vitepress/components/ApiCompiler.vue'
 
 We write the methods we expose to plugins in Rust. We define events alongside the game code that fires them. The [API compiler](https://github.com/Pumpkin-MC/Pumpkin/tree/955d6f395/tools/pumpkin-api-compiler) reads both and generates the interface a plugin sees and the code Pumpkin needs to implement it.
 
+To try it yourself, [add a function](./api-compiler/adding-a-function) that reads a whole list of UUIDs in one call. The [type mapping reference](./api-compiler/type-mapping) covers the Rust signatures you can use.
+
 ## Why we built it
 
 Adding an event to Pumpkin used to involve quite a bit of work after you’d written the event itself.
@@ -36,4 +38,6 @@ That means a plugin you built before we added camera angles can still change whe
 
 ## When the compiler runs
 
-Cargo runs the compiler from [build.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/crates/pumpkin-wasm-host/build.rs) when it builds `pumpkin-wasm-host`. That output stays in Cargo’s build directory. We use [`pumpkin-codegen`](./api-compiler/methods#sdk) to update the WIT files and the Rust SDK in the repository. By the time Pumpkin loads a plugin, both steps are already done.
+Cargo runs the compiler from [build.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/crates/pumpkin-wasm-host/build.rs) when it builds `pumpkin-wasm-host`. That output stays in Cargo’s build directory. We use [`pumpkin-codegen`](./api-compiler/commands#generate) to update the WIT files and the Rust SDK in the repository. By the time Pumpkin loads a plugin, both steps are already done.
+
+[Compiler internals](./api-compiler/internals) follows the UUID example from the Rust syntax tree to the generated host method and the copy of the interface that ships with the SDK.
