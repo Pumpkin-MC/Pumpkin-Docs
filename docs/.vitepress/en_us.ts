@@ -210,6 +210,16 @@ export const enUS = defineConfig({
                         collapsed: true,
                         items: [
                             { text: "Overview", link: "/developer/plugins/" },
+                            {
+                                text: "Plugin API Compiler",
+                                collapsed: true,
+                                items: [
+                                    { text: "Overview", link: "/developer/plugins/api-compiler" },
+                                    { text: "Methods and resources", link: "/developer/plugins/api-compiler/methods" },
+                                    { text: "Events", link: "/developer/plugins/api-compiler/events" },
+                                    { text: "Version compatibility", link: "/developer/plugins/api-compiler/compatibility" },
+                                ],
+                            },
                             { text: "Adding a Plugin Loader", link: "/developer/plugins/loaders" },
                             { text: "WASM Signing & Verification", link: "/developer/plugins/wasm-signing" },
                         ],

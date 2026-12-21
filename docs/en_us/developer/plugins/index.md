@@ -49,6 +49,7 @@ Plugins interact with Pumpkin primarily through events:
 
 Explore the internal mechanics of Pumpkin's plugin system:
 
+- **[Plugin API Compiler](/developer/plugins/api-compiler)** — Follow a Rust method and a teleport event through WIT generation, host bindings and the Rust SDK.
 - **[Adding a Plugin Loader](/developer/plugins/loaders)**: Step-by-step guide on implementing the `PluginLoader` trait for new scripting languages and runtimes.
 - **[WASM Signing & Verification](/developer/plugins/wasm-signing)**: Detailed specification of Ed25519 cryptographic signing, W3C `wasmsign2` custom sections, and marketplace license verification.
 
