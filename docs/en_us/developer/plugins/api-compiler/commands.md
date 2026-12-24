@@ -49,6 +49,16 @@ cargo check --locked -p pumpkin-wasm-host
 
 `event-wit-check` compares the Rust-generated files and event lock with what’s on disk, without writing. `api check` on the active version does that too and also verifies frozen history and migration decisions. You normally only need the latter.
 
+### Testing the generators
+
+Run the generator tests on the build machine with the Pumpkin source tree and `rustfmt` available. Android CI runs these tests on the host before starting the emulator.
+
+```sh
+cargo test --locked -p pumpkin-api-compiler -p pumpkin-codegen
+```
+
+If the SDK bindings change after a clean checkout, check the line endings of `crates/pumpkin-plugin-api/bindings.rs.in`. Git should check out this template with LF endings. Run `git ls-files --eol crates/pumpkin-plugin-api/bindings.rs.in` and look for `w/lf` before regenerating.
+
 ## Inspecting one event {#inspect}
 
 These commands print to standard output. Run one mode at a time. The filters below use [jq](https://jqlang.org/) and the [velocity example](./events#writeback).
@@ -86,7 +96,7 @@ cargo run --locked -p pumpkin-codegen -- event-coverage |
 cargo run --locked -p pumpkin-codegen -- event-coverage-check
 ```
 
-This compares the events with no detected dispatch against [dispatch-gaps.txt](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/tools/pumpkin-api-compiler/contracts/dispatch-gaps.txt). It reports both new and resolved gaps. A resolved gap can fail the check too. Verify the caller and update the list to match what you found.
+This compares the events with no detected dispatch against [dispatch-gaps.txt](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/contracts/dispatch-gaps.txt). It reports both new and resolved gaps. A resolved gap can fail the check too. Verify the caller and update the list to match what you found.
 
 ## Comparing two contracts {#compare}
 

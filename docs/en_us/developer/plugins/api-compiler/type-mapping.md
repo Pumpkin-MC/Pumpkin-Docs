@@ -6,7 +6,7 @@ That distinction is a good place to start when choosing a Rust signature. Should
 
 ## Numbers, characters and strings {#scalars}
 
-The compiler [recognizes these primitives](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/tools/pumpkin-api-compiler/src/lib.rs#L91) in `#[api]` declarations. Signed integers change spelling in WIT.
+The compiler [recognizes these primitives](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/lib.rs#L91) in `#[api]` declarations. Signed integers change spelling in WIT.
 
 | Rust | WIT |
 | --- | --- |
@@ -21,7 +21,7 @@ What about `usize`? A Rust collection uses it for a length, but its width depend
 
 ### Can I take a slice?
 
-Yes. Say we want a function to look up a block state by name and properties. Here’s how [world_blocks.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/crates/pumpkin-plugin-host/src/world_blocks.rs) declares its inputs, with the body omitted.
+Yes. Say we want a function to look up a block state by name and properties. Here’s how [world_blocks.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/world_blocks.rs) declares its inputs, with the body omitted.
 
 ::: code-group
 
@@ -114,10 +114,14 @@ Let’s say we have an imported `Item` resource. The plugin wants to inspect it 
 | --- | --- | --- |
 | `item: &Item` | `item: borrow<item>` | The plugin can reuse the handle. |
 | `item: Item` | `item: item` | The plugin has transferred the handle. |
+| `item: Option<Item>` | `item: option<item>` | A present handle transfers to the host. |
+| `items: Vec<Item>` | `items: list<item>` | Every handle in the list transfers to the host. |
 
 The bare resource name in WIT is short for `own<item>`. Transferring a handle doesn’t mean the corresponding game object disappears. It means the caller has given up that handle.
 
-The [compiler’s inventory example](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/tools/pumpkin-api-compiler/src/api/tests.rs#L447-L462) allows an absent item too. With `Option<&Item>` the parameter becomes `option<borrow<item>>`. The generated host looks up a present handle before starting the blocking work. It leaves the handle in the resource table.
+The [compiler’s inventory example](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/api/tests.rs#L460-L475) allows an absent item too. With `Option<&Item>` the parameter becomes `option<borrow<item>>`. The generated host looks up a present handle before starting the blocking work. It leaves the handle in the resource table.
+
+The same ownership rules apply inside records and variants. For example, [`Text::translate`](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/text.rs#L46-L51) consumes each substitution in `Vec<TextComponent>`. If a plugin needs to reuse a substitution, it must keep a separate handle.
 
 A method’s `&self` receiver is implicit in the WIT method declaration. Borrowing another handle alongside `&mut self` could give the function two ways to reach the same object. The compiler rejects that combination. If you only read the receiver, use `&self`.
 
@@ -125,7 +129,7 @@ A method’s `&self` receiver is implicit in the WIT method declaration. Borrowi
 
 - **`borrowed resource return is unsupported`**. A borrow ends with the call. Return an owned handle if the plugin needs to make another call, or return a record if it only needs a snapshot.
 - **`borrowed strings are supported only as input parameters`**. Use `Vec<String>` for a list of names. A `Vec<&str>` would put borrows inside the list.
-- **`nested resource ownership requires an adapter`**. A single borrowed item can be valid where `Vec<&Item>` fails. For a batch of handles, the host needs a way to clean up if conversion stops halfway through. Check the [supported shapes](https://github.com/Pumpkin-MC/Pumpkin/blob/955d6f395/tools/pumpkin-api-compiler/src/api.rs#L817) before putting handles inside a container.
+- **`nested resource ownership requires an adapter`**. `Option<&Item>` is valid as a parameter, but `Vec<&Item>` and `Vec<Option<&Item>>` are rejected. Use `Vec<Item>` only if the caller can give up every handle. Check the [supported shapes](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/api.rs#L947) before putting handles inside a container.
 - **`expected unit or single-value variant`**. Replace a case like `At(i32, i32)` with `At((i32, i32))` or a case carrying a named record.
 
 Changing a published parameter from `Item` to `&Item` changes what the caller owns after the call. If an old plugin already gives up its handle, see [`take_inputs`](./compatibility#handles) before changing the signature.
