@@ -100,7 +100,7 @@ This compares the events with no detected dispatch against [dispatch-gaps.txt](h
 
 ## Comparing two contracts {#compare}
 
-Say we’ve just replaced `clear-display-name()` with `set-display-name(none)` in the [minigame example](./compatibility#route). We’ll call the frozen contract `0.2` and the one we’re editing `0.3`. Pumpkin currently ships only the `0.2` contract. To run the examples below, use [the example fork with both contracts](https://github.com/MegalithOfficial/Pumpkin/tree/f3148434337dc93028386ad909ee75c96a2f93ed). Otherwise check `active_contract!` in [lib.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/lib.rs) and substitute your own versions.
+Say we’ve just replaced `clear-display-name()` with `set-display-name(none)` in the [minigame example](./compatibility#route). We’ll call the frozen contract `0.2` and the one we’re editing `0.3`. Pumpkin currently ships only the `0.2` contract. To follow along, [stage a successor](#freeze) in a scratch checkout. Check `active_contract!` in [lib.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/lib.rs) and substitute your own versions.
 
 Use `MAJOR.MINOR` for command arguments. The package `pumpkin:plugin@0.2.1` lives in `crates/pumpkin-plugin-wit/v0.2/`. Its contract lives in `tools/pumpkin-api-compiler/contracts/v0_2/`. The CLI takes `0.2`.
 
@@ -172,7 +172,7 @@ cargo run --locked -p pumpkin-codegen -- api diff 0.3 0.4
 
 `api new MAJOR.MINOR` requires the active version to be the preceding frozen version. It creates both version directories, copies the WIT and templates, updates the package header, protects the inherited event order and creates `migration.json` with empty rules. The first diff should be `{}`.
 
-At this point 0.3 is still active. To work on 0.4, maintainers switch `active_contract!(0, 3)` to `active_contract!(0, 4)`, check the runtime’s version selection and SDK bindings, then regenerate. Changes to an inactive staged contract won’t show a new Rust event policy until activation. The example fork’s [cross-version test](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/tools/pumpkin-api-compiler/tests/cross_minor.py) demonstrates this sequence in a private workspace.
+At this point 0.3 is still active. To work on 0.4, maintainers switch `active_contract!(0, 3)` to `active_contract!(0, 4)`, check the runtime’s version selection and SDK bindings, then regenerate. Changes to an inactive staged contract won’t show a new Rust event policy until activation. The [staging test](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/versions.rs#L922-L951) shows how to freeze a contract and stage its successor in a temporary directory.
 
 ## Troubleshooting {#errors}
 

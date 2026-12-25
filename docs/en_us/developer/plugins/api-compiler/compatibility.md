@@ -2,8 +2,6 @@
 
 Pumpkin’s [Wasm host](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-wasm-host/src/runtime.rs#L337-L351) accepts `0.2.x` plugins. To check a change against a released plugin, run the [released SDK scenario](./commands#errors).
 
-The examples below walk through a migration from `0.2` to `0.3`. Links to the 0.3 contract, adapters and cross-version tests point to an [example fork](https://github.com/MegalithOfficial/Pumpkin/tree/f3148434337dc93028386ad909ee75c96a2f93ed) where both versions exist.
-
 Suppose we have a plugin that gives the winner of a minigame a gold display name. When the next round starts, the plugin calls `player.clear-display-name()` to put the player’s name back.
 
 Now let’s say we want a single method for both jobs. We make the name in `player.set-display-name` optional and remove `clear-display-name`. New plugins can pass `none` to clear the name. What happens to the plugin that’s already on the server?
@@ -12,7 +10,7 @@ It still calls `clear-display-name()`. When we build Pumpkin, the compiler gener
 
 ## Following one call {#route}
 
-We’ll use `0.2` and `0.3` as the old and new version numbers in these examples. Compare the two declarations, then look at `migration.json` and the call the compiler plans for the next round.
+In this example we’ve frozen `0.2` and [staged a hypothetical `0.3` contract](./commands#freeze). Compare the two declarations, then look at `migration.json` and the call the compiler plans for the next round.
 
 ::: code-group
 
@@ -68,19 +66,17 @@ Look up the same method in [`api diff`](./commands#compare) and you’ll see `re
 
 The compiler follows nested types. Changing a record inside a list can affect every operation that accepts or returns that list, even if you didn’t edit any of those functions.
 
-### How the example host loads the plugin
+### How the compiler routes an old call
 
 At build time the compiler starts with the active contract and follows each `from` back through the frozen contracts. It builds a route from each supported version to the current one. The generated `runtime_tracks.rs` contains the supported versions and the code to register their imports with Wasmtime.
 
 When an old interface has the same functions, types and routes, the host can reuse its current bindings. Otherwise it registers the members of the historical interface individually. An old plugin still sees just the methods its interface declares.
 
-At load time the example host reads the plugin’s metadata. A package version such as `0.2.1` selects the `0.2` contract. For an older supported component, the host [adjusts the outer export names](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/crates/pumpkin-wasm-host/src/runtime/tracks.rs) in memory so the current bindings can find them. The imports still refer to the old version. That’s how a call to `clear-display-name` reaches the generated function above. The plugin file on disk stays untouched.
-
-This path applies to WebAssembly components. The native WIT loader requires the current contract.
+In our example, a plugin built against `0.2.1` still imports `clear-display-name` from the `0.2` interface. The generated function calls `set-display-name(none)` on its behalf. [Staging a contract](./commands#freeze) alone won’t make the running host accept a new version.
 
 ## Frozen contracts {#versions}
 
-A contract covers a major and minor version. The WIT package also has a patch number. For our minigame, these are the files we’d look at in the example fork.
+A contract covers a major and minor version. The WIT package also has a patch number. After staging 0.3 for our minigame, we’d work with these files.
 
 - `crates/pumpkin-plugin-wit/v0.2/`\
   The WIT files used to build 0.2 plugins.
@@ -99,11 +95,11 @@ A plugin sends an event kind as a number. Inserting an event before `player-join
 
 Now suppose a setter still takes the same record but a field that used to be read-only becomes writable. The WIT signature alone can’t tell you that. The compiler also compares cancellation, replacement, writable fields and defaults. A changed policy for an existing event requires an entry in `adapters` for its **original setter**.
 
-Take [EntityDyeEvent](./events#defaults). Say the old setter always filled in white and we now let plugins choose a color. Passing a color straight through could change what an existing handler does. The [event_set_entity_dye](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/crates/pumpkin-wasm-host/src/runtime/migrations.rs#L2269-L2284) adapter keeps the old setter’s choice of white. Look for `event-policy/entity-dye` in the diff and `pumpkin:plugin/event/[method]event.set-entity-dye` in the rules.
+Take [EntityDyeEvent](./events#defaults). Say the old setter always filled in white and we now let plugins choose a color. Passing a color straight through could change what an existing handler does. We’d [add an adapter](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/versions.rs#L378-L399) that keeps the old setter’s choice of white. Look for `event-policy/entity-dye` in the diff and `pumpkin:plugin/event/[method]event.set-entity-dye` in the rules.
 
 ## Reading migration.json {#rules}
 
-The [migration file](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/tools/pumpkin-api-compiler/contracts/v0_3/migration.json) lives with the **destination** contract. `from` names the immediately preceding frozen version. `rules` is required, but each category inside it is optional. For a new contract with no changes yet, `{"from":"0.2","rules":{}}` is enough if 0.2 is the preceding frozen version. Unknown keys are errors.
+The [migration file](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/versions.rs#L708-L715) lives with the **destination** contract. `from` names the immediately preceding frozen version. `rules` is required, but each category inside it is optional. For a new contract with no changes yet, `{"from":"0.2","rules":{}}` is enough if 0.2 is the preceding frozen version. Unknown keys are errors.
 
 Copy paths from [`api diff`](./commands#compare). Paths omit the package version. Keep the WIT spelling, including `[method]`, `[static]` or `[constructor]` where present.
 
@@ -183,7 +179,7 @@ Direction matters. Suppose the current enum gains a case. An old plugin can only
 
 The compiler follows matching list, option, tuple and result shapes recursively. It can map records by field name and variants by matching cases and payloads. Changing the set of variant cases needs an explicit conversion. It won’t guess how to narrow an integer or transfer ownership of a handle inside a changed type.
 
-The following example comes from the [cross-version test](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/tools/pumpkin-api-compiler/tests/cross_minor.py#L149-L194). The test adds a temporary `logging.round-trip` operation. Its input record gains a `stamp`, and `id: u32` becomes `serial: u64`.
+Take a `logging.round-trip` operation. As in the [compiler’s record test](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/compat/tests.rs#L666-L703), we need to decide when a new field can take a default value. Its input record gains a `stamp`, and `id: u32` becomes `serial: u64`.
 
 ```json [rules]
 {
@@ -322,7 +318,7 @@ pub(super) fn player_set_flying(
 
 :::
 
-`adapters` maps an old operation path to a function name in [runtime/migrations.rs](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/crates/pumpkin-wasm-host/src/runtime/migrations.rs#L1277-L1286). `semantics` records the behavior the compiler can’t infer. A reason alone won’t implement the change. An adapter for a call the compiler could forward automatically will also fail the development check unless you explain why the behavior differs.
+`adapters` maps an old operation path to a function name in [`runtime/migrations.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/versions.rs#L39-L53). `semantics` records the behavior the compiler can’t infer. A reason alone won’t implement the change. An adapter for a call the compiler could forward automatically will also fail the development check unless you explain why the behavior differs.
 
 Use a unique, unconditional, safe function visible outside its own module. A synchronous operation receives host state first. An asynchronous one receives the store accessor. Match the old operation’s execution mode and arguments. When a borrowed method moves to a free function and needs a custom receiver check, the plan can also pass the target function as the last argument. Check `args` for `"target"`. Always compile the host too. The migration check verifies names, arity and execution mode, while Rust checks the actual types.
 
