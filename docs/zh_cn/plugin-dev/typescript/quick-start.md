@@ -24,7 +24,7 @@ npm init -y
 npm install https://github.com/Pumpkin-MC/pumpkin-api-ts/releases/download/CI/pumpkinmc-pumpkin-api-ts-XXXXXXXX.tgz
 ```
 
-> [!TIP]
+> [!TIP] 提示
 > 你也可以从 [GitHub Releases](https://github.com/Pumpkin-MC/pumpkin-api-ts/releases) 页面下载最新的 `.tgz` 归档文件，然后运行 `npm install ./pumpkinmc-pumpkin-api-ts-*.tgz`。
 
 3. 在 `package.json` 中添加构建脚本：

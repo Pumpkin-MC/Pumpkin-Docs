@@ -1,13 +1,13 @@
-# Pumpkin Plugin Development
+# Pumpkin プラグイン開発
 
 ::: warning
-The Pumpkin Plugin API is still in a very early stage of development and may change at any time.
-If you run into any issues please reach out on [our Discord server](https://discord.gg/aaNuD6rFEe).
+Pumpkin プラグイン API はまだ開発の非常に早い段階にあり、予告なく変更される可能性があります。
+問題が発生した場合は、[Matrix スペース](https://matrix.to/#/#pumpkin:pumpkinmc.org)（または [Discord サーバー](https://discord.gg/aaNuD6rFEe)）までお知らせください。
 :::
 
-The Pumpkin Plugin API takes inspiration from the Spigot/Bukkit plugin API in many places,
-so if you have previous experience with these and have experience with Rust, Java, Python, C#, Go, C, Kotlin, D, or Zig development,
-you should have a pretty easy time writing plugins for Pumpkin. :smile:
+Pumpkin プラグイン API は Spigot/Bukkit プラグイン API から多くの着想を得ているため、
+これらを使った経験があり、さらに Rust、Java、Python、C#、Go、C、Kotlin、D、Zig、TypeScript のいずれかでの開発経験があれば、
+Pumpkin 向けのプラグインをかなり簡単に書けるはずです。 :smile:
 
 * [Rust API](https://github.com/Pumpkin-MC/Pumpkin)
 * [Java API](https://github.com/Pumpkin-MC/pumpkin-api-java)

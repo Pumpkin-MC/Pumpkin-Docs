@@ -1,45 +1,45 @@
-# Code Generation (`pumpkin-codegen`)
+# コード生成（`pumpkin-codegen`）
 
-Minecraft is a massive game with thousands of block states, items, packet IDs, sound events, recipes, and biome parameters. These registries frequently change between Minecraft updates.
+Minecraft は数千のブロック状態、アイテム、パケット ID、サウンドイベント、レシピ、バイオームパラメータを持つ巨大なゲームです。これらのレジストリは Minecraft のアップデートごとに頻繁に変化します。
 
-To maintain 100% fidelity without manually maintaining tens of thousands of error-prone constants, Pumpkin utilizes an automated code generation tool: [`tools/pumpkin-codegen`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/tools/pumpkin-codegen).
-
----
-
-## Purpose & Workflow
-
-`pumpkin-codegen` parses official Minecraft server data generator reports, asset files, and version specifications, and outputs zero-cost, strongly-typed Rust files directly into [`crates/pumpkin-data`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data).
-
-The pipeline operates in three distinct stages:
-1. **Ingestion**: Reads raw JSON assets and vanilla server reports from `assets/` and `assets/datapacks/`.
-2. **Transformation**: Normalizes states, calculates bitsets, processes ViaVersion remappings, and optimizes lookup tables.
-3. **Emission**: Emits compiled Rust constants and structs into [`crates/pumpkin-data/src/generated`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data/src/generated).
+数万もの間違いやすい定数を手動で保守することなく 100% の忠実性を維持するため、Pumpkin は自動コード生成ツール [`tools/pumpkin-codegen`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/tools/pumpkin-codegen) を利用しています。
 
 ---
 
-## Generated Datasets
+## 目的とワークフロー
 
-`pumpkin-codegen` generates the following components in `pumpkin-data`:
+`pumpkin-codegen` は公式の Minecraft サーバーデータジェネレーターレポート、アセットファイル、バージョン仕様を解析し、ゼロコストで強く型付けされた Rust ファイルを [`crates/pumpkin-data`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data) に直接出力します。
 
-| Category | Description | Generated Source |
+パイプラインは 3 つの明確な段階で動作します:
+1. **取り込み**: `assets/` と `assets/datapacks/` から生の JSON アセットとバニラサーバーのレポートを読み込みます。
+2. **変換**: 状態を正規化し、ビットセットを計算し、ViaVersion のリマッピングを処理し、ルックアップテーブルを最適化します。
+3. **出力**: コンパイルされた Rust の定数と構造体を [`crates/pumpkin-data/src/generated`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-data/src/generated) に出力します。
+
+---
+
+## 生成されるデータセット
+
+`pumpkin-codegen` は `pumpkin-data` に以下のコンポーネントを生成します:
+
+| カテゴリ | 説明 | 生成されるソース |
 | :--- | :--- | :--- |
-| **Packets** | Serverbound and clientbound packet IDs for all protocol states across supported Minecraft versions. | `packet.rs` |
-| **Blocks** | Block definitions, default states, state properties (facing, powered, waterlogged, etc.), and block collision boxes. | `block.rs` |
-| **Items** | Item definitions, stack sizes, durability, data components, food properties, and equipment slots. | `item.rs` |
-| **Registries** | Dynamic registries for biomes, dimensions, chat types, damage types, trim materials, and banner patterns. | `registry.rs` |
-| **Biomes & Noise** | Climate parameters, noise router configurations, 3D noise settings, and surface rules. | `biome.rs`, `noise_router.rs` |
-| **Entities** | Entity types, default bounding boxes, attributes, and tracked entity metadata schemas. | `entity_type.rs`, `tracked_data.rs` |
-| **Recipes & Crafting** | Shaped, shapeless, smelting, blasting, smoking, and stonecutting recipes. | `recipes.rs` |
-| **Tags** | Block tags, item tags, fluid tags, and entity type tags (e.g., `#minecraft:mineable/pickaxe`). | `tag.rs` |
-| **Enchantments & Potions** | Enchantment definitions, potion effects, and brewing stand recipes. | `enchantments.rs`, `potion.rs` |
-| **Translations** | Official localization keys for chat messages and item names. | `translations.rs` |
-| **Plugin WIT** | WebAssembly Component Model WIT files defining plugin interfaces. | `wit/` |
+| **パケット** | サポートされる Minecraft バージョン全体における、全プロトコル状態のサーバーバウンドおよびクライアントバウンドのパケット ID。 | `packet.rs` |
+| **ブロック** | ブロックの定義、デフォルト状態、状態プロパティ（facing、powered、waterlogged など）、ブロックの衝突ボックス。 | `block.rs` |
+| **アイテム** | アイテムの定義、スタックサイズ、耐久値、データコンポーネント、食料プロパティ、装備スロット。 | `item.rs` |
+| **レジストリ** | バイオーム、ディメンション、チャットタイプ、ダメージタイプ、トリム素材、バナーパターンの動的レジストリ。 | `registry.rs` |
+| **バイオームとノイズ** | 気候パラメータ、ノイズルーター設定、3D ノイズ設定、サーフェスルール。 | `biome.rs`, `noise_router.rs` |
+| **エンティティ** | エンティティタイプ、デフォルトのバウンディングボックス、属性、追跡エンティティメタデータのスキーマ。 | `entity_type.rs`, `tracked_data.rs` |
+| **レシピとクラフト** | 形あり、形なし、製錬、溶鉱炉、燻製器、石切りのレシピ。 | `recipes.rs` |
+| **タグ** | ブロックタグ、アイテムタグ、フルードタグ、エンティティタイプタグ（例: `#minecraft:mineable/pickaxe`）。 | `tag.rs` |
+| **エンチャントとポーション** | エンチャントの定義、ポーション効果、醸造台のレシピ。 | `enchantments.rs`, `potion.rs` |
+| **翻訳** | チャットメッセージとアイテム名の公式ローカライゼーションキー。 | `translations.rs` |
+| **プラグイン WIT** | プラグインインターフェースを定義する WebAssembly Component Model の WIT ファイル。 | `wit/` |
 
 ---
 
-## Running Code Generation
+## コード生成の実行
 
-To run the code generator locally:
+コード生成ツールをローカルで実行するには:
 
 ```bash
 # Navigate to the workspace root
@@ -49,18 +49,18 @@ cd Pumpkin
 cargo run -p pumpkin-codegen
 ```
 
-### When Should You Run Codegen?
+### いつコード生成を実行すべきか？
 
-- **Upgrading to a New Minecraft Version**: When porting Pumpkin to a new minor or major Minecraft release.
-- **Adding Protocol Mappings**: When adding support for an older or newer client protocol version.
-- **Updating WIT Definitions**: When adding new functions or types to the WebAssembly plugin API.
+- **新しい Minecraft バージョンへのアップグレード**: Pumpkin を新しいマイナーまたはメジャーな Minecraft リリースに移植する場合。
+- **プロトコルマッピングの追加**: 古いまたは新しいクライアントプロトコルバージョンのサポートを追加する場合。
+- **WIT 定義の更新**: WebAssembly プラグイン API に新しい関数や型を追加する場合。
 
 ---
 
-## Data Sources
+## データソース
 
-`pumpkin-codegen` reads data from several primary sources:
+`pumpkin-codegen` は以下の主要なソースからデータを読み込みます:
 
-1. **Minecraft Data Generator Reports**: Generated by running `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports`.
-2. **Minecraft Client Assets**: Extracted from client `.jar` files for translation keys, model shapes, and sound mappings.
-3. **Minecraft Protocol Wiki**: Cross-referenced with protocol specifications for packet IDs.
+1. **Minecraft データジェネレーターレポート**: `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports` を実行して生成されるもの。
+2. **Minecraft クライアントアセット**: 翻訳キー、モデル形状、サウンドマッピングのためにクライアントの `.jar` ファイルから抽出されるもの。
+3. **Minecraft プロトコル Wiki**: パケット ID についてプロトコル仕様と照合されるもの。

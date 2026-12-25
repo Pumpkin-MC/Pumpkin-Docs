@@ -1,81 +1,104 @@
-# Quick Start
+# クイックスタート
 
-This guide will help you get started with writing Pumpkin server plugins using Kotlin.
+[Pumpkin Gradle プラグイン](https://plugins.gradle.org/plugin/io.github.pumpkin-mc.plugin)は Kotlin プラグインを WebAssembly コンポーネントとしてビルドします。Maven Central で公開されている [Kotlin API](https://central.sonatype.com/artifact/io.github.pumpkin-mc/pumpkin-api-kt-wasm-wasi)を使用します。
 
-:::warning
-Until the Kotlin + Wasm component toolchain matures more, there will be some oddity and inconvenience. 
+## 前提条件
 
-Bugs are also expected.
-:::
+- JDK 17 以降
+- Gradle 9.x ラッパーを含む Gradle プロジェクト
 
-## Prerequisites
+API アーティファクトには生成されたバインディングが含まれます。プラグインのビルドに `wit-bindgen` や Rust は不要で、Gradle プラグインが残りのビルドツールをダウンロードします。
 
-Before you start, ensure you have the following installed:
-- JDK 17 or later
-    - To run Gradle 9.4
-- [Rust](https://rust-lang.org/)
-    - This is required as a key component (wit-bindgen) is written and Rust must be built from a particular Kotlin-enabled fork.
-    - You only need a default Rust install for your host platform. NOT for any WebAssembly targets
-- [wasm-tools](https://github.com/bytecodealliance/wasm-tools)
-    - To bundle the Wasm Kotlin produces into a component
-- Make (e.g. [GNU Make](https://www.gnu.org/software/make/))
-    - To run the convenience `Makefile`. You may opt to do without and perform the contained steps manually.
+## プラグインプロジェクトを作成する
 
-## Setting up the project
+`my-kotlin-plugin` という名前の Gradle Kotlin DSL プロジェクトを作成します。`settings.gradle.kts` で、プラグインを Plugin Portal から、依存関係を Maven Central から解決します:
 
-Unlike most of the other APIs packages available, [pumpkin-api-kt](https://github.com/Pumpkin-MC/pumpkin-api-kt) is a TEMPLATE, not e.g. a Maven package.
+```kotlin [settings.gradle.kts]
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
 
-To start off, clone the template (and rename it as you please):
+rootProject.name = "my-kotlin-plugin"
+```
+
+`build.gradle.kts` で Kotlin Multiplatform と Pumpkin Gradle プラグインを適用します:
+
+```kotlin [build.gradle.kts]
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
+plugins {
+    kotlin("multiplatform") version "2.4.0"
+    id("io.github.pumpkin-mc.plugin") version "0.1.0"
+}
+
+repositories {
+    mavenCentral()
+}
+
+kotlin {
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmWasi {
+        nodejs()
+        binaries.executable()
+    }
+}
+
+pumpkin {
+    apiVersion.set("0.1.0")
+    pluginClass.set("example.ExamplePlugin")
+}
+```
+
+`apiVersion` は `io.github.pumpkin-mc:pumpkin-api-kt-wasm-wasi` リリースを選択します。Gradle プラグインはそのソースを Wasm ターゲットに追加し、ブートストラップを生成します。別途 API 依存関係を宣言する必要はありません。
+
+## プラグインを記述する
+
+`src/wasmWasiMain/kotlin/example/ExamplePlugin.kt` を作成します。設定したクラスは `PumpkinPlugin` を継承し、引数なしのコンストラクターを持つ必要があります。パッケージ名またはクラス名を変更する場合は、`build.gradle.kts` の `pumpkin.pluginClass` を更新してください。
+
+```kotlin [src/wasmWasiMain/kotlin/example/ExamplePlugin.kt]
+package example
+
+import plugin.PluginContext
+import plugin.PluginMetadata
+import plugin.PumpkinPlugin
+import pumpkin.Logging
+
+class ExamplePlugin : PumpkinPlugin() {
+    override fun metadata() = PluginMetadata(
+        name = "my-kotlin-plugin",
+        version = "0.1.0",
+        authors = listOf("Your name"),
+        description = "My first Kotlin plugin",
+        dependencies = emptyList(),
+        permissions = emptyList(),
+    )
+
+    override fun onLoad(context: PluginContext): Result<Unit> {
+        Logging.log(Logging.Level.INFO, "Hello from Kotlin!")
+        return Result.success(Unit)
+    }
+}
+```
+
+API は WIT エクスポートブリッジを実装しています。Gradle プラグインは `pumpkin.pluginClass` を使用してブートストラップを生成するため、プラグインに `main()` 関数や手動登録は不要です。
+
+## ビルドと読み込み
+
+プラグインプロジェクトで:
+
 ```sh
-git clone --recurse-submodules https://github.com/Pumpkin-MC/pumpkin-api-kt
-mv pumpkin-api-kt my_kotlin_plugin
-cd my_kotlin_plugin
+./gradlew build
 ```
 
-Next, we'll want to update the `wit` submodule so we are using the latest version of the Pumpkin plugin API.
+コンポーネントは `build/my-kotlin-plugin.wasm` に出力されます。Pumpkin サーバーの `plugins/` ディレクトリにコピーしてサーバーを起動します。
 
-```sh
-cd wit
-git pull origin master
-cd ..
-```
+Kotlin レイヤーについては [API 概要](./api-overview)、型と操作については [WIT 定義](https://github.com/Pumpkin-MC/Pumpkin/tree/60b808ec89e05911c7b33aa3f58f78459105bf30/crates/pumpkin-plugin-wit/v0.1)を参照してください。[イベント](./events)、[タスク](./tasks)、[コマンド](./first-command)ガイドに例があります。
 
-Finally, rename the Gradle project. Change the `rootProject.name` in `settings.gradle.kts`, AND the `PROJECT_NAME` in `Makefile`. They must both match. Whatever you name the project, is going to be the filename of the Wasm produced.
+## トラブルシューティング
 
-## Creating your first plugin
+Gradle プラグインを解決できない場合は、`settings.gradle.kts` の `gradlePluginPortal()` を確認してください。API アーティファクトを解決できない場合は、`build.gradle.kts` の `mavenCentral()` と、`pumpkin.apiVersion` が選択したリリースと一致していることを確認してください。
 
-As part of the template, a basic plugin is implemented in `src/wasmWasiMain/kotlin/plugin/Plugin.kt`. 
-
-Feel free to modify the metadata at the bottom. However, before changing anything else, it's recommended that you build the plugin (see next section) first so that the bindings are generated and IDE completion works for `pumpkin`.
-
-## Building the plugin
-
-To build your plugin into a WebAssembly component:
-
-```sh
-make
-```
-
-The compiled `.wasm` file will be located in `build`. You can place this file in the `plugins` folder of your Pumpkin server.
-
-Note that doing this the first time might take awhile, while it builds `wit-bindgen` from Rust source.
-
-Running `make` will check for `wit-bindgen` updates each time. You may want to run instead `make componentify` after the initial setup to avoid this.
-
-## Troubleshooting
-
-### Linker errors
-If you start getting errors like
-```
-main ThreadId(01) pumpkin::plugin: Failed to load plugin from
-"./plugins/my_plugin.wasm": Wasm plugin initialization error: plugin failed
-to load with error: component imports instance 'pumpkin:plugin/gui@0.2.0', but
-a matching implementation was not found in the linker
-```
-or other "linker" errors when loading your plugin into Pumpkin, update the `wit` submodule.
-
-```sh
-cd wit
-git pull origin master
-cd ..
-```
+`type-checking export func`、`no export ... found`、`pumpkin:plugin/...` インポートが見つからない、といったエラーは、プラグインとサーバーが異なる WIT 定義に対してビルドされていることを示すことがよくあります。サーバーと互換性のある API リリースを選択し、コンポーネントを再ビルドしてください。

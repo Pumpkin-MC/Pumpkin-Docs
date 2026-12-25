@@ -1,13 +1,13 @@
 import { defineConfig } from "vitepress";
-import { en } from "./en.ts";
-import { nl } from "./nl.ts";
-import { pt } from "./pt.ts";
-import { zhCN } from "./zh_cn.ts";
-import { zhTW } from "./zh_tw.ts";
-import { zhHK } from "./zh_hk.ts";
-import { de } from "./de.ts";
-import { trTR } from "./tr_tr.ts";
+import { deDE } from "./de_de.ts";
+import { enUS } from "./en_us.ts";
 import { jaJP } from "./ja_jp.ts";
+import { nlNL } from "./nl_nl.ts";
+import { ptBR } from "./pt_br.ts";
+import { trTR } from "./tr_tr.ts";
+import { zhCN } from "./zh_cn.ts";
+import { zhHK } from "./zh_hk.ts";
+import { zhTW } from "./zh_tw.ts";
 
 
 // https://vitepress.dev/reference/site-config
@@ -26,18 +26,18 @@ export default defineConfig({
 
     cleanUrls: true,
     rewrites: {
-        'en/:rest*': ':rest*'
+        'en_us/:rest*': ':rest*'
     },
 
     locales: {
         root: {
-            label: "English", ...en
+            label: "English", ...enUS
         },
-        nl: {
-            label: "Dutch", ...nl
+        nl_nl: {
+            label: "Dutch", ...nlNL
         },
-        pt: {
-            label: "Português", ...pt
+        pt_br: {
+            label: "Português", ...ptBR
         },
         zh_cn: {
             label: "简体中文", ...zhCN
@@ -48,10 +48,10 @@ export default defineConfig({
         zh_hk: {
             label: "繁體中文（香港）", ...zhHK
         },
-        de: {
-            label: "Deutsch", ...de
+        de_de: {
+            label: "Deutsch", ...deDE
         },
-        tr_TR: {
+        tr_tr: {
             label: "Türkçe", ...trTR
         },
         ja_jp: {

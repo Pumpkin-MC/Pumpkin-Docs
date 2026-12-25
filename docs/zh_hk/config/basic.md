@@ -21,7 +21,11 @@ allow_chat_reports = false
 white_list = false
 enforce_whitelist = false
 accepts_transfers = true
+allow_flight = false
 spawn_protection = 16
+status_contact_details = ""
+initial_enabled_packs = ["vanilla"]
+initial_disabled_packs = []
 
 [logging]
 enabled = true
@@ -49,6 +53,7 @@ packs = []
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
 type = "pump"
@@ -69,6 +74,9 @@ allowed_origins = []
 status_heartbeat_interval = 0
 
 [networking.proxy]
+enabled = false
+
+[networking.proxy.haproxy]
 enabled = false
 
 [networking.proxy.velocity]
@@ -94,7 +102,7 @@ encryption = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 keep_alive_time = 15
 motd = "A blazingly fast Pumpkin server!"
 
@@ -132,12 +140,17 @@ max_packet_rate = 500.0
 burst_capacity = 500.0
 kick_message = "Kicked for spamming packets"
 
+[networking.java.book_size]
+enabled = true
+page_max = 2560
+total_multiplier = 0.98
+
 [networking.bedrock]
 enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -230,11 +243,18 @@ verify_signatures = true
 [plugins.overrides]
 
 [advancement]
+enabled = true
 save_advancements = true
+
+[update_checker]
+enabled = true
+notify_ops_on_join = true
+connect_timeout = 5000
+read_timeout = 5000
 
 [telemetry]
 enabled = true
-endpoint = "https://market.pumpkinmc.org/api/v1/rest/telemetry/heartbeat"
+endpoint = "https://telemetry.pumpkinmc.org/v1/heartbeat"
 interval_secs = 300
 public = false
 ```
@@ -260,4 +280,8 @@ public = false
 - **`white_list`**：啟用伺服器白名單。
 - **`enforce_whitelist`**：開啟白名單時踢出不在白名單中的玩家。
 - **`accepts_transfers`**：此伺服器是否接受來自其他伺服器傳入的玩家跨服轉移（Transfer）（預設：`true`，亦接受 `accepts-transfers`）。
+- **`allow_flight`**：是否允許玩家在生存模式中飛行或乘坐非飛行載具時漂浮（預設：`false`，亦接受 `allow-flight`）。
 - **`spawn_protection`**：世界重生點周圍保護區域的方塊半徑，在此半徑內非管理員權限玩家無法破壞或放置方塊。設為 `0` 可停用重生點保護（預設：`16`）。
+- **`status_contact_details`**：伺服器列表中顯示的聯絡方式，類似原版的 `status-contact-details`。為空時不會出現在狀態回應中（預設：`""`）。
+- **`initial_enabled_packs`**：新世界初始啟用的資料包，類似原版的 `initial-enabled-packs`。要啟用諸如 `minecart_improvements`、`redstone_experiments` 或 `trade_rebalance` 等實驗性功能，請在建立世界之前將其資料包 ID 新增到列表中。獨立伺服器二進制檔案不包含這些實驗檔案。請將完整的資料包目錄放置在伺服器工作目錄下的 `assets/datapack/data/minecraft/datapacks/` 中。例如，Pumpkin 會查找 `assets/datapack/data/minecraft/datapacks/minecart_improvements/pack.mcmeta`。已存在的世界會保留其 `level.dat` 中的資料包設定（預設：`["vanilla"]`）。
+- **`initial_disabled_packs`**：新世界初始未啟用的資料包，類似原版的 `initial-disabled-packs`（預設：`[]`）。

@@ -1,10 +1,10 @@
 # 文件与配置
 
-Zig 插件针对 `wasm32-wasi` 构建，因此可以在其中使用标准的 `std.Io` 文件函数。不过，插件在沙盒中运行。插件只能访问其元数据中请求的内容，服务器管理员仍可撤销这些访问权限。
+Zig 插件面向 `wasm32-wasi` 构建，因此其中的标准 `std.Io` 文件函数可以正常工作。不过插件运行在沙盒中：插件只能访问其元数据中请求访问的内容，而服务器管理员仍然可以撤销该访问权限。
 
 ## 请求访问权限
 
-插件需要的权限放在 `metadata.permissions` 中：
+插件所需的权限写在 `metadata.permissions` 中：
 
 ```zig
 pub const metadata: pumpkin.Metadata = .{
@@ -14,20 +14,21 @@ pub const metadata: pumpkin.Metadata = .{
 };
 ```
 
-| 权限 | 允许的操作 |
+| 权限 | 授予的权限 |
 | --- | --- |
 | `fs.read.data` | 读取插件数据文件夹中的文件 |
 | `fs.write.data` | 读取和写入插件数据文件夹中的文件 |
-| `sys.env` | 读取服务器的环境变量 |
+| `sys.env` | 服务器的环境变量 |
 
-[网络](./networking#权限)列出了网络访问所需的权限。
+[网络](./networking#permissions)列出了网络访问所需的权限。
 
-服务器加载请求权限的插件时，会在控制台询问管理员是否授予这些权限，并记住答案。这些权限控制插件自身可以执行的操作。它们与控制哪些玩家可以运行[命令](./commands)的权限节点相互独立。
+当服务器加载请求权限的插件时，会在控制台询问管理员是否授予这些权限，并记住答案。这些权限控制插件本身能做什么。它们与控制哪些玩家可以运行你的[命令](./commands)的权限节点相互独立。
 
 ## 配置文件
 
-`pumpkin.config` 将插件设置保存在其数据文件夹的文件中。设置由一个结构体表示，其字段默认值就是默认配置：
+`pumpkin.config` 将插件的设置保存在其数据文件夹中的一个文件里。设置是一个结构体，字段的默认值就是默认配置：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -92,8 +93,9 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
-插件首次加载时，`load` 会使用默认值写入 `plugins/data/my-zig-plugin/config.toml`：
+插件第一次加载时，`load` 会用默认值写入 `plugins/data/my-zig-plugin/config.toml`：
 
 ```toml
 message = "Welcome to the server!"
@@ -105,25 +107,25 @@ text = "Welcome"
 stay = 60
 ```
 
-将 `config.toml` 中 `[title]` 下的值改成 `stay = 20`。执行 `/welcome reload` 后重新加入。20 TPS 下标题会停留一秒，淡入淡出另计。再试试 `stay = "20"`。引号使数字变成字符串，重载时会报告类型错误并保留之前的设置。测试后去掉引号。
+尝试把 `[title]` 下的 `stay = 60` 改成 `stay = 20`。运行 `/welcome reload` 后重新加入。在 20 TPS 下，标题现在会停留一秒，另加淡入淡出时间。接着试试 `stay = "20"`。引号会把数字变成字符串。重载会报告类型错误，之前的设置仍然生效。继续之前请去掉引号。
 
-本例设置了 `.add_missing = false`。首次启动仍会创建文件。重新加载时，缺少的设置只在内存中使用默认值，避免 SDK v0.3.0 自动写回失败后字符串失效。
+之后，`load` 会把文件读入 `config.value`。TOML 写入器对嵌套结构体使用表，对枚举使用名称，对 `message` 这类文本使用字符串。数字列表会变成数组。上面的 `/welcome reload` 无需重启即可将文件中的更改应用生效。
 
-之后，`load` 会将文件读取到 `config.value`。嵌套结构体会成为表，枚举按名称写入，切片会成为数组。上面的 `/welcome reload` 无需重启即可应用文件更改。
+这个示例设置了 `.add_missing = false`。首次启动仍会创建文件。之后，缺失的设置会在内存中获得默认值。这避免了 SDK v0.3.0 中的一个重载问题：写入缺失默认值失败时，可能会使 `config.value` 中的字符串失效。
 
-文件与结构体不必完全一致：
+当文件与结构体不一致时会发生什么？
 
-- 默认启用 `add_missing` 时，文件缺少的设置使用默认值，且 `load` 会将其添加到文件中。插件新版本增加的设置就是通过这种方式进入现有配置的。可选字段可以省略，不会被添加。
-- 结构体没有的设置会记录在日志中。它们会保留在文件里，直到保存或缺失设置重写将类型化配置序列化；序列化会省略未知字段。
-- 语法错误会连同位置一起记录；类型错误的设置会记录为转换错误。两者都会返回错误并保留先前的 `config.value`。
+- 在默认的 `add_missing = true` 下，文件中缺少的设置会获得默认值，并且 `load` 会把它们添加到文件中。插件新版本中增加的设置就是这样进入现有配置的。可选字段可以省略，不会被添加。
+- 结构体中没有的设置会在日志中报告。它们会保留在文件中，直到一次保存或缺失设置重写将类型化配置序列化，从而省略未知字段。
+- 语法错误会连同其位置一起记录；类型错误的设置会记录为转换错误。两者都会返回错误，并保留之前的 `config.value`。
 
-`config.save()` 将 `config.value` 写回文件，`config.deinit()` 释放已加载的值。`path` 以 `.json` 结尾的文件会按 JSON 而非 TOML 读写。
+`config.save()` 会把 `config.value` 写回文件，`config.deinit()` 会释放已加载的值。除非显式设置 `format`，否则文件名以 `.json` 结尾会选择 JSON，其他所有文件名都会选择 TOML。
 
-重新加载后请再次读取 `config.value`。对于服务器运行期间会变化的数据（例如玩家的金币），请改用[玩家数据](./player-data)。
+每次玩家加入时都要读取 `config.value.message`。重载可能使已保存的切片失效。对于会变化的值，例如玩家的上次登录时间，请把它们放在[玩家数据](./player-data)中。
 
 ## 选择文件行为
 
-`File(T)` 为配置加载的各个环节提供了默认值：
+`File(T)` 为加载配置的每个部分提供了默认值：
 
 | 字段 | 行为 |
 | --- | --- |
@@ -133,13 +135,13 @@ stay = 60
 | `report_unknown` | `false` 抑制有关结构体没有的设置的警告。 |
 | `max_size` | 接受的最大文件大小，默认为 16 MiB。 |
 
-例如，`.{ .path = "settings", .format = .toml, .create = false, .add_missing = false }` 读取现有 TOML 文件，不创建它，也不向其中添加默认值。显式调用 `save()` 时仍会写入当前值。
+例如，`.{ .path = "settings", .format = .toml, .create = false, .add_missing = false }` 会读取现有的 TOML 文件，既不创建它，也不向其中添加默认值。显式调用时，`save()` 仍会写入当前值。
 
-`pumpkin.config.toml` 公开了供其他文件使用的 TOML 解析器和写入器。`parse(allocator, text, diagnostics)` 返回 `std.json.Value` 树，`stringify(allocator, value)` 将值转换为 TOML。`Diagnostics` 报告解析错误的行、列和消息。
+`pumpkin.config.toml` 为其他文件公开了 TOML 解析器和写入器。`parse(allocator, text, diagnostics)` 返回一棵 `std.json.Value` 树，`stringify(allocator, value)` 将值转换为 TOML。`Diagnostics` 报告解析错误的行号、列号和消息。
 
 ## 其他文件
 
-拥有任一 `fs` 权限后，插件会将其数据文件夹视为当前目录，因此其中的文件通过 `std.Io.Dir.cwd()` 打开。文件函数还需要一个 `std.Io`，可由 `pumpkin.io()` 返回：
+拥有任一 `fs` 权限后，插件会把其数据文件夹视为当前目录，因此其中的文件通过 `std.Io.Dir.cwd()` 打开。文件函数还需要一个 `std.Io`，由 `pumpkin.io()` 返回：
 
 ```zig
 const io = pumpkin.io();
@@ -151,13 +153,13 @@ defer pumpkin.abi.heap.free(notes);
 std.log.info("Read {d} bytes", .{notes.len});
 ```
 
-离开当前作用域时，`defer` 会释放 `notes`。如果只在本次回调中使用数据，可以用 `pumpkin.abi.arena()` 并去掉 `free`。如果要保留数据，请用堆分配，由持有者在使用完毕后释放。参见[句柄与内存](./memory)。
+当该作用域结束时，`defer` 会释放 `notes`。如果读取的数据只在回调期间需要，请传入 `pumpkin.abi.arena()` 并省略 `free`。如果之后还要保留这些字节，请使用堆，并把清理工作交给拥有它们的代码。参见[句柄与内存](./memory)。
 
-`examples/config.zig`使用配置中的消息和标题欢迎玩家，并通过 `/welcome reload` 重新加载配置。
+`examples/config.zig` 使用配置中的消息和标题问候玩家，并通过 `/welcome reload` 重新加载配置。
 
 ## 包含数组的配置
 
-TOML 写入器支持数组中的结构体和元组。配置可以保存一组命名目的地，而无需改用 JSON：
+TOML 写入器支持数组中的结构体和元组。配置可以保存一组命名目的地，而不必改用 JSON：
 
 ```zig
 const Config = struct {
@@ -168,6 +170,32 @@ const Config = struct {
 };
 ```
 
-写入器将每个目的地序列化为 TOML 内联表。`load()` 不会验证最小页数或允许的坐标范围等应用程序规则；读取 `config.value` 后请自行检查，就像[仓库示例](./menus#带页面的仓库)检查容量那样。
+写入器会把每个目的地序列化为 TOML 内联表。`load()` 不会验证最小页数或允许的坐标范围等应用规则；请在读取 `config.value` 后检查这些规则，就像[仓库示例](./menus#a-vault-with-pages)对容量所做的那样。
 
-在定时任务中使用 [`tasks.then`](./async) 调用 `pumpkin.files.readAsync(path, limit)` 或 `writeAsync(path, bytes)`。写入会截断文件，请等待完成后再读取。
+## 异步文件 {#async-files}
+
+使用 `pumpkin.files` 进行可以有界地读取或写入，并在需要时让出执行权给 Pumpkin。这些函数在插件数据目录中操作。此示例需要 `fs.write.data` 和 `fs.read.data` 两个权限。用 `_ = pumpkin.tasks.after(.fromTicks(1), save, {});` 调度 `save`。
+
+```zig
+fn save(_: pumpkin.Server) void {
+    pumpkin.tasks.then(pumpkin.files.writeAsync("status.txt", "ready"), saved, {});
+}
+
+fn saved(result: pumpkin.files.Error!void, _: void) void {
+    result catch |err| {
+        std.log.err("Write failed with {t}", .{err});
+        return;
+    };
+    pumpkin.tasks.then(pumpkin.files.readAsync("status.txt", 1024), loaded, {});
+}
+
+fn loaded(result: pumpkin.files.Error![]const u8, _: void) void {
+    const bytes = result catch |err| {
+        std.log.err("Read failed with {t}", .{err});
+        return;
+    };
+    std.log.info("Read {d} bytes", .{bytes.len});
+}
+```
+
+`writeAsync` 在附加时复制输入，并创建或截断目标文件。请在写入成功后再开始读取。无效的 UTF-8 路径会返回 `error.InvalidPath`。超过限制的文件会返回 `error.TooLarge`。字节数据保存在[任务 arena](./async)中。对于标准文件 I/O，在按路径检查文件大小之前，请先刷新或关闭写入器。

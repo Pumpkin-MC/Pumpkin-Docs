@@ -1,18 +1,18 @@
 [files]
 extend-exclude = [
-    "docs/nl/",
-    "docs/.vitepress/nl.ts",
-    "docs/pt/",
-    "docs/.vitepress/pt.ts",
+    "docs/nl_nl/",
+    "docs/.vitepress/nl_nl.ts",
+    "docs/pt_br/",
+    "docs/.vitepress/pt_br.ts",
     "docs/zh_cn/",
     "docs/.vitepress/zh_cn.ts",
     "docs/zh_tw/",
     "docs/.vitepress/zh_tw.ts",
     "docs/zh_hk/",
     "docs/.vitepress/zh_hk.ts",
-    "docs/de/",
-    "docs/.vitepress/de.ts",
-    "docs/tr_TR/",
+    "docs/de_de/",
+    "docs/.vitepress/de_de.ts",
+    "docs/tr_tr/",
     "docs/.vitepress/tr_tr.ts",
     "docs/ja_jp/",
     "docs/.vitepress/ja_jp.ts",
@@ -20,4 +20,5 @@ extend-exclude = [
 
 [default.extend-words]
 Iinclude = "Iinclude"
+seh = "seh"
 ser = "ser"

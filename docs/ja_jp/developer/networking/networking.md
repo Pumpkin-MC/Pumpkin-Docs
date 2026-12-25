@@ -1,47 +1,47 @@
-# Networking & Protocol
+# ネットワーキングとプロトコル
 
-Pumpkin includes a high-performance network stack supporting both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**.
+Pumpkin は **Minecraft: Java Edition** と **Minecraft: Bedrock Edition** の両方をサポートする高性能なネットワークスタックを備えています。
 
-Most protocol definitions, codecs, and serialization logic reside in the [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-protocol) crate, while connection handling and gameplay packet dispatching reside in the [`pumpkin`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/net) crate.
+プロトコル定義、コーデック、シリアライズ処理のほとんどは [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-protocol) クレートにあり、接続処理とゲームプレイパケットのディスパッチは [`pumpkin`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/net) クレートにあります。
 
 > [!NOTE]
-> Detailed guides are available in the dedicated subcategories:
-> - **[Networking Introduction](/developer/networking/)**
-> - **Java Edition**: **[Architecture](/developer/networking/java/overview)**, **[Adding a Java Packet](/developer/networking/java/adding-packets)**, and **[Authentication](/developer/networking/java/authentication)**
-> - **Bedrock Edition**: **[Architecture](/developer/networking/bedrock/overview)** and **[Adding a Bedrock Packet](/developer/networking/bedrock/adding-packets)**
+> 詳細なガイドは各サブカテゴリで確認できます:
+> - **[ネットワーキング入門](/developer/networking/)**
+> - **Java Edition**: **[アーキテクチャ](/developer/networking/java/overview)**、**[Java パケットの追加](/developer/networking/java/adding-packets)**、**[認証](/developer/networking/java/authentication)**
+> - **Bedrock Edition**: **[アーキテクチャ](/developer/networking/bedrock/overview)**、**[Bedrock パケットの追加](/developer/networking/bedrock/adding-packets)**
 
 ---
 
-## Direction & Protocol Terminology
+## 方向とプロトコル用語
 
-- **Serverbound (Client → Server)**: Packets sent by the game client and received by Pumpkin. Prefixed with `S` (e.g., `SChatMessage`, `SPlayerPosition`).
-- **Clientbound (Server → Client)**: Packets sent by Pumpkin to the game client. Prefixed with `C` (e.g., `CPlayDisconnect`, `CBlockUpdate`).
-
----
-
-## Protocol States
-
-The Minecraft Java protocol operates as a finite state machine with five distinct states:
-
-1. **Handshake**: The initial packet sent when a client connects. It specifies the protocol version, server address, and the target next state (`Status`, `Login`, or `Transfer`).
-2. **Status**: Lightweight query state used for the multiplayer server list (MOTD, online player count, latency ping).
-3. **Login**: Authenticates the player (via Mojang Yggdrasil or offline mode), sets up encryption (AES-128/CFB8), and activates packet compression if enabled.
-4. **Config**: Introduced in modern Minecraft versions to configure client settings, negotiation of features, resource packs, and server links prior to gameplay.
-5. **Play**: The primary gameplay state where entities, world chunks, inventory interactions, chat, and movement are processed.
+- **Serverbound（クライアント → サーバー）**: ゲームクライアントが送信し、Pumpkin が受信するパケット。接頭辞は `S`（例: `SChatMessage`、`SPlayerPosition`）。
+- **Clientbound（サーバー → クライアント）**: Pumpkin がゲームクライアントへ送信するパケット。接頭辞は `C`（例: `CPlayDisconnect`、`CBlockUpdate`）。
 
 ---
 
-## Defining Packets in `pumpkin-protocol`
+## プロトコル状態
 
-Packets in `pumpkin-protocol` are organized by edition (`java`, `bedrock`), direction (`client`, `server`), and state (`handshake`, `status`, `login`, `config`, `play`).
+Minecraft Java プロトコルは、5 つの異なる状態を持つ有限状態機械として動作します:
 
-### 1. Clientbound Packets (`ClientPacket`)
+1. **Handshake**: クライアントが接続する際に最初に送信するパケット。プロトコルバージョン、サーバーアドレス、次のターゲット状態（`Status`、`Login`、`Transfer`）を指定します。
+2. **Status**: マルチプレイヤーサーバーリスト（MOTD、オンラインプレイヤー数、レイテンシーピング）に使用される軽量なクエリ状態。
+3. **Login**: プレイヤーを認証し（Mojang Yggdrasil またはオフラインモード経由）、暗号化（AES-128/CFB8）を設定し、有効であればパケット圧縮を有効にします。
+4. **Config**: ゲームプレイ前にクライアント設定、機能のネゴシエーション、リソースパック、サーバーリンクを設定するために、現代の Minecraft バージョンで導入されました。
+5. **Play**: エンティティ、ワールドチャンク、インベントリ操作、チャット、移動が処理される主要なゲームプレイ状態。
 
-To create a clientbound packet:
+---
 
-1. Retrieve the packet ID constant from `pumpkin-data`.
-2. Annotate the struct with `#[java_packet(PACKET_CONSTANT)]`.
-3. Implement `ClientPacket`, writing the packet fields into the byte stream using `NetworkWriteExt`.
+## `pumpkin-protocol` でのパケット定義
+
+`pumpkin-protocol` のパケットは、エディション（`java`、`bedrock`）、方向（`client`、`server`）、状態（`handshake`、`status`、`login`、`config`、`play`）ごとに整理されています。
+
+### 1. Clientbound パケット（`ClientPacket`）
+
+Clientbound パケットを作成するには:
+
+1. `pumpkin-data` からパケット ID 定数を取得します。
+2. 構造体に `#[java_packet(PACKET_CONSTANT)]` を付与します。
+3. `ClientPacket` を実装し、`NetworkWriteExt` を使用してパケットのフィールドをバイトストリームに書き込みます。
 
 ```rust
 use std::io::Write;
@@ -76,13 +76,13 @@ impl ClientPacket for CPlayDisconnect<'_> {
 }
 ```
 
-### 2. Serverbound Packets (`ServerPacket`)
+### 2. Serverbound パケット（`ServerPacket`）
 
-To create a serverbound packet:
+Serverbound パケットを作成するには:
 
-1. Retrieve the packet ID constant from `pumpkin-data`.
-2. Annotate the struct with `#[java_packet(PACKET_CONSTANT)]`.
-3. Implement `ServerPacket<'a>`, reading fields from the incoming byte slice with `NetworkReadExt`.
+1. `pumpkin-data` からパケット ID 定数を取得します。
+2. 構造体に `#[java_packet(PACKET_CONSTANT)]` を付与します。
+3. `ServerPacket<'a>` を実装し、`NetworkReadExt` を使用して受信バイトスライスからフィールドを読み取ります。
 
 ```rust
 use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
@@ -116,39 +116,39 @@ impl<'a> ServerPacket<'a> for SPlayerPosition {
 }
 ```
 
-### Useful Serialization Helpers (`NetworkWriteExt` & `NetworkReadExt`)
+### 便利なシリアライズヘルパー（`NetworkWriteExt` と `NetworkReadExt`）
 
-Pumpkin provides extension traits on byte streams for standard Minecraft primitives:
+Pumpkin は標準的な Minecraft のプリミティブ用にバイトストリームの拡張トレイトを提供します:
 
-- `write_var_int(i32)` / `get_var_int()`: Variable-length 32-bit integers.
-- `write_var_long(i64)` / `get_var_long()`: Variable-length 64-bit integers.
-- `write_string(&str)` / `get_string()`: UTF-8 string prefixed with a VarInt length.
-- `write_uuid(&Uuid)` / `get_uuid()`: 128-bit player or entity UUID.
-- `write_component(&TextComponent)`: Serializes formatted chat/UI text.
-- `write_nbt(&NBTTag)` / `get_nbt()`: Serializes/deserializes binary NBT tags.
+- `write_var_int(i32)` / `get_var_int()`: 可変長 32 ビット整数。
+- `write_var_long(i64)` / `get_var_long()`: 可変長 64 ビット整数。
+- `write_string(&str)` / `get_string()`: VarInt 長のプレフィックスを持つ UTF-8 文字列。
+- `write_uuid(&Uuid)` / `get_uuid()`: 128 ビットのプレイヤーまたはエンティティ UUID。
+- `write_component(&TextComponent)`: フォーマット済みのチャット/UI テキストをシリアライズします。
+- `write_nbt(&NBTTag)` / `get_nbt()`: バイナリ NBT タグをシリアライズ/デシリアライズします。
 
 ---
 
-## Packet Flow & Handling in `pumpkin`
+## `pumpkin` でのパケットフローと処理
 
-Incoming packets pass through several stages before modifying game state:
+受信パケットはゲーム状態を変更する前にいくつかの段階を通過します:
 
-1. **Frame Decoding**: The Tokio TCP stream decodes the VarInt length prefix and decrypts the frame if encryption is enabled.
-2. **Event Interception**: Emits `PacketReceivedEvent` to registered plugins. If cancelled, the packet is immediately dropped.
-3. **Version-Aware Dispatch**: Maps the wire packet ID according to the client's negotiated protocol version.
-4. **State Handling**: Routes the parsed packet struct to its corresponding handler (e.g., `handle_play_packet`).
-5. **State Mutation**: Mutates player session, world chunks, or entity states.
+1. **フレームデコード**: Tokio の TCP ストリームが VarInt 長プレフィックスをデコードし、暗号化が有効な場合はフレームを復号します。
+2. **イベントインターセプト**: 登録されたプラグインに `PacketReceivedEvent` を発行します。キャンセルされた場合、パケットは即座に破棄されます。
+3. **バージョン対応ディスパッチ**: クライアントのネゴシエートされたプロトコルバージョンに従って、ワイヤ上のパケット ID をマップします。
+4. **状態処理**: 解析されたパケット構造体を対応するハンドラー（例: `handle_play_packet`）にルーティングします。
+5. **状態の変更**: プレイヤーセッション、ワールドチャンク、またはエンティティ状態を変更します。
 
-### 1. `Client` vs `Player`
+### 1. `Client` と `Player`
 
-Pumpkin maintains a strict distinction between pre-play connections and active players:
+Pumpkin はプレイ前の接続とアクティブなプレイヤーを厳密に区別します:
 
-- **`Client`**: Represents a connection in `Handshake`, `Status`, `Login`, or `Config` state. Lightweight, not linked to a world, and has no physical entity. Handled in `crates/pumpkin/src/net/java/mod.rs`.
-- **`Player`**: Represents a living entity in an active `World` during the `Play` state. Holds inventory, health, velocity, and chunk subscription queues. Handled in `crates/pumpkin/src/entity/player/`.
+- **`Client`**: `Handshake`、`Status`、`Login`、`Config` 状態の接続を表します。軽量でワールドにリンクされず、物理エンティティを持ちません。`crates/pumpkin/src/net/java/mod.rs` で処理されます。
+- **`Player`**: `Play` 状態のアクティブな `World` 内の生物エンティティを表します。インベントリ、体力、速度、チャンク購読キューを保持します。`crates/pumpkin/src/entity/player/` で処理されます。
 
-### 2. Packet Dispatching (`handle_play_packet`)
+### 2. パケットディスパッチ（`handle_play_packet`）
 
-Inside `crates/pumpkin/src/net/java/mod.rs`, packets are dispatched by matching against their version-specific packet IDs:
+`crates/pumpkin/src/net/java/mod.rs` 内で、パケットはバージョン固有のパケット ID に対するマッチングでディスパッチされます:
 
 ```rust
 pub fn handle_play_packet(
@@ -187,9 +187,9 @@ pub fn handle_play_packet(
 }
 ```
 
-### 3. Sending Packets
+### 3. パケットの送信
 
-To send a packet to a client:
+クライアントにパケットを送信するには:
 
 ```rust
 // Directly send to a single player
@@ -204,7 +204,7 @@ world.broadcast_packet_except(
 
 ---
 
-## Compression & Encryption
+## 圧縮と暗号化
 
-- **Compression**: Once a client passes the Login state, if `compression_threshold` is enabled in `pumpkin.toml`, packets exceeding the threshold size are compressed using ZLib/fast compression.
-- **Encryption**: In online mode, 128-bit AES/CFB8 encryption is activated immediately after shared secret exchange in the Login state.
+- **圧縮**: クライアントが Login 状態を通過すると、`pumpkin.toml` で `compression_threshold` が有効であれば、しきい値を超えるパケットは ZLib/fast 圧縮で圧縮されます。
+- **暗号化**: オンラインモードでは、Login 状態での共有シークレット交換直後に 128 ビットの AES/CFB8 暗号化が有効になります。

@@ -1,10 +1,16 @@
 # 同步和异步调用
 
-如果要立即判断权限，继续使用 `player.hasPermission(node)`。异步 WIT 导入还提供以 `Async` 结尾的方法。`player.getId()` 等同步方法只有直接调用形式。
+玩家能否使用 `/time` 或 `/weather`？Pumpkin 会为每条命令单独检查权限。两项检查互不依赖，可以同时发起。如果你只需要立即得到一个答案，请使用 `player.hasPermission(node)`。
 
-## 同时发起两次权限查询
+| 形式 | 工作何时开始 | 如何接收结果 |
+| --- | --- | --- |
+| `player.hasPermission(node)` | 立即开始 | 调用返回一个 `bool`。 |
+| `player.hasPermissionAsync(node)` | 立即开始 | 消费一个 `pumpkin.abi.Pending(bool)`。 |
+| `pumpkin.files.readAsync(path, limit)` 或 `pumpkin.http.getAsync(url, options)` | 附加到任务时 | 后续回调收到一个错误联合类型。 |
 
-玩家能使用 `/time` 或 `/weather` 中的至少一条命令吗？两项权限互相独立，可以先发起两次查询，再等待结果。
+只有异步 WIT 导入才同时拥有直接方法和 `Async` 方法。请查看生成的签名。像 `player.getId()` 这样的同步 getter 没有 pending 形式。
+
+## 同时发起相互独立的调用
 
 ```zig
 fn canChangeTimeOrWeather(player: pumpkin.Player) !bool {
@@ -16,9 +22,16 @@ fn canChangeTimeOrWeather(player: pumpkin.Player) !bool {
 }
 ```
 
-两次调用都会立即开始。先取回两个结果，再用 `or` 合并，避免短路跳过第二次等待。`ready()` 只查询状态，`wait()` 等待并消耗结果。复制操作不会创建第二个请求。除了 `error.Cancelled` 和 `error.Consumed`，还要检查 WIT 结果中的 `.ok` 和 `.err`。`cancel()` 无法撤销已生效的操作。借用的句柄要保留到操作结束，标有 **Consumes** 的参数在开始时移交。
+为什么要保存两个布尔值？如果你写的是 `(try time.wait()) or (try weather.wait())`，那么第一个检查成功时，Zig 会跳过第二次等待。但此时两个请求都已经开始了。分别等待可以确保每个结果恰好被消费一次。
 
-## 等待结果时让服务器处理其他回调
+- `ready()` 只轮询，不消费结果。避免在循环中持续轮询。
+- `wait()` 可能返回 `error.Cancelled` 或 `error.Consumed`。对于 WIT 的 `result`，请分别检查 `.ok` 或 `.err`。
+- `cancel()` 会丢弃结果，并请求取消尚未完成的工作。它无法撤销已经生效的影响。
+- pending 值的副本共享同一个操作。请只选择一个消费者。借用的参数必须在操作完成前保持有效。标有 **Consumes** 的参数会在调用开始时移交所有权。
+
+## 让 Pumpkin 回调你
+
+在这个示例中，服务器返回附魔列表之前，插件无事可做。在加载时调度一个任务，让 `report` 接着 `inspect` 的进度继续。
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -48,11 +61,13 @@ comptime {
 }
 ```
 
-只在定时任务或后续回调中调用 `tasks.then`。处理函数依次收到结果和附加数据。从事件中把 UUID 传给 `tasks.after`，在任务中发起请求。等待期间任务的内存仍然有效，局部变量的地址则可能失效。上一次执行还没结束时，重复任务会跳过对应的刻。取消等待中的任务时，SDK 会唤醒任务以释放资源。服务器句柄只在本次执行期间借用，请勿对它调用 `deinit()`。
+只有在已调度任务或其后续回调中才能调用 `tasks.then(operation, handler, data)`。它接收操作，并调用 `handler(result, data)`。在命令或事件中，请在开始操作**之前**调度任务。参见[延迟问候](./migration#saved-handles)。
 
-## HTTP 和文件
+任务所在的 arena 在挂起期间仍然有效，因此版本字符串在 `report` 中可用。指向 `inspect` 中局部变量的指针会比其栈帧存活得更久。请传递值，或使用任务 arena。在结果到达之前，其他回调可能会改变插件状态。
 
-在元数据中加入 `.permissions = &.{"http.outbound"}`，把上面的 `inspect` 换成 `fetch`。服务器负责 TLS。
+## 发起不阻塞的 HTTP 请求
+
+在元数据中加入 `.permissions = &.{"http.outbound"}`，并把上面示例中的 `inspect` 换成 `fetch` 来调度。请使用受信任的端点。Pumpkin 负责处理 TLS。
 
 ```zig
 fn fetch(_: pumpkin.Server) void {
@@ -73,6 +88,14 @@ fn received(result: pumpkin.http.AsyncResult, _: void) void {
 }
 ```
 
-分别检查传输错误和 HTTP 状态码。`max_body` 限制响应大小。读取文件用 `pumpkin.files.readAsync(path, limit)` 和 `fs.read.data`，写入用 `writeAsync(path, bytes)` 和 `fs.write.data`。结果分别为 `pumpkin.files.Error![]const u8` 和 `pumpkin.files.Error!void`。这些操作在调用 `tasks.then` 时开始。即使输入无效，回调也要等 `tasks.then` 返回后才会执行。写入会清空原文件，等写入成功后再读取。
+传输错误和 HTTP 错误状态会走不同的分支。`max_body` 限制响应的字节数，但它不会设置截止时间。任务结束后，请复制你需要的任何数据。
 
-[什么情况下回调会在同一刻执行？](./runtime#task)
+## 顺序与取消
+
+相互独立的后续回调可能以任意顺序完成。请在第一个操作的处理函数中发起依赖它的操作，正如[写入和读取文件](./files#async-files)所示。即使是验证错误也会经过队列。你的处理函数会在 `tasks.then` 返回之后运行。
+
+重复任务在上一次执行处于挂起状态时会跳过相应的刻。取消一个挂起的任务会唤醒它，以释放其资源。对于此次执行，SDK 会把该任务的服务器句柄借给你。不要对它调用 `deinit()`。避免无界读取，并让每个任务都是有限的。对于持续的套接字流量，请使用[网络辅助函数](./networking)。
+
+对于底层 I/O，`pumpkin.wasi` 公开了生成的 Preview 3 导入。带类型的 future 和字节流操作也可以传给 `tasks.then`。请让缓冲区保持存活直到传输完成，并处理部分传输。
+
+[查看 SDK 何时能在同一刻运行你的回调](./runtime#task)。

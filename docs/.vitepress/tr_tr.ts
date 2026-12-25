@@ -31,16 +31,20 @@ export const trTR = defineConfig({
         },
         nav: [
             {
+                text: "Benchmarks",
+                link: "/tr_tr/about/benchmarks",
+            },
+            {
                 text: "Yönetim",
-                link: "/tr_TR/admin/introduction",
+                link: "/tr_tr/admin/introduction",
             },
             {
                 text: "Geliştiriciler",
-                link: "/tr_TR/developer/introduction",
+                link: "/tr_tr/developer/introduction",
             },
             {
                 text: "Eklentiler",
-                link: "/tr_TR/plugin-dev/introduction",
+                link: "/tr_tr/plugin-dev/introduction",
             },
             {
                 text: "Web Sitesi",
@@ -51,39 +55,47 @@ export const trTR = defineConfig({
             {
                 text: "Hakkında",
                 items: [
-                    { text: "Yardım & Bağış", link: "/tr_TR/about/helping" },
+                    { text: "Benchmarks", link: "/tr_tr/about/benchmarks" },
+                    { text: "Yardım & Bağış", link: "/tr_tr/about/helping" },
                 ],
             },
             {
                 text: "Yönetim",
                 collapsed: false,
                 items: [
-                    { text: "Genel Bakış", link: "/tr_TR/admin/introduction" },
-                    { text: "Bukkit'ten Geçiş", link: "/tr_TR/admin/migrating-from-bukkit" },
-                    { text: "Sunucu Barındırıcıları Kılavuzu", link: "/tr_TR/admin/server-hosters" },
+                    { text: "Genel Bakış", link: "/tr_tr/admin/introduction" },
+                    { text: "Bukkit'ten Geçiş", link: "/tr_tr/admin/migrating-from-bukkit" },
+                    { text: "Startup & World Conversion", link: "/tr_tr/admin/startup-options" },
+                    { text: "Sunucu Barındırıcıları Kılavuzu", link: "/tr_tr/admin/server-hosters" },
+                    { text: "systemd Service", link: "/tr_tr/admin/systemd-service" },
+                    { text: "Vine Behind nginx", link: "/tr_tr/admin/vine-behind-nginx" },
+                    { text: "Server Data Files", link: "/tr_tr/admin/data-files" },
                     {
                         text: "Yapılandırma",
                         collapsed: true,
                         items: [
-                            { text: "Giriş", link: "/tr_TR/config/introduction" },
-                            { text: "Temel", link: "/tr_TR/config/basic" },
-                            { text: "Dünya", link: "/tr_TR/config/world" },
-                            { text: "Sohbet & Anti-Spam", link: "/tr_TR/config/chat" },
-                            { text: "Komutlar", link: "/tr_TR/config/commands" },
-                            { text: "Bedrock & NetherNet", link: "/tr_TR/config/bedrock" },
-                            { text: "Proxy", link: "/tr_TR/config/proxy" },
-                            { text: "Kimlik Doğrulama", link: "/tr_TR/config/authentication" },
-                            { text: "Paket Sınırlayıcı", link: "/tr_TR/config/packet-limiter" },
-                            { text: "Sıkıştırma", link: "/tr_TR/config/compression" },
-                            { text: "Kaynak Paketi", link: "/tr_TR/config/resource-pack" },
-                            { text: "Eklentiler", link: "/tr_TR/config/plugins" },
-                            { text: "Sunucu Bağlantıları", link: "/tr_TR/config/server-links" },
-                            { text: "Oyuncu Verileri", link: "/tr_TR/config/player-data" },
-                            { text: "Günlük Kaydı (Logging)", link: "/tr_TR/config/logging" },
-                            { text: "Query", link: "/tr_TR/config/query" },
-                            { text: "RCON", link: "/tr_TR/config/rcon" },
-                            { text: "PVP", link: "/tr_TR/config/pvp" },
-                            { text: "LAN Yayını", link: "/tr_TR/config/lan-broadcast" },
+                            { text: "Giriş", link: "/tr_tr/config/introduction" },
+                            { text: "Temel", link: "/tr_tr/config/basic" },
+                            { text: "Java Edition", link: "/tr_tr/config/java" },
+                            { text: "Dünya", link: "/tr_tr/config/world" },
+                            { text: "Sohbet & Anti-Spam", link: "/tr_tr/config/chat" },
+                            { text: "Komutlar", link: "/tr_tr/config/commands" },
+                            { text: "Bedrock & NetherNet", link: "/tr_tr/config/bedrock" },
+                            { text: "Proxy", link: "/tr_tr/config/proxy" },
+                            { text: "Kimlik Doğrulama", link: "/tr_tr/config/authentication" },
+                            { text: "Paket Sınırlayıcı", link: "/tr_tr/config/packet-limiter" },
+                            { text: "Sıkıştırma", link: "/tr_tr/config/compression" },
+                            { text: "Kaynak Paketi", link: "/tr_tr/config/resource-pack" },
+                            { text: "Eklentiler", link: "/tr_tr/config/plugins" },
+                            { text: "Sunucu Bağlantıları", link: "/tr_tr/config/server-links" },
+                            { text: "Oyuncu Verileri", link: "/tr_tr/config/player-data" },
+                            { text: "Update Checker", link: "/tr_tr/config/update-checker" },
+                            { text: "Günlük Kaydı (Logging)", link: "/tr_tr/config/logging" },
+                            { text: "Query", link: "/tr_tr/config/query" },
+                            { text: "Management (MSMP)", link: "/tr_tr/config/management" },
+                            { text: "PVP", link: "/tr_tr/config/pvp" },
+                            { text: "LAN Yayını", link: "/tr_tr/config/lan-broadcast" },
+                            { text: "Telemetry", link: "/tr_tr/config/telemetry" },
                         ],
                     },
                 ],
@@ -91,23 +103,23 @@ export const trTR = defineConfig({
             {
                 text: "Geliştiriciler",
                 items: [
-                    { text: "Giriş", link: "/tr_TR/developer/introduction" },
-                    { text: "Katkı Kılavuzu", link: "/tr_TR/developer/contributing" },
-                    { text: "Mimari", link: "/tr_TR/developer/architecture" },
-                    { text: "Veri Çıkarıcı", link: "/tr_TR/developer/extractor" },
-                    { text: "Kod Üretimi", link: "/tr_TR/developer/codegen" },
-                    { text: "Sürüm Yükseltme", link: "/tr_TR/developer/porting-versions" },
+                    { text: "Giriş", link: "/tr_tr/developer/introduction" },
+                    { text: "Katkı Kılavuzu", link: "/tr_tr/developer/contributing" },
+                    { text: "Mimari", link: "/tr_tr/developer/architecture" },
+                    { text: "Veri Çıkarıcı", link: "/tr_tr/developer/extractor" },
+                    { text: "Kod Üretimi", link: "/tr_tr/developer/codegen" },
+                    { text: "Sürüm Yükseltme", link: "/tr_tr/developer/porting-versions" },
                     {
                         text: "Ağ İletişimi",
                         collapsed: true,
                         items: [
                             {
                                 text: "Giriş",
-                                link: "/tr_TR/developer/networking/",
+                                link: "/tr_tr/developer/networking/",
                             },
                             {
                                 text: "Meta Veriler & Senkronize Veriler",
-                                link: "/tr_TR/developer/networking/metadata",
+                                link: "/tr_tr/developer/networking/metadata",
                             },
                             {
                                 text: "Java Edition",
@@ -115,15 +127,15 @@ export const trTR = defineConfig({
                                 items: [
                                     {
                                         text: "Genel Bakış",
-                                        link: "/tr_TR/developer/networking/java/overview",
+                                        link: "/tr_tr/developer/networking/java/overview",
                                     },
                                     {
                                         text: "Paket Ekleme",
-                                        link: "/tr_TR/developer/networking/java/adding-packets",
+                                        link: "/tr_tr/developer/networking/java/adding-packets",
                                     },
                                     {
                                         text: "Kimlik Doğrulama",
-                                        link: "/tr_TR/developer/networking/java/authentication",
+                                        link: "/tr_tr/developer/networking/java/authentication",
                                     },
                                 ],
                             },
@@ -133,19 +145,19 @@ export const trTR = defineConfig({
                                 items: [
                                     {
                                         text: "Genel Bakış",
-                                        link: "/tr_TR/developer/networking/bedrock/overview",
+                                        link: "/tr_tr/developer/networking/bedrock/overview",
                                     },
                                     {
                                         text: "Paket Ekleme",
-                                        link: "/tr_TR/developer/networking/bedrock/adding-packets",
+                                        link: "/tr_tr/developer/networking/bedrock/adding-packets",
                                     },
                                     {
                                         text: "Kimlik Doğrulama",
-                                        link: "/tr_TR/developer/networking/bedrock/authentication",
+                                        link: "/tr_tr/developer/networking/bedrock/authentication",
                                     },
                                     {
                                         text: "NetherNet",
-                                        link: "/tr_TR/developer/networking/bedrock/nethernet",
+                                        link: "/tr_tr/developer/networking/bedrock/nethernet",
                                     },
                                 ],
                             },
@@ -155,29 +167,25 @@ export const trTR = defineConfig({
                                 items: [
                                     {
                                         text: "Genel Bakış",
-                                        link: "/tr_TR/developer/networking/proxy/",
+                                        link: "/tr_tr/developer/networking/proxy/",
                                     },
                                     {
                                         text: "BungeeCord",
-                                        link: "/tr_TR/developer/networking/proxy/bungeecord",
+                                        link: "/tr_tr/developer/networking/proxy/bungeecord",
                                     },
                                     {
                                         text: "Velocity",
-                                        link: "/tr_TR/developer/networking/proxy/velocity",
+                                        link: "/tr_tr/developer/networking/proxy/velocity",
                                     },
                                     {
                                         text: "Vine",
-                                        link: "/tr_TR/developer/networking/proxy/vine",
+                                        link: "/tr_tr/developer/networking/proxy/vine",
                                     },
                                 ],
                             },
                             {
                                 text: "Query (GameSpy4)",
-                                link: "/tr_TR/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/tr_TR/developer/networking/rcon",
+                                link: "/tr_tr/developer/networking/query",
                             },
                         ],
                     },
@@ -185,48 +193,48 @@ export const trTR = defineConfig({
                         text: "Bloklar",
                         collapsed: true,
                         items: [
-                            { text: "Genel Bakış", link: "/tr_TR/developer/blocks/" },
-                            { text: "Blok Ekleme", link: "/tr_TR/developer/blocks/adding-blocks" },
+                            { text: "Genel Bakış", link: "/tr_tr/developer/blocks/" },
+                            { text: "Blok Ekleme", link: "/tr_tr/developer/blocks/adding-blocks" },
                         ],
                     },
                     {
                         text: "Eşyalar",
                         collapsed: true,
                         items: [
-                            { text: "Genel Bakış", link: "/tr_TR/developer/items/" },
-                            { text: "Eşya Ekleme", link: "/tr_TR/developer/items/adding-items" },
+                            { text: "Genel Bakış", link: "/tr_tr/developer/items/" },
+                            { text: "Eşya Ekleme", link: "/tr_tr/developer/items/adding-items" },
                         ],
                     },
                     {
                         text: "Varlıklar",
                         collapsed: true,
                         items: [
-                            { text: "Genel Bakış & Hiyerarşi", link: "/tr_TR/developer/entities/" },
-                            { text: "Oluşum & Takip", link: "/tr_TR/developer/entities/spawning-and-tracking" },
-                            { text: "Yaratık Yapay Zekası & Hedefler", link: "/tr_TR/developer/entities/ai-and-mobs" },
+                            { text: "Genel Bakış & Hiyerarşi", link: "/tr_tr/developer/entities/" },
+                            { text: "Oluşum & Takip", link: "/tr_tr/developer/entities/spawning-and-tracking" },
+                            { text: "Yaratık Yapay Zekası & Hedefler", link: "/tr_tr/developer/entities/ai-and-mobs" },
                         ],
                     },
                     {
                         text: "Komutlar",
                         collapsed: true,
                         items: [
-                            { text: "Genel Bakış & Dağıtıcı", link: "/tr_TR/developer/commands/" },
-                            { text: "Komut Ekleme", link: "/tr_TR/developer/commands/adding-commands" },
-                            { text: "Argümanlar & Öneriler", link: "/tr_TR/developer/commands/arguments-and-suggestions" },
-                            { text: "Çalıştırma & Bağlam", link: "/tr_TR/developer/commands/execution-and-context" },
+                            { text: "Genel Bakış & Dağıtıcı", link: "/tr_tr/developer/commands/" },
+                            { text: "Komut Ekleme", link: "/tr_tr/developer/commands/adding-commands" },
+                            { text: "Argümanlar & Öneriler", link: "/tr_tr/developer/commands/arguments-and-suggestions" },
+                            { text: "Çalıştırma & Bağlam", link: "/tr_tr/developer/commands/execution-and-context" },
                         ],
                     },
                     {
                         text: "Eklenti Motoru",
                         collapsed: true,
                         items: [
-                            { text: "Genel Bakış", link: "/tr_TR/developer/plugins/" },
-                            { text: "Eklenti Yükleyici Ekleme", link: "/tr_TR/developer/plugins/loaders" },
-                            { text: "WASM İmzalama & Doğrulama", link: "/tr_TR/developer/plugins/wasm-signing" },
+                            { text: "Genel Bakış", link: "/tr_tr/developer/plugins/" },
+                            { text: "Eklenti Yükleyici Ekleme", link: "/tr_tr/developer/plugins/loaders" },
+                            { text: "WASM İmzalama & Doğrulama", link: "/tr_tr/developer/plugins/wasm-signing" },
                         ],
                     },
-                    { text: "Dünya Motoru", link: "/tr_TR/developer/world" },
-                    { text: "Mobil Geliştirme", link: "/tr_TR/developer/mobile" },
+                    { text: "Dünya Motoru", link: "/tr_tr/developer/world" },
+                    { text: "Mobil Geliştirme", link: "/tr_tr/developer/mobile" },
                 ],
             },
             {
@@ -234,7 +242,7 @@ export const trTR = defineConfig({
                 items: [
                     {
                         text: "Giriş",
-                        link: "/tr_TR/plugin-dev/introduction",
+                        link: "/tr_tr/plugin-dev/introduction",
                     },
                     {
                         text: "Bukkit'ten Geçiş",
@@ -242,23 +250,23 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Genel Bakış",
-                                link: "/tr_TR/plugin-dev/migrating-from-bukkit/",
+                                link: "/tr_tr/plugin-dev/migrating-from-bukkit/",
                             },
                             {
                                 text: "Komutlar",
-                                link: "/tr_TR/plugin-dev/migrating-from-bukkit/commands",
+                                link: "/tr_tr/plugin-dev/migrating-from-bukkit/commands",
                             },
                             {
                                 text: "Olaylar (Events)",
-                                link: "/tr_TR/plugin-dev/migrating-from-bukkit/events",
+                                link: "/tr_tr/plugin-dev/migrating-from-bukkit/events",
                             },
                             {
                                 text: "Envanterler & Arayüzler",
-                                link: "/tr_TR/plugin-dev/migrating-from-bukkit/inventories",
+                                link: "/tr_tr/plugin-dev/migrating-from-bukkit/inventories",
                             },
                             {
                                 text: "Yapılandırma & Veri",
-                                link: "/tr_TR/plugin-dev/migrating-from-bukkit/configuration",
+                                link: "/tr_tr/plugin-dev/migrating-from-bukkit/configuration",
                             },
                         ],
                     },
@@ -268,32 +276,36 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Proje Oluşturma",
-                                link: "/tr_TR/plugin-dev/rust/creating-project",
+                                link: "/tr_tr/plugin-dev/rust/creating-project",
                             },
                             {
                                 text: "Temel Mantık",
-                                link: "/tr_TR/plugin-dev/rust/basic-logic",
+                                link: "/tr_tr/plugin-dev/rust/basic-logic",
                             },
                             {
                                 text: "Olaylar (Events)",
-                                link: "/tr_TR/plugin-dev/rust/events",
+                                link: "/tr_tr/plugin-dev/rust/events",
                             },
                             {
                                 text: "Komutlar",
                                 items: [
                                     {
                                         text: "İlk Komut",
-                                        link: "/tr_TR/plugin-dev/rust/command/first-command",
+                                        link: "/tr_tr/plugin-dev/rust/command/first-command",
                                     },
                                     {
                                         text: "Taş-Kağıt-Makas",
-                                        link: "/tr_TR/plugin-dev/rust/command/rock-paper-scissors",
+                                        link: "/tr_tr/plugin-dev/rust/command/rock-paper-scissors",
                                     },
                                 ],
                             },
                             {
+                                text: "Scheduling Tasks",
+                                link: "/tr_tr/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "Lisanslama & Güncellemeler",
-                                link: "/tr_TR/plugin-dev/rust/plugin-utils",
+                                link: "/tr_tr/plugin-dev/rust/plugin-utils",
                             },
                         ],
                     },
@@ -303,11 +315,11 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/java/quick-start",
+                                link: "/tr_tr/plugin-dev/java/quick-start",
                             },
                             {
                                 text: "İlk Komut",
-                                link: "/tr_TR/plugin-dev/java/first-command",
+                                link: "/tr_tr/plugin-dev/java/first-command",
                             },
                         ],
                     },
@@ -317,19 +329,19 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/python/quick-start",
+                                link: "/tr_tr/plugin-dev/python/quick-start",
                             },
                             {
                                 text: "Temel Mantık",
-                                link: "/tr_TR/plugin-dev/python/basic-logic",
+                                link: "/tr_tr/plugin-dev/python/basic-logic",
                             },
                             {
                                 text: "İlk Komut",
-                                link: "/tr_TR/plugin-dev/python/first-command",
+                                link: "/tr_tr/plugin-dev/python/first-command",
                             },
                             {
                                 text: "Olaylar (Events)",
-                                link: "/tr_TR/plugin-dev/python/events",
+                                link: "/tr_tr/plugin-dev/python/events",
                             },
                         ],
                     },
@@ -339,11 +351,11 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/csharp/quick-start",
+                                link: "/tr_tr/plugin-dev/csharp/quick-start",
                             },
                             {
                                 text: "İlk Komut",
-                                link: "/tr_TR/plugin-dev/csharp/first-command",
+                                link: "/tr_tr/plugin-dev/csharp/first-command",
                             },
                         ],
                     },
@@ -353,11 +365,11 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/c/quick-start",
+                                link: "/tr_tr/plugin-dev/c/quick-start",
                             },
                             {
                                 text: "İlk Komut",
-                                link: "/tr_TR/plugin-dev/c/first-command",
+                                link: "/tr_tr/plugin-dev/c/first-command",
                             },
                         ],
                     },
@@ -367,15 +379,15 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/go/quick-start",
+                                link: "/tr_tr/plugin-dev/go/quick-start",
                             },
                             {
                                 text: "Temel Mantık",
-                                link: "/tr_TR/plugin-dev/go/basic-logic",
+                                link: "/tr_tr/plugin-dev/go/basic-logic",
                             },
                             {
                                 text: "İlk Komut",
-                                link: "/tr_TR/plugin-dev/go/first-command",
+                                link: "/tr_tr/plugin-dev/go/first-command",
                             },
                         ],
                     },
@@ -385,11 +397,31 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/kotlin/quick-start",
+                                link: "/tr_tr/plugin-dev/kotlin/quick-start",
+                            },
+                            {
+                                text: "API Overview",
+                                link: "/tr_tr/plugin-dev/kotlin/api-overview",
+                            },
+                            {
+                                text: "Callback Reference",
+                                link: "/tr_tr/plugin-dev/kotlin/callbacks",
+                            },
+                            {
+                                text: "Interface Map",
+                                link: "/tr_tr/plugin-dev/kotlin/interfaces",
+                            },
+                            {
+                                text: "Tasks",
+                                link: "/tr_tr/plugin-dev/kotlin/tasks",
+                            },
+                            {
+                                text: "Events",
+                                link: "/tr_tr/plugin-dev/kotlin/events",
                             },
                             {
                                 text: "İlk Komut",
-                                link: "/tr_TR/plugin-dev/kotlin/first-command",
+                                link: "/tr_tr/plugin-dev/kotlin/first-command",
                             },
                         ],
                     },
@@ -399,7 +431,7 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/d/quick-start",
+                                link: "/tr_tr/plugin-dev/d/quick-start",
                             },
                         ],
                     },
@@ -409,71 +441,71 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/zig/quick-start",
+                                link: "/tr_tr/plugin-dev/zig/quick-start",
                             },
                             {
                                 text: "API v0.1’den v0.2’ye geçiş",
-                                link: "/tr_TR/plugin-dev/zig/migration",
+                                link: "/tr_tr/plugin-dev/zig/migration",
                             },
                             {
                                 text: "Senkron ve asenkron çağrılar",
-                                link: "/tr_TR/plugin-dev/zig/async",
+                                link: "/tr_tr/plugin-dev/zig/async",
                             },
                             {
                                 text: "Eklenti nasıl çalışır?",
-                                link: "/tr_TR/plugin-dev/zig/runtime",
+                                link: "/tr_tr/plugin-dev/zig/runtime",
                             },
                             {
                                 text: "GameTest",
-                                link: "/tr_TR/plugin-dev/zig/gametest",
+                                link: "/tr_tr/plugin-dev/zig/gametest",
                             },
                             {
                                 text: "Olaylar",
-                                link: "/tr_TR/plugin-dev/zig/events",
+                                link: "/tr_tr/plugin-dev/zig/events",
                             },
                             {
                                 text: "Komutlar",
-                                link: "/tr_TR/plugin-dev/zig/commands",
+                                link: "/tr_tr/plugin-dev/zig/commands",
                             },
                             {
                                 text: "Metin",
-                                link: "/tr_TR/plugin-dev/zig/text",
+                                link: "/tr_tr/plugin-dev/zig/text",
                             },
                             {
                                 text: "Menüler",
-                                link: "/tr_TR/plugin-dev/zig/menus",
+                                link: "/tr_tr/plugin-dev/zig/menus",
                             },
                             {
                                 text: "Sohbette soru sorma",
-                                link: "/tr_TR/plugin-dev/zig/prompts",
+                                link: "/tr_tr/plugin-dev/zig/prompts",
                             },
                             {
                                 text: "Eşyalar",
-                                link: "/tr_TR/plugin-dev/zig/items",
+                                link: "/tr_tr/plugin-dev/zig/items",
                             },
                             {
                                 text: "Zamanlanmış görevler",
-                                link: "/tr_TR/plugin-dev/zig/scheduling",
+                                link: "/tr_tr/plugin-dev/zig/scheduling",
                             },
                             {
                                 text: "Dosyalar ve ayarlar",
-                                link: "/tr_TR/plugin-dev/zig/files",
+                                link: "/tr_tr/plugin-dev/zig/files",
                             },
                             {
                                 text: "Oyuncu verileri",
-                                link: "/tr_TR/plugin-dev/zig/player-data",
+                                link: "/tr_tr/plugin-dev/zig/player-data",
                             },
                             {
                                 text: "Ağ işlemleri",
-                                link: "/tr_TR/plugin-dev/zig/networking",
+                                link: "/tr_tr/plugin-dev/zig/networking",
                             },
                             {
                                 text: "Kaynaklar ve bellek",
-                                link: "/tr_TR/plugin-dev/zig/memory",
+                                link: "/tr_tr/plugin-dev/zig/memory",
                             },
                             {
                                 text: "Sürüm geçmişi",
-                                link: "/tr_TR/plugin-dev/zig/changelog",
+                                link: "/tr_tr/plugin-dev/zig/changelog",
                             },
                         ],
                     },
@@ -483,7 +515,19 @@ export const trTR = defineConfig({
                         items: [
                             {
                                 text: "Hızlı Başlangıç",
-                                link: "/tr_TR/plugin-dev/typescript/quick-start",
+                                link: "/tr_tr/plugin-dev/typescript/quick-start",
+                            },
+                            {
+                                text: "Basic Logic",
+                                link: "/tr_tr/plugin-dev/typescript/basic-logic",
+                            },
+                            {
+                                text: "First Command",
+                                link: "/tr_tr/plugin-dev/typescript/first-command",
+                            },
+                            {
+                                text: "Events",
+                                link: "/tr_tr/plugin-dev/typescript/events",
                             },
                         ],
                     },
@@ -494,7 +538,7 @@ export const trTR = defineConfig({
                 items: [
                     {
                         text: "Yaygın Sorunlar",
-                        link: "/tr_TR/troubleshooting/common_issues",
+                        link: "/tr_tr/troubleshooting/common_issues",
                     },
                 ],
             },

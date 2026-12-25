@@ -16,7 +16,7 @@
 
 你可以在[預發布下載頁面](https://pumpkinmc.org/download)下載預構建的二進制檔案。
 
-## 從原始碼構建（Rust）
+## 從原始碼構建（Rust） {#build-from-source-rust}
 
 要編譯 Pumpkin，請確保已安裝 [Rust](https://www.rust-lang.org/tools/install)。
 
@@ -31,7 +31,7 @@ cd Pumpkin
 
 3. 執行：
 
-> [!NOTE]
+> [!NOTE] 注意
 > 由於發布構建會進行大量優化，構建過程可能需要一些時間。
 
 ```shell
@@ -44,7 +44,7 @@ cargo run --release
 RUSTFLAGS='-C target-cpu=native' cargo run --release
 ```
 
-> [!NOTE]
+> [!NOTE] 注意
 > 要連線（進入）你在同一臺本地系統上自行託管的伺服器（例如，在 Linux 上使用 Prism 啟動器登入並執行 Minecraft，同時使用 Pumpkin 託管伺服器），你可能需要依次選擇“多人遊戲”→“新增伺服器”→“伺服器位址”，並將“localhost:25565”用作伺服器位址，儘管終端的伺服器執行輸出中不會列出該位址。
 ```text
 localhost:25565
@@ -52,7 +52,7 @@ localhost:25565
 
 ## Docker
 
-> [!IMPORTANT]
+> [!IMPORTANT] 重要
 > Docker 支援目前處於實驗階段。
 
 如果尚未安裝，你需要先[安裝 Docker](https://docs.docker.com/engine/install/)。安裝 Docker 後，可以執行以下指令啟動伺服器：
@@ -88,7 +88,7 @@ Pumpkin 以 `pumpkin-mc` 軟件包的形式收錄於 [nixpkgs](https://github.co
 nix run nixpkgs#pumpkin-mc
 ```
 
-### NixOS 模組
+### NixOS 模組 {#nixos-module}
 
 將以下內容新增到你的 `configuration.nix`：
 
@@ -99,10 +99,10 @@ services.pumpkin-mc = {
 };
 ```
 
-這會在 `/var/lib/pumpkin-mc` 下以經過安全加固的 systemd 服務執行 Pumpkin（`DynamicUser`、`ProtectSystem = "strict"`，無額外權能）。該模組為 `pumpkin.toml` 中的大部分設定提供了帶類型的選項，包括 Java/基岩版/RCON/Query/代理網絡、白名單、世界儲存、日誌、PVP 等，另有一個 `settings` 自由格式選項，可用於尚未覆蓋的設定。
+這會在 `/var/lib/pumpkin-mc` 下以經過安全加固的 systemd 服務執行 Pumpkin（`DynamicUser`、`ProtectSystem = "strict"`，無額外權能）。該模組為 `pumpkin.toml` 中的大部分設定提供了帶類型的選項，包括 Java/基岩版/Query/代理網絡、白名單、世界儲存、日誌、PVP 等，另有一個 `settings` 自由格式選項，可用於尚未覆蓋的設定。
 
-> [!NOTE]
-> RCON 密碼和 Velocity 轉發金鑰會在服務啟動時從檔案中讀取（透過 `rcon.passwordFile` / `proxy.velocity.secretFile`），而不會儲存在 Nix store 中，因此可與 `sops-nix` 或 `agenix` 等金鑰管理器配合使用。
+> [!NOTE] 注意
+> Velocity 轉發金鑰會在服務啟動時從檔案中讀取（透過 `proxy.velocity.secretFile`），而不會儲存在 Nix store 中，因此可與 `sops-nix` 或 `agenix` 等金鑰管理器配合使用。
 
 完整選項列表請參閱[模組原始碼](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix)，或執行：
 

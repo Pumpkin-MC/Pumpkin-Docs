@@ -1,27 +1,27 @@
-# WASM Plugin Signing & Verification
+# WASM プラグインの署名と検証
 
-Pumpkin implements a cryptographic signing and license verification system for WebAssembly plugins. This ensures plugin integrity, authenticates author identity, and protects verified or marketplace plugins against unauthorized tampering.
+Pumpkin は WebAssembly プラグイン向けの暗号学的署名およびライセンス検証システムを実装しています。これによりプラグインの完全性を保証し、作者の ID を認証し、検証済みまたはマーケットプレイスのプラグインを不正な改ざんから保護します。
 
-The signing subsystem is implemented in [`crates/pumpkin/src/plugin/loader/wasm/wasm_host/signature.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/plugin/loader/wasm/wasm_host/signature.rs) based on the **W3C `wasmsign2`** specification using custom WebAssembly sections.
-
----
-
-## Why Sign WebAssembly Plugins?
-
-- **Tamper Protection**: Ensures that compiled bytecode has not been injected with malicious logic after compilation.
-- **Author Identity**: Authenticates that a plugin was built and released by a verified developer.
-- **Marketplace Licensing**: Validates license keys and entitlements for plugins distributed through the official [Pumpkin Marketplace](https://market.pumpkinmc.org).
+署名サブシステムは [`crates/pumpkin/src/plugin/loader/wasm/wasm_host/signature.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/plugin/loader/wasm/wasm_host/signature.rs) に、カスタム WebAssembly セクションを使用する **W3C `wasmsign2`** 仕様に基づいて実装されています。
 
 ---
 
-## Custom Sections in the WASM Binary
+## なぜ WebAssembly プラグインに署名するのか？
 
-Pumpkin embeds signing and verification metadata directly into two standard WebAssembly custom sections:
-- **`pumpkin.metadata`**: Stores developer, publication, and license claims in JSON format.
-- **`wasm_signature`**: Stores the cryptographic signature envelope compliant with the W3C `wasmsign2` standard.
+- **改ざん防止**: コンパイル後のバイトコードに悪意のあるロジックが注入されていないことを保証します。
+- **作者の ID**: プラグインが検証済みの開発者によってビルドおよびリリースされたことを認証します。
+- **マーケットプレイスのライセンス**: 公式の [Pumpkin Marketplace](https://market.pumpkinmc.org) で配布されるプラグインのライセンスキーと権利を検証します。
 
-### 1. `pumpkin.metadata` Section
-Contains a JSON string holding publication and license claims:
+---
+
+## WASM バイナリのカスタムセクション
+
+Pumpkin は署名と検証のメタデータを、2 つの標準的な WebAssembly カスタムセクションに直接埋め込みます:
+- **`pumpkin.metadata`**: 開発者、公開、ライセンスのクレームを JSON 形式で格納します。
+- **`wasm_signature`**: W3C `wasmsign2` 標準に準拠した暗号学的署名エンベロープを格納します。
+
+### 1. `pumpkin.metadata` セクション
+公開とライセンスのクレームを保持する JSON 文字列を含みます:
 
 ```json
 {
@@ -38,8 +38,8 @@ Contains a JSON string holding publication and license claims:
 }
 ```
 
-### 2. `wasm_signature` Section
-Follows the W3C `wasmsign2` envelope structure:
+### 2. `wasm_signature` セクション
+W3C `wasmsign2` のエンベロープ構造に従います:
 
 ```json
 {
@@ -52,35 +52,35 @@ Follows the W3C `wasmsign2` envelope structure:
 
 ---
 
-## The Signing Pipeline
+## 署名パイプライン
 
-The signing process guarantees integrity by hashing and signing the clean WebAssembly bytecode combined with the metadata claims:
+署名プロセスは、クリーンな WebAssembly バイトコードとメタデータのクレームを結合したものをハッシュ化して署名することで完全性を保証します:
 
-### Signing Algorithm Steps
-1. **Sanitization (`strip_pumpkin_sections`)**: Uses [`wasmparser`](https://docs.rs/wasmparser/) to strip any preexisting `pumpkin.metadata` or `wasm_signature` custom sections to avoid recursion.
-2. **Payload Construction**:
+### 署名アルゴリズムの手順
+1. **サニタイズ（`strip_pumpkin_sections`）**: [`wasmparser`](https://docs.rs/wasmparser/) を使用して、既存の `pumpkin.metadata` または `wasm_signature` カスタムセクションを削除し、再帰を防ぎます。
+2. **ペイロードの構築**:
    ```rust
    let mut sign_payload = Vec::new();
    sign_payload.extend_from_slice(&clean_wasm);
    sign_payload.extend_from_slice(&metadata_json);
    ```
-3. **Ed25519 Signature**: The payload is signed using [`ed25519-dalek`](https://docs.rs/ed25519-dalek/) with the developer's 32-byte secret key.
-4. **Encoding**: Uses [`wasm-encoder`](https://docs.rs/wasm-encoder/) to append the `pumpkin.metadata` and `wasm_signature` custom sections to the clean binary.
+3. **Ed25519 署名**: ペイロードは開発者の 32 バイト秘密鍵を使用して [`ed25519-dalek`](https://docs.rs/ed25519-dalek/) で署名されます。
+4. **エンコード**: [`wasm-encoder`](https://docs.rs/wasm-encoder/) を使用して、クリーンなバイナリに `pumpkin.metadata` と `wasm_signature` カスタムセクションを追加します。
 
 ---
 
-## The Verification Pipeline
+## 検証パイプライン
 
-When Pumpkin boots and loads a WebAssembly plugin, the verification sequence executes before the plugin is instantiated:
+Pumpkin が起動して WebAssembly プラグインをロードすると、プラグインがインスタンス化される前に検証シーケンスが実行されます:
 
-1. **Custom Section Extraction**: The `WasmPluginLoader` scans the binary for `pumpkin.metadata` and `wasm_signature`.
-2. **Key Retrieval**:
-   - If the plugin is marked as marketplace-verified, Pumpkin verifies the public key against the Marketplace Public Key Endpoint (`https://market.pumpkinmc.org/api/v1/rest/public-key`).
-   - If signed by an independent developer, the key is matched against trusted developer keys configured in `pumpkin.toml`.
-3. **Bytecode Verification**:
-   - Pumpkin strips the custom sections from the loaded binary to recover the original `clean_wasm`.
-   - Reconstructs the payload `(clean_wasm + metadata_json)`.
-   - Verifies the signature using `verifying_key.verify(&payload, &signature)`.
-4. **License & Integrity Validation**:
-   - If verification succeeds, Wasmtime instantiates the plugin safely.
-   - If verification fails or the signature is invalid, loading is aborted with an error, protecting the server from running compromised code.
+1. **カスタムセクションの抽出**: `WasmPluginLoader` がバイナリ内の `pumpkin.metadata` と `wasm_signature` をスキャンします。
+2. **鍵の取得**:
+   - プラグインがマーケットプレイス検証済みとしてマークされている場合、Pumpkin はマーケットプレイス公開鍵エンドポイント（`https://market.pumpkinmc.org/api/v1/rest/public-key`）に対して公開鍵を検証します。
+   - 独立した開発者によって署名されている場合、鍵は `pumpkin.toml` で設定された信頼できる開発者鍵と照合されます。
+3. **バイトコードの検証**:
+   - Pumpkin はロードされたバイナリからカスタムセクションを削除して、元の `clean_wasm` を復元します。
+   - ペイロード `(clean_wasm + metadata_json)` を再構築します。
+   - `verifying_key.verify(&payload, &signature)` を使用して署名を検証します。
+4. **ライセンスと完全性の検証**:
+   - 検証が成功すると、Wasmtime はプラグインを安全にインスタンス化します。
+   - 検証が失敗した場合、または署名が無効な場合、ロードはエラーで中止され、侵害されたコードを実行することを防ぎます。

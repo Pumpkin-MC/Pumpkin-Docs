@@ -1,8 +1,8 @@
-# Compression
+# 圧縮
 
-Packet compression reduces bandwidth usage for both Java and Bedrock clients. In `pumpkin.toml`, compression is configured independently for Java and Bedrock networking, as well as world chunk compression.
+パケット圧縮は Java と Bedrock の両方のクライアントの帯域使用量を削減します。`pumpkin.toml` では、Java と Bedrock のネットワーキング、およびワールドのチャンク圧縮について個別に圧縮を設定できます。
 
-## Network Compression
+## ネットワーク圧縮
 
 ### Java Edition
 
@@ -30,19 +30,22 @@ level = 4
 
 :::
 
-### Configuration Options
+### 設定オプション
 
-- **`enabled`**: Enables network packet compression.
-- **`threshold`**: Minimum packet payload size (in bytes) required before triggering compression.
-- **`level`**: Compression level (0 to 9, where higher values trade CPU time for smaller packet sizes).
+- **`enabled`**: ネットワークパケットの圧縮を有効にします。
+- **`threshold`**: 圧縮をトリガーする前に必要な最小パケットペイロードサイズ (バイト単位)。
+- **`level`**: 圧縮レベル (0〜9。値が大きいほど CPU 時間と引き換えにパケットサイズを小さくします)。
 
-## World Chunk Compression
+## ワールドチャンク圧縮
 
-Chunk compression settings control how stored world chunk data is compressed on disk.
+チャンク圧縮設定は、`[world.chunk]` が `type = "anvil"` で設定されている場合に、保存されたワールドチャンクデータがディスク上でどのように圧縮されるかを制御します (デフォルトのチャンク形式は `"pump"` です)。
 
 :::code-group
 
 ```toml [pumpkin.toml]
+[world.chunk]
+type = "anvil"
+
 [world.chunk.compression]
 algorithm = "LZ4"
 level = 6
@@ -50,5 +53,5 @@ level = 6
 
 :::
 
-- **`algorithm`**: Compression algorithm used for chunk data. Supported options are `"LZ4"`, `"ZLib"`, `"GZip"`, and `"Custom"` (default: `"LZ4"`).
-- **`level`**: Compression level for chunk data (default: `6`).
+- **`algorithm`**: チャンクデータに使用される圧縮アルゴリズム。サポートされるオプションは `"LZ4"`, `"ZLib"`, `"GZip"`, `"Custom"` (デフォルト: `"LZ4"`)。
+- **`level`**: チャンクデータの圧縮レベル (デフォルト: `6`)。

@@ -1,6 +1,6 @@
-# Creating Your First Command
+# 最初のコマンドを作成する
 
-This guide extends the plugin from the [Quick Start](./quick-start) by registering a `/hello` command (with a `/hello world` subcommand) using Brigadier-style chaining.
+このガイドでは、[クイックスタート](./quick-start)のプラグインに、Brigadier 形式のチェーンを使用して `/hello` コマンド（`/hello world` サブコマンド付き）を登録します。
 
 ```java [src/main/java/example/ExamplePlugin.java]
 package example;
@@ -72,10 +72,10 @@ public class ExamplePlugin extends PumpkinPlugin {
 }
 ```
 
-## How it works
+## 仕組み
 
-1. **Permission registration**: Permission nodes must use your plugin's `metadata().name` as their namespace (for example, `my-java-plugin:command.hello`). Setting `Permission.PermissionDefault.allow()` allows players and the console to run `/hello` by default.
-2. **Brigadier-style chaining**: `Command.Command_`, `Command.CommandNode`, and `Text.TextComponent` are generated with chainable methods, so `.then(...)`, `.colorNamed(...)`, and `.bold(...)` can be chained directly on the WIT types.
-3. **Lambda handlers**: `execute(...)` (and `suggest(...)` for argument completions) allocates a handler ID automatically and dispatches incoming calls in `PumpkinPlugin.handleCommand(...)`, so you do not need to manage handler IDs or override `handleCommand` manually.
+1. **権限の登録**: 権限ノードは、プラグインの `metadata().name` を名前空間として使用する必要があります（例: `my-java-plugin:command.hello`）。`Permission.PermissionDefault.allow()` を設定すると、プレイヤーとコンソールがデフォルトで `/hello` を実行できるようになります。
+2. **Brigadier 形式のチェーン**: `Command.Command_`、`Command.CommandNode`、`Text.TextComponent` はチェーン可能なメソッド付きで生成されるため、`.then(...)`、`.colorNamed(...)`、`.bold(...)` を WIT 型に対して直接チェーンできます。
+3. **ラムダハンドラー**: `execute(...)`（引数補完用の `suggest(...)` も同様）はハンドラー ID を自動的に割り当て、`PumpkinPlugin.handleCommand(...)` で受信呼び出しをディスパッチするため、ハンドラー ID の管理や `handleCommand` の手動オーバーライドは不要です。
 
-Build the plugin with `./gradlew build`, copy `build/my-java-plugin.wasm` into your Pumpkin server's `plugins/` folder, and run `hello` or `hello world` in the server console (or `/hello` in-game).
+`./gradlew build` でプラグインをビルドし、`build/my-java-plugin.wasm` を Pumpkin サーバーの `plugins/` フォルダーにコピーして、サーバーコンソールで `hello` または `hello world` を実行します（ゲーム内では `/hello`）。

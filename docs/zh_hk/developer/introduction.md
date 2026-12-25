@@ -34,7 +34,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 | **[資料提取器](/zh_hk/developer/extractor)** | 透過我們的 Fabric 模組提取硬編碼的原版 Minecraft 註冊表、邊界框和封包結構。 |
 | **[網絡概述](/zh_hk/developer/networking/)** | 核心網絡架構、傳輸方式和多版本支援。 |
 | **[Java 版網絡](/zh_hk/developer/networking/java/overview)** | 協定狀態、[新增封包](/zh_hk/developer/networking/java/adding-packets)和[身份驗證](/zh_hk/developer/networking/java/authentication)。 |
-| **[基岩版網絡](/zh_hk/developer/networking/bedrock/overview)** | RakNet/NetherNet 傳輸、[新增封包](/zh_hk/developer/networking/bedrock/adding-packets)、[身份驗證](/zh_hk/developer/networking/bedrock/authentication)和 [NetherNet](/zh_hk/developer/networking/bedrock/nethernet)。 |
+| **[基岩版網絡](/zh_hk/developer/networking/bedrock/overview)** | NetherNet 傳輸、[新增封包](/zh_hk/developer/networking/bedrock/adding-packets)、[身份驗證](/zh_hk/developer/networking/bedrock/authentication)和 [NetherNet](/zh_hk/developer/networking/bedrock/nethernet)。 |
 | **[代理轉發](/zh_hk/developer/networking/proxy/)** | 為 [BungeeCord](/zh_hk/developer/networking/proxy/bungeecord)、[Velocity](/zh_hk/developer/networking/proxy/velocity) 和 [Vine](/zh_hk/developer/networking/proxy/vine) 提供安全的玩家資訊轉發。 |
 | **[Query 協定](/zh_hk/developer/networking/query)** | 面向外部監控機器人和伺服器列表的 GameSpy4 UDP 查詢實現。 |
 | **[方塊](/zh_hk/developer/blocks/)** | 方塊架構、方塊狀態、碰撞、屬性以及[新增方塊行為](/zh_hk/developer/blocks/adding-blocks)。 |
@@ -42,7 +42,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 | **[實體與生物](/zh_hk/developer/entities/)** | 實體 trait 層次結構、[生成與追蹤](/zh_hk/developer/entities/spawning-and-tracking)，以及[生物 AI 與路徑尋找](/zh_hk/developer/entities/ai-and-mobs)。 |
 | **[指令](/zh_hk/developer/commands/)** | 純 Rust 的 Brigadier 指令樹、[新增指令](/zh_hk/developer/commands/adding-commands)、[參數與建議](/zh_hk/developer/commands/arguments-and-suggestions)，以及[執行上下文](/zh_hk/developer/commands/execution-and-context)。 |
 | **[插件引擎](/zh_hk/developer/plugins/)** | 內部插件引擎架構、[新增插件載入器](/zh_hk/developer/plugins/loaders)，以及 [WASM 簽名與許可](/zh_hk/developer/plugins/wasm-signing)。 |
-| **[世界引擎與格式](/zh_hk/developer/world)** | 區塊載入、儲存、Anvil/Linear/Slime/Pump 格式、地形生成和光照。 |
+| **[世界引擎與格式](/zh_hk/developer/world)** | 區塊載入、儲存、Anvil/Linear/Pump 格式、Slime（待實作）、地形生成和光照。 |
 | **[程式碼生成](/zh_hk/developer/codegen)** | `tools/pumpkin-codegen` 如何處理原版 Minecraft 資料並生成 `pumpkin-data`。 |
 | **[移植 Minecraft 版本](/zh_hk/developer/porting-versions)** | 升級 Pumpkin 的端到端指南：資料提取、資源與資料包、程式碼生成、編譯器修復、新的方塊/物品/實體邏輯，以及 ViaVersion 重對映。 |
 | **[流動裝置開發](/zh_hk/developer/mobile)** | 在 Android（Termux）等流動裝置環境中開發和編譯 Pumpkin。 |
@@ -51,7 +51,7 @@ Pumpkin 建立在以下幾項基礎工程原則之上：
 
 ## 插件開發與核心開發
 
-> [!NOTE]
+> [!NOTE] 注意
 > 如果你希望開發用於擴充 Pumpkin 的第三方插件，而不是為伺服器本身做貢獻，請查閱專門的 **[插件開發](/zh_hk/plugin-dev/introduction)** 章節。
 >
-> 依託我們的 WebAssembly（Wasmtime）執行階段和 WIT 界面，Pumpkin 支援使用 **Rust**、**Python**、**C#**、**C**、**Go** 和 **Kotlin** 編寫插件。
+> 依託我們的 WebAssembly（Wasmtime）執行階段和 WIT 界面，Pumpkin 支援使用 **Rust**、**Java**、**Python**、**C#**、**C**、**Go**、**Kotlin**、**D**、**Zig** 和 **TypeScript** 編寫插件。

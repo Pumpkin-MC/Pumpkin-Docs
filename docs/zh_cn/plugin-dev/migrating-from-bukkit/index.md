@@ -8,7 +8,7 @@
 
 | 概念 | Bukkit / Spigot / Paper | Pumpkin |
 | :--- | :--- | :--- |
-| **语言支持** | Java / Kotlin / Scala（JVM） | Rust、Python、Kotlin、C#、Go、C |
+| **语言支持** | Java / Kotlin / Scala（JVM） | Rust、Java、Python、Kotlin、C#、Go、C、D、Zig、TypeScript |
 | **二进制输出** | `.jar` Java 归档文件 | `.wasm` WebAssembly 组件 |
 | **插件描述符** | `plugin.yml` 文件 | 以编程方式定义的 `PluginMetadata` 结构体 |
 | **生命周期钩子** | `onEnable()` / `onDisable()` | `on_load(context)` / `on_unload(context)` |

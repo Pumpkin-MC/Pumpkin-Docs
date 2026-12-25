@@ -1,9 +1,10 @@
 # 物品
 
-`pumpkin.item` 可以通过结构体字面量构建物品堆叠，在之后识别插件自己的物品，并向玩家给予或收取物品。
+`pumpkin.item` 可以从结构体字面量构建物品堆叠，之后识别插件自己的物品，并向玩家给予或收取物品。
 
 ## 构建物品
 
+<!-- #region example -->
 ```zig
 const item = pumpkin.item;
 
@@ -22,6 +23,7 @@ const sword = item.build(.{
 });
 _ = item.give(player, sword);
 ```
+<!-- #endregion example -->
 
 只有 `id` 是必需的。`item.Spec` 的字段如下：
 
@@ -42,7 +44,7 @@ _ = item.give(player, sword);
 | `custom_model_data` | 资源包用来选择模型的数字。 |
 | `data` | 插件存储在物品上的值，见下文。 |
 
-菜单图标也是 `item.Spec`，因此[菜单](./menus)按钮可以显示 `build` 能构建的任何内容。没有 `id` 的修饰符会使用 `<plugin>:<attribute>`；ID 相同的修饰符会相互替换。
+菜单图标也是 `item.Spec`，因此[菜单](./menus)按钮可以显示 `build` 能构建出的任何内容。没有 `id` 的修饰符使用 `<plugin>:<attribute>`；id 相同的修饰符会相互替换。
 
 ## 识别自己的物品
 
@@ -100,17 +102,17 @@ if (!item.take(player, .{ .id = "minecraft:bread" }, 5)) return cmd.fail("you ne
 
 `match` 可以按 ID 选择物品，如 `.{ .id = "minecraft:bread" }`，也可以按存储值选择，如 `.{ .data = .{ .key = "id", .value = .{ .string = "excalibur" } } }`。ID 可以带 `minecraft:` 命名空间，也可以不带。
 
-背包只能放下 3 件时发放 10 件，`give` 会消耗物品堆并返回 `7`。只补发剩下的 7 件，或退还相应款项。`take` 在数量不足时不会取走任何物品。
+**测试接近装满的物品栏。** 物品栏只能再放 3 件时，给予 10 件匹配的物品。`give` 会返回 `7` 并消耗该堆叠。重试原来的 10 件会重复给予前 3 件。请记录仍欠的 7 件，或退还那部分购买费用。相比之下，`take` 会在移除任何物品之前检查完整数量。
 
 ## 直接使用物品 API
 
 `build` 返回 `pumpkin.item.ItemStack`，即插件 API 的物品句柄。它的方法（例如 `getRegistryKey`、`getCount`、`getEnchantments` 和 `getLore`）可用于来自任何位置的物品堆叠，包括事件和物品栏。
 
-`item.copy(stack)` 调用主机的 `clone()`。`item.canStack(a, b)` 调用 `a.isSimilar(b.clone())`，因为原始方法会消耗参数。两个原始句柄仍可使用。
+`item.copy(stack)` 调用主机的 `clone()`。`item.canStack(a, b)` 调用 `a.isSimilar(b.clone())`，因为原始方法会消耗参数。两个辅助函数都会让原始句柄保持可用。
 
-`examples/items.zig`综合运用了上述所有功能：一把可以识别和升级的剑、分散到多个槽位的面包，以及一笔交易。
+`examples/items.zig` 综合运用了上述所有功能：一把可以识别和升级的剑、分散到多个槽位的面包，以及一笔交易。
 
-## 设置物品数据样式与共享物品数据
+## 设置样式与共享物品数据
 
 在规范上设置 `italic`，为名称和描述指定默认值，并使用片段样式进行单独覆盖。当两个加成影响同一属性时，请为修饰符指定不同的 ID：
 

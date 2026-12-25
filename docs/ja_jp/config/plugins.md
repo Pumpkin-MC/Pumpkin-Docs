@@ -18,7 +18,7 @@ inherit_env = false
 loopback_only = false
 verify_signatures = true
 
-# 任意のプラグインごとのオーバーライド
+# Optional per-plugin overrides
 [plugins.overrides.my_plugin]
 enabled = true
 allow_unsigned = true

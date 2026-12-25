@@ -1,16 +1,16 @@
-# Creating a new project
+# クイックスタート
 
-Pumpkin plugins use the [Go](https://go.dev/) programming language and are compiled to WebAssembly.
+Pumpkin プラグインは [Go](https://go.dev/) プログラミング言語を使用し、WebAssembly にコンパイルされます。
 
-## Prerequisites
+## 前提条件
 
-Before we can start, make sure you have the following installed:
-- [Go](https://go.dev/doc/install) (latest version recommended)
-- [TinyGo](https://tinygo.org/getting-started/install/) (required for WASM compilation)
+開始する前に、以下がインストールされていることを確認してください:
+- [Go](https://go.dev/doc/install)（最新バージョンを推奨）
+- [TinyGo](https://tinygo.org/getting-started/install/)（WASM のコンパイルに必要）
 
-## Initializing a new module
+## 新しいモジュールを初期化する
 
-First, create a new directory for your project and initialize a Go module:
+まず、プロジェクト用の新しいディレクトリを作成し、Go モジュールを初期化します:
 
 ```bash
 mkdir hello-pumpkin
@@ -18,15 +18,15 @@ cd hello-pumpkin
 go mod init github.com/yourname/hello-pumpkin
 ```
 
-Next, add the Pumpkin Go API as a dependency:
+次に、Pumpkin Go API を依存関係として追加します:
 
 ```bash
 go get github.com/Pumpkin-MC/pumpkin-api-go
 ```
 
-## Project Structure
+## プロジェクト構造
 
-Your project should have at least a `main.go` file. The structure should look like this:
+プロジェクトには少なくとも `main.go` ファイルが必要です。構造は次のようになります:
 
 ```text
 ├── go.mod

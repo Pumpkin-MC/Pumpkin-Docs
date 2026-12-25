@@ -12,7 +12,7 @@
 | **启动命令** | `java [flags] -jar server.jar` | `./pumpkin` |
 | **Tick 循环** | 带有异步工作分配的单线程 Tick 循环 | 跨 CPU 核心的多线程 Tick 执行 |
 | **插件格式** | 面向 Bukkit API 的 Java 字节码（`.jar`） | WebAssembly（`.wasm`），或通过 PatchBukkit 支持 `.jar` |
-| **插件开发语言** | Java、Kotlin、Scala | Rust、Python、Kotlin、C#、Go、C |
+| **插件开发语言** | Java、Kotlin、Scala | Rust、Java、Python、Kotlin、C#、Go、C、D、Zig、TypeScript |
 | **配置文件** | `server.properties`、`paper.yml`、`spigot.yml` | `pumpkin.toml`（TOML 格式） |
 | **内存管理** | JVM 垃圾回收（Garbage Collection） | 原生操作系统内存分配 |
 
@@ -23,10 +23,10 @@
 ### WebAssembly 插件
 Pumpkin 的主要插件格式为 WebAssembly（`.wasm`）：
 - **隔离性**：插件在沙箱化的 WebAssembly 运行时中运行。
-- **语言支持**：开发者可以使用 Rust、Python、Go、C#、C 或 Kotlin 将插件编译为 WASM。
+- **语言支持**：开发者可以使用 Rust、Java、Python、Go、C#、C、Kotlin、D、Zig 或 TypeScript 将插件编译为 WASM。
 - **移植插件**：关于将自定义 Bukkit 插件移植到 Pumpkin，请参见[开发者迁移指南](../plugin-dev/migrating-from-bukkit/index)。
 
-### Bukkit 插件兼容性：PatchBukkit
+### Bukkit 插件兼容性：PatchBukkit {#bukkit-plugin-compatibility-patchbukkit}
 对于依赖现有 Bukkit/Spigot `.jar` 插件的服务器，**PatchBukkit** 项目提供了兼容层：
 - **架构**：PatchBukkit 在 Pumpkin 内部嵌入了一个 JVM 并重新实现了部分 Bukkit API，通过 JNI 和 FFI 与 Pumpkin 桥接。
 - **插件目录**：兼容的 `.jar` 插件放置在 `patchbukkit/patchbukkit-plugins/` 目录中。
@@ -50,12 +50,14 @@ Pumpkin 使用 TOML 配置文件替代 `server.properties` 和 YAML：
 
 ---
 
-## 4. 世界与数据存储
+## 4. 世界与数据存储 {#world-data-storage}
 
 - **格式兼容性**：Pumpkin 支持标准的 Anvil 区块格式（`.mca` 文件）。
 - **目录结构**：从现有的 Paper/Spigot 复制世界时，请确保维度目录（`world`、`world_nether`、`world_the_end`）与 Pumpkin 的目录布局相符。
-- **需要最新的世界与数据包格式**：至少在目前阶段，Pumpkin 仅支持对应目标 Minecraft 版本的最新世界格式和数据包格式。运行时不会自动转换旧版世界格式或旧版数据包。
-  - **在客户端中升级世界**：如果要迁移较旧的世界，请在 Pumpkin 中加载前先进行升级。你可以直接在官方 Minecraft 客户端中更新世界：使用匹配的最新版本打开客户端，进入**单人游戏**，选择该世界，点击**编辑**并选择**优化世界**。或者，也可以在匹配最新版本的原版服务器上运行一次该世界。
+- **支持的世界版本**：Pumpkin 接受由 Minecraft 1.21.9 至当前目标版本（26.4）保存的世界。早于或晚于该范围的世界会在启动时被拒绝。
+  - **自动升级**：当世界中包含由受支持的旧数据版本（当前为 26.3）保存的 `.pump` 区块时，Pumpkin 会在启动时询问是备份并转换、不备份转换还是取消。参见[启动选项与世界转换](./startup-options#automatic-world-upgrade)。
+  - **升级更旧的世界**：请先在官方 Minecraft 客户端（**单人游戏** → **编辑** → **优化世界**）中升级超出支持范围的世界，或在匹配版本的原版服务器中运行一次。
+  - **转换区块格式**：使用 `--convert-world <format>` 在 `pump`、`anvil` 和 `linear` 区域文件之间转换；参见[启动选项与世界转换](./startup-options#command-line-options)。
   - **数据包**：确保 `world/datapacks` 中的所有自定义数据包均已更新到目标版本所要求的格式版本。
 
 ---
@@ -112,15 +114,15 @@ docker run -p 25565:25565 -v ./data:/data pumpkinmc/pumpkin:latest
 ### 内存机制差异
 - **无垃圾回收器**：Pumpkin 由 Rust 编写，在编译期使用确定性的内存管理（RAII）。不存在运行时的垃圾回收器，因此无需调优 GC 停顿的开销。
 - **无需固定堆内存**：在原生程序中不存在 `-Xms` 和 `-Xmx` 标志。内存根据区块和实体的加载动态向操作系统申请，卸载后立即释放。
-- **JVM 标志不适用**：用于调优垃圾回收策略、分代大小或 JVM 内部机制的参数均不适用，且无法传递给程序。
+- **JVM 标志不适用**：用于调优垃圾回收策略、分代大小或 JVM 内部机制的参数均不适用；无法识别的启动参数会被忽略并输出警告。
 
 ---
 
 ## 管理员检查清单
 
-1. [ ] 备份现有服务器数据和世界文件，并确保世界与数据包已升级到最新格式（例如通过客户端的“优化世界”）。
+1. [ ] 备份现有服务器数据和世界文件，并确保世界与数据包与目标版本兼容（如有需要，可通过客户端升级世界）。
 2. [ ] 将 `server.properties` 中的设置映射至 `pumpkin.toml`。
-3. [ ] 确定所需插件并寻找 WebAssembly（`.wasm`）替代，或使用 [PatchBukkit](#bukkit-插件兼容性-patchbukkit) 进行测试。
+3. [ ] 确定所需插件并寻找 WebAssembly（`.wasm`）替代，或使用 [PatchBukkit](#bukkit-plugin-compatibility-patchbukkit) 进行测试。
 4. [ ] 若使用代理网络，在 `pumpkin.toml` 中配置代理设置（`Velocity` / `BungeeCord`）。
 5. [ ] 更新启动脚本以直接运行 `./pumpkin`，无需传入 JVM 参数。
 6. [ ] 启动服务器并检查连接和日志。

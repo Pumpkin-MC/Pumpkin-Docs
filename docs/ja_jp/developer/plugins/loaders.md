@@ -1,14 +1,14 @@
-# Adding a Plugin Loader
+# プラグインローダーの追加
 
-Pumpkin's plugin architecture is runtime-agnostic. The server does not assume all plugins run in WebAssembly or native shared libraries; instead, all execution runtimes implement the unified [`PluginLoader`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/plugin/loader/mod.rs) trait.
+Pumpkin のプラグインアーキテクチャはランタイムに依存しません。サーバーはすべてのプラグインが WebAssembly やネイティブ共有ライブラリで動作するとは仮定せず、代わりにすべての実行ランタイムが統一された [`PluginLoader`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/plugin/loader/mod.rs) トレイトを実装します。
 
-This guide explains how `PluginLoader` operates and demonstrates how to implement a custom loader for new script runtimes or virtual machines (such as Lua, JavaScript/Boa, or GraalVM).
+このガイドでは `PluginLoader` の動作方法を説明し、新しいスクリプトラインタイムや仮想マシン（Lua、JavaScript/Boa、GraalVM など）向けにカスタムローダーを実装する方法を示します。
 
 ---
 
-## The `PluginLoader` Trait
+## `PluginLoader` トレイト
 
-All plugin loaders implement the `PluginLoader` trait located in `crates/pumpkin/src/plugin/loader/mod.rs`:
+すべてのプラグインローダーは `crates/pumpkin/src/plugin/loader/mod.rs` にある `PluginLoader` トレイトを実装します:
 
 ```rust
 use std::{any::Any, path::Path, pin::Pin, sync::Arc};
@@ -46,30 +46,30 @@ pub trait PluginLoader: Send + Sync {
 
 ---
 
-## Existing Loaders in Pumpkin
+## Pumpkin の既存ローダー
 
-Pumpkin currently provides two official loaders:
+Pumpkin は現在 2 つの公式ローダーを提供しています:
 
-1. **`NativePluginLoader` (`loader/native.rs`)**:
-   - Matches dynamic library files (`.so` on Linux, `.dll` on Windows, `.dylib` on macOS).
-   - Dynamically links the library using [`libloading`](https://docs.rs/libloading/).
-   - Locates and invokes the extern entrypoint function (`pumpkin_plugin_init`).
-   - `can_unload()` returns `false` due to OS-level shared library unloading hazards.
-2. **`WasmPluginLoader` (`loader/wasm/mod.rs`)**:
-   - Matches `.wasm` files.
-   - Verifies cryptographic signatures (see [WASM Signing](/developer/plugins/wasm-signing)).
-   - JIT-compiles WebAssembly components using [Wasmtime](https://wasmtime.dev/).
-   - Links host WIT exports (`pumpkin-host-bindings`).
-   - `can_unload()` returns `true` because Wasmtime safely drops guest memory.
+1. **`NativePluginLoader`（`loader/native.rs`）**:
+   - 動的ライブラリファイル（Linux の `.so`、Windows の `.dll`、macOS の `.dylib`）に一致します。
+   - [`libloading`](https://docs.rs/libloading/) を使用してライブラリを動的にリンクします。
+   - 外部エントリポイント関数（`pumpkin_plugin_init`）を見つけて呼び出します。
+   - OS レベルの共有ライブラリアンロードの危険性があるため、`can_unload()` は `false` を返します。
+2. **`WasmPluginLoader`（`loader/wasm/mod.rs`）**:
+   - `.wasm` ファイルに一致します。
+   - 暗号学的署名を検証します（[WASM 署名](/developer/plugins/wasm-signing)を参照）。
+   - [Wasmtime](https://wasmtime.dev/) を使用して WebAssembly コンポーネントを JIT コンパイルします。
+   - ホスト WIT エクスポート（`pumpkin-host-bindings`）をリンクします。
+   - Wasmtime がゲストメモリを安全に破棄するため、`can_unload()` は `true` を返します。
 
 ---
 
-## Step-by-Step: Adding a Custom Plugin Loader
+## ステップバイステップ: カスタムプラグインローダーの追加
 
-Here is how to create a custom loader (e.g., for a scripting runtime):
+カスタムローダー（例: スクリプトランタイム向け）を作成する方法は次のとおりです:
 
-### Step 1: Define the Loader Struct
-Create a new file in `crates/pumpkin/src/plugin/loader/my_loader.rs`:
+### ステップ 1: ローダー構造体の定義
+`crates/pumpkin/src/plugin/loader/my_loader.rs` に新しいファイルを作成します:
 
 ```rust
 use std::{any::Any, path::Path, sync::Arc};
@@ -86,8 +86,8 @@ impl MyCustomLoader {
 }
 ```
 
-### Step 2: Implement File Recognition (`can_load`)
-Check the file extension or inspect header bytes:
+### ステップ 2: ファイル認識の実装（`can_load`）
+ファイル拡張子を確認するか、ヘッダーバイトを検査します:
 
 ```rust
 impl PluginLoader for MyCustomLoader {
@@ -98,11 +98,11 @@ impl PluginLoader for MyCustomLoader {
     }
 ```
 
-### Step 3: Implement Asynchronous Loading (`load`)
-The `load` method reads the script, initializes the VM, registers server host callbacks, and returns a tuple containing:
-1. `Arc<dyn Plugin>`: The generic plugin handle.
-2. `PluginMetadata`: Name, author, version, description.
-3. `Box<dyn Any + Send + Sync>`: Loader-specific context (e.g., VM state) retained for unloading.
+### ステップ 3: 非同期ロードの実装（`load`）
+`load` メソッドはスクリプトを読み込み、VM を初期化し、サーバーホストのコールバックを登録し、次の要素を含むタプルを返します:
+1. `Arc<dyn Plugin>`: 汎用プラグインハンドル。
+2. `PluginMetadata`: 名前、作者、バージョン、説明。
+3. `Box<dyn Any + Send + Sync>`: アンロード用に保持される、ローダー固有のコンテキスト（例: VM の状態）。
 
 ```rust
     fn load<'a>(&'a self, path: &'a Path) -> PluginLoadFuture<'a> {
@@ -127,8 +127,8 @@ The `load` method reads the script, initializes the VM, registers server host ca
     }
 ```
 
-### Step 4: Implement Clean Unloading (`unload` & `can_unload`)
-If your runtime can cleanly terminate without leaking resources:
+### ステップ 4: クリーンなアンロードの実装（`unload` と `can_unload`）
+ランタイムがリソースをリークせずにクリーンに終了できる場合:
 
 ```rust
     fn can_unload(&self) -> bool {
@@ -145,9 +145,9 @@ If your runtime can cleanly terminate without leaking resources:
 }
 ```
 
-### Step 5: Register the Loader in `PluginManager`
+### ステップ 5: `PluginManager` へのローダー登録
 
-Open `crates/pumpkin/src/plugin/mod.rs` and register your loader in `PluginManager::new()`:
+`crates/pumpkin/src/plugin/mod.rs` を開き、`PluginManager::new()` でローダーを登録します:
 
 ```rust
 // In crates/pumpkin/src/plugin/mod.rs
@@ -158,4 +158,4 @@ loaders.push(Box::new(WasmPluginLoader::new()));
 loaders.push(Box::new(MyCustomLoader::new())); // Add custom loader
 ```
 
-During server startup, Pumpkin iterates through all registered loaders in sequence when scanning the `plugins/` folder, dispatching each file to the first loader whose `can_load` returns `true`.
+サーバー起動時、Pumpkin は `plugins/` フォルダーをスキャンする際に登録されたすべてのローダーを順に反復し、各ファイルを `can_load` が `true` を返す最初のローダーにディスパッチします。

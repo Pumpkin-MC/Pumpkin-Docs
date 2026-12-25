@@ -1,9 +1,10 @@
 # 物品
 
-`pumpkin.item` 可以透過結構常值構建物品堆棧，在之後識別插件自己的物品，並向玩家給予或收取物品。
+`pumpkin.item` 可以從結構常值構建物品堆棧，在之後識別插件自己的物品，並向玩家給予或收取物品。
 
 ## 構建物品
 
+<!-- #region example -->
 ```zig
 const item = pumpkin.item;
 
@@ -22,6 +23,7 @@ const sword = item.build(.{
 });
 _ = item.give(player, sword);
 ```
+<!-- #endregion example -->
 
 只有 `id` 是必需的。`item.Spec` 的欄位如下：
 
@@ -100,15 +102,15 @@ if (!item.take(player, .{ .id = "minecraft:bread" }, 5)) return cmd.fail("you ne
 
 `match` 可以按 ID 選擇物品，如 `.{ .id = "minecraft:bread" }`，也可以按儲存值選擇，如 `.{ .data = .{ .key = "id", .value = .{ .string = "excalibur" } } }`。ID 可以帶 `minecraft:` 名稱空間，也可以不帶。
 
-背包只能放下 3 件時發放 10 件，`give` 會消耗物品堆並返回 `7`。只補發剩下的 7 件，或退還相應款項。`take` 在數量不足時不會取走任何物品。
+**測試接近裝滿的物品欄。** 物品欄只能再放 3 件時，給予 10 件匹配的物品。`give` 會返回 `7` 並消耗該堆棧。重試原來的 10 件會重複給予前 3 件。請記錄仍欠的 7 件，或退還那部分購買費用。相比之下，`take` 會在移除任何物品之前檢查完整數量。
 
 ## 直接使用物品 API
 
 `build` 返回 `pumpkin.item.ItemStack`，即插件 API 的物品句柄。它的方法（例如 `getRegistryKey`、`getCount`、`getEnchantments` 和 `getLore`）可用於來自任何位置的物品堆棧，包括事件和物品欄。
 
-`item.copy(stack)` 呼叫主機的 `clone()`。`item.canStack(a, b)` 呼叫 `a.isSimilar(b.clone())`，因為原始方法會消耗參數。兩個原始控制代碼仍可使用。
+`item.copy(stack)` 調用主機的 `clone()`。`item.canStack(a, b)` 調用 `a.isSimilar(b.clone())`，因為原始方法會消耗參數。兩個輔助函數都會讓原始句柄保持可用。
 
-`examples/items.zig`綜合運用了上述所有功能：一把可以識別和升級的劍、分散到多個欄位的麵包，以及一筆交易。
+`examples/items.zig` 綜合運用了上述所有功能：一把可以識別和升級的劍、分散到多個欄位的麵包，以及一筆交易。
 
 ## 設定物品資料樣式與共享物品資料
 

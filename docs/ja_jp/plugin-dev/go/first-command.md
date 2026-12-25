@@ -1,12 +1,12 @@
-# Creating Your First Command
+# 最初のコマンドを作成する
 
-Registering commands in Go with Pumpkin is built on standard Go idiom using TinyGo WASM compilation.
+Pumpkin で Go を使用してコマンドを登録することは、TinyGo WASM コンパイルを使用した標準的な Go のイディオムに基づいています。
 
 ---
 
-## 1. Quick Example
+## 1. クイック例
 
-Here is a complete Go plugin file (`main.go`) that registers a `/hello` command with permission checks and sends a response back to the player.
+権限チェック付きで `/hello` コマンドを登録し、プレイヤーに応答を送信する、完全な Go プラグインファイル（`main.go`）の例です。
 
 ```go [main.go]
 package main
@@ -59,20 +59,20 @@ func main() {}
 
 ---
 
-## 2. In-Game Preview
+## 2. ゲーム内プレビュー
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+登録されると、コマンドは Minecraft 内でクライアント側の自動補完、構文検証、色付けを自動的に取得します:
 
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
+<img src="/assets/first_command_preview.png" alt="ゲーム内コマンド自動補完プレビュー" width="500"/>
 
 ---
 
-## 3. How It Works
+## 3. 仕組み
 
-::: details Step-by-Step Breakdown
+::: details ステップごとの詳細
 
-### Step 1: Register Permission
-Call `ctx.RegisterPermission` inside `OnLoad`:
+### ステップ 1: 権限を登録する
+`OnLoad` 内で `ctx.RegisterPermission` を呼び出します:
 ```go
 ctx.RegisterPermission(pumpkin_plugin_permission.Permission{
     Node:        "my_go_plugin:hello",
@@ -81,14 +81,14 @@ ctx.RegisterPermission(pumpkin_plugin_permission.Permission{
 })
 ```
 
-### Step 2: Build the Command Tree
-Instantiate the command tree with `pumpkin_plugin_command.New`:
+### ステップ 2: コマンドツリーを構築する
+`pumpkin_plugin_command.New` でコマンドツリーをインスタンス化します:
 ```go
 cmd := pumpkin_plugin_command.New([]string{"hello", "hi"}, "Greets the player")
 ```
 
-### Step 3: Register & Execute
-Register the command with `ctx.RegisterCommand` and handle execution in `HandleCommand`:
+### ステップ 3: 登録と実行
+`ctx.RegisterCommand` でコマンドを登録し、`HandleCommand` で実行を処理します:
 ```go
 ctx.RegisterCommand(cmd, "my_go_plugin:hello")
 ```
@@ -97,7 +97,7 @@ ctx.RegisterCommand(cmd, "my_go_plugin:hello")
 
 ---
 
-## Next Steps
+## 次のステップ
 
-- Follow the [Go Quick Start Guide](./quick-start) to set up TinyGo compilation.
-- Learn more about [Basic Logic](./basic-logic).
+- TinyGo コンパイルを設定するには、[Go クイックスタートガイド](./quick-start)に従ってください。
+- [基本ロジック](./basic-logic)について詳しく学んでください。

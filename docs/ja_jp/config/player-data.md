@@ -12,6 +12,7 @@ save_player_data = true
 save_player_cron_interval = 300
 
 [advancement]
+enabled = true
 save_advancements = true
 
 [recipe]
@@ -30,11 +31,12 @@ april_fools = true
 
 ### 進捗 (Advancements)
 
+- **`enabled`**: 進捗を獲得してプレイヤーに表示できるようにするかどうか (デフォルト: `true`)。
 - **`save_advancements`**: プレイヤーの進捗状況を追跡し、ディスクに保存するかどうか (デフォルト: `true`)。
 
 ### レシピ
 
-- **`send_recipes`**: クラフトや精錬のレシピを接続中のクライアントと同期し、クライアント側のレシピ本を有効にするかどうか (デフォルト: `true`)。
+- **`send_recipes`**: クラフトや精錬のレシピを接続中のクライアントと同期し、クライアント側のレシピ帳を有効にするかどうか (デフォルト: `true`)。
 
 ### お楽しみ機能
 

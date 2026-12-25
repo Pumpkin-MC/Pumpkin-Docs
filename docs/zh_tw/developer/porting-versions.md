@@ -2,7 +2,7 @@
 
 將 Pumpkin 升級以支援更新的 Minecraft 版本——無論是次要補丁（例如從 `1.21.4` 到 `1.21.5`）還是重大更新（例如從 `1.21` 到 `26.1`/`26.2`）——都是一個結構化、多步驟的過程。
 
-> [!IMPORTANT]
+> [!IMPORTANT] 重要
 > **必須首先移植 Extractor 模組！**
 > Pumpkin 無法獨立移植。Pumpkin 資源（`blocks.json`、`items.json`、`entities.json`、`packets.json`、`tracked_data.json`、`synced_registries.json` 等）的主要來源是我們專用的 Fabric 模組：[Pumpkin-MC/Extractor](https://github.com/Pumpkin-MC/Extractor)。在執行 `pumpkin-codegen` 或更新伺服器 crate 之前，你**必須先在目標 Minecraft 版本上移植並執行 Extractor**。
 

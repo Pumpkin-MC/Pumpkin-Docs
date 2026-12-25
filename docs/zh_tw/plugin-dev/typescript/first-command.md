@@ -10,11 +10,11 @@
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import { Command } from "pumpkin:plugin/command@0.1.0";
-import { Permission } from "pumpkin:plugin/permission@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
+import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import { Command } from "pumpkin:plugin/command@0.2.0";
+import { Permission } from "pumpkin:plugin/permission@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
 class HelloPlugin extends Plugin {
   metadata(): PluginMetadata {
@@ -65,9 +65,9 @@ export * from "@pumpkinmc/pumpkin-api-ts";
 
 ## 2. 遊戲內預覽
 
-指令註冊後，Minecraft 用戶端會自動為其提供自動自動完成、語法驗證和顏色高亮：
+指令註冊後，Minecraft 用戶端會自動為其提供自動補全、語法驗證和顏色高亮：
 
-<img src="/assets/first_command_preview.png" alt="遊戲內指令自動自動完成預覽" width="500"/>
+<img src="/assets/first_command_preview.png" alt="遊戲內指令自動補全預覽" width="500"/>
 
 ---
 

@@ -1,18 +1,18 @@
-# Quick Start
+# クイックスタート
 
-This guide will help you get started with writing Pumpkin server plugins using Python.
+このガイドでは、Python を使用して Pumpkin サーバープラグインを書き始める方法を説明します。
 
-## Installation
+## インストール
 
-First, you need to install the `pumpkin-api-py` library:
+まず、`pumpkin-api-py` ライブラリをインストールする必要があります:
 
 ```bash
 pip install pumpkin-api-py
 ```
 
-## Creating your first plugin
+## 最初のプラグインを作成する
 
-Create a file named `main.py` and add the following content:
+`main.py` という名前のファイルを作成し、次の内容を追加します:
 
 ```python
 from pumpkin_api import (
@@ -42,12 +42,12 @@ class MyPlugin(Plugin):
 register_plugin(MyPlugin)
 ```
 
-## Building the plugin
+## プラグインをビルドする
 
-Build your plugin into a WebAssembly component using the provided build tool:
+提供されているビルドツールを使用して、プラグインを WebAssembly コンポーネントにビルドします:
 
 ```bash
-pumpkin-api-build main -o my_plugin.wasm
+pumpkin-plugin-build main -o my_plugin.wasm
 ```
 
-This will generate a `my_plugin.wasm` file that you can place in the `plugins` folder of your Pumpkin server.
+これにより `my_plugin.wasm` ファイルが生成され、Pumpkin サーバーの `plugins` フォルダーに配置できます。

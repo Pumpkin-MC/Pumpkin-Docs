@@ -1,8 +1,8 @@
-# Authentication
+# 認証
 
-Pumpkin verifies accounts with Mojang's session servers to ensure players use legitimate accounts. Authentication settings are configured under `[networking.java.authentication]` and `[networking.bedrock.authentication]` in `pumpkin.toml`.
+Pumpkin は Mojang のセッションサーバーを使用してアカウントを検証し、プレイヤーが正規のアカウントを使用していることを確認します。認証設定は `pumpkin.toml` の `[networking.java.authentication]` と `[networking.bedrock.authentication]` で行います。
 
-## Java Edition Authentication
+## Java Edition 認証
 
 :::code-group
 
@@ -33,36 +33,36 @@ elytra = true
 
 :::
 
-### Configuration Options
+### 設定オプション
 
-- **`enabled`**: Enables online authentication for Java clients (default: `true`).
-- **`url`**: (Optional) Custom authentication URL to verify join requests (e.g., custom auth servers like Drasl). Supports `{username}` and `{server_hash}` parameters.
-- **`fallbacks`**: List of fallback authentication URLs contacted if the primary/official session server is unreachable.
-- **`profile_by_name_url`**: (Optional) Custom URL template to fetch player profiles by username (`{username}`).
-- **`profile_by_name_fallbacks`**: Fallback URLs for looking up player profiles by username.
-- **`profile_by_uuid_url`**: (Optional) Custom URL template to fetch player profiles by UUID (`{uuid}`).
-- **`profile_by_uuid_fallbacks`**: Fallback URLs for looking up player profiles by UUID.
-- **`connect_timeout`**: Connection timeout in milliseconds when contacting authentication servers (default: `5000`).
-- **`read_timeout`**: Read timeout in milliseconds when contacting authentication servers (default: `5000`).
-- **`prevent_proxy_connections`**: Whether to block connections coming from proxies or VPNs during Mojang authentication (default: `false`).
-- **`prevent_proxy_connection_auth_url`**: (Optional) Custom authentication endpoint used specifically when proxy prevention is enabled.
-- **`services_url`**: (Optional) Public Minecraft services URL (used for player certificates and keys).
+- **`enabled`**: Java クライアントのオンライン認証を有効にします (デフォルト: `true`)。
+- **`url`**: (任意) 参加リクエストを検証するためのカスタム認証 URL (Drasl などのカスタム認証サーバー向け)。`{username}` と `{server_hash}` パラメータをサポートします。
+- **`fallbacks`**: プライマリ/公式セッションサーバーに到達できない場合にアクセスされるフォールバック認証 URL のリスト。
+- **`profile_by_name_url`**: (任意) ユーザー名でプレイヤープロファイルを取得するためのカスタム URL テンプレート (`{username}`)。
+- **`profile_by_name_fallbacks`**: ユーザー名でプレイヤープロファイルを検索するためのフォールバック URL。
+- **`profile_by_uuid_url`**: (任意) UUID でプレイヤープロファイルを取得するためのカスタム URL テンプレート (`{uuid}`)。
+- **`profile_by_uuid_fallbacks`**: UUID でプレイヤープロファイルを検索するためのフォールバック URL。
+- **`connect_timeout`**: 認証サーバーに接続する際の接続タイムアウト (ミリ秒、デフォルト: `5000`)。
+- **`read_timeout`**: 認証サーバーに接続する際の読み取りタイムアウト (ミリ秒、デフォルト: `5000`)。
+- **`prevent_proxy_connections`**: Mojang 認証時にプロキシまたは VPN からの接続をブロックするかどうか (デフォルト: `false`)。
+- **`prevent_proxy_connection_auth_url`**: (任意) プロキシ接続防止が有効な場合に専用で使用されるカスタム認証エンドポイント。
+- **`services_url`**: (任意) 公開 Minecraft サービス URL (プレイヤーの証明書と鍵に使用)。
 
-### Player Profile Settings
+### プレイヤープロファイル設定
 
-- **`allow_banned_players`**: Whether to allow players flagged or banned by Mojang to connect (default: `false`).
-- **`allowed_actions`**: Profile actions permitted when flagged players connect (e.g. `["FORCED_NAME_CHANGE", "USING_BANNED_SKIN"]`).
+- **`allow_banned_players`**: Mojang によってフラグ付けまたは BAN されたプレイヤーの接続を許可するかどうか (デフォルト: `false`)。
+- **`allowed_actions`**: フラグ付けされたプレイヤーが接続するときに許可されるプロファイルアクション (例: `["FORCED_NAME_CHANGE", "USING_BANNED_SKIN"]`)。
 
-### Textures Settings
+### テクスチャ設定
 
-- **`enabled`**: Enables fetching and validating player skins, capes, and elytra textures (default: `true`).
-- **`allowed_url_schemes`**: URL schemes permitted for texture downloads (default: `["http", "https"]`).
-- **`allowed_url_domains`**: Domains permitted for texture downloads (default: `[".minecraft.net", ".mojang.com"]`).
-- **`types.skin`**: Enable custom player skins (default: `true`).
-- **`types.cape`**: Enable player capes (default: `true`).
-- **`types.elytra`**: Enable player elytra textures (default: `true`).
+- **`enabled`**: プレイヤーのスキン、マント、エリトラのテクスチャの取得と検証を有効にします (デフォルト: `true`)。
+- **`allowed_url_schemes`**: テクスチャのダウンロードで許可される URL スキーム (デフォルト: `["http", "https"]`)。
+- **`allowed_url_domains`**: テクスチャのダウンロードで許可されるドメイン (デフォルト: `[".minecraft.net", ".mojang.com"]`)。
+- **`types.skin`**: カスタムプレイヤースキンを有効にします (デフォルト: `true`)。
+- **`types.cape`**: プレイヤーのマントを有効にします (デフォルト: `true`)。
+- **`types.elytra`**: プレイヤーのエリトラテクスチャを有効にします (デフォルト: `true`)。
 
-## Bedrock Edition Authentication
+## Bedrock Edition 認証
 
 :::code-group
 
@@ -75,9 +75,9 @@ read_timeout = 5000
 
 :::
 
-### Configuration Options
+### 設定オプション
 
-- **`enabled`**: Whether Xbox Live authentication is required for Bedrock clients (default: `true`).
-- **`url`**: (Optional) Custom authentication or discovery endpoint URL.
-- **`connect_timeout`**: Connection timeout in milliseconds (default: `5000`).
-- **`read_timeout`**: Read timeout in milliseconds (default: `5000`).
+- **`enabled`**: Bedrock クライアントに Xbox Live 認証を必須にするかどうか (デフォルト: `true`)。
+- **`url`**: (任意) カスタム認証またはディスカバリのエンドポイント URL。
+- **`connect_timeout`**: 接続タイムアウト (ミリ秒、デフォルト: `5000`)。
+- **`read_timeout`**: 読み取りタイムアウト (ミリ秒、デフォルト: `5000`)。

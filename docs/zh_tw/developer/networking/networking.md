@@ -4,7 +4,7 @@ Pumpkin 包含一個高效能網路棧，同時支援 **Minecraft：Java 版** �
 
 大多數協定定義、編解碼器和序列化邏輯位於 [`pumpkin-protocol`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-protocol) crate 中，而連線處理與遊戲封包分發位於 [`pumpkin`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin/src/net) crate 中。
 
-> [!NOTE]
+> [!NOTE] 注意
 > 專用子分類中提供了詳細指南：
 > - **[網路簡介](/zh_tw/developer/networking/)**
 > - **Java 版**：**[架構](/zh_tw/developer/networking/java/overview)**、**[新增 Java 封包](/zh_tw/developer/networking/java/adding-packets)** 和 **[身分驗證](/zh_tw/developer/networking/java/authentication)**

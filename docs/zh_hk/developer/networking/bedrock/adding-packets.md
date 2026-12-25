@@ -179,4 +179,4 @@ self.try_enqueue_client_packet(&CChunkRadiusUpdated {
 });
 ```
 
-批處理封包會自動壓縮，使用 `0xfe` 分幀，並透過 RakNet/NetherNet 通訊端傳輸。
+批處理封包會自動壓縮，使用 `0xfe` 分幀，並透過 NetherNet 通訊端傳輸。

@@ -1,25 +1,25 @@
-# Migrating Configuration & Data Storage
+# 設定とデータストレージの移行
 
-Bukkit plugins heavily rely on `config.yml`, `YamlConfiguration`, and the Bukkit configuration serializing system.
+Bukkit プラグインは `config.yml`、`YamlConfiguration`、および Bukkit の設定シリアライズシステムに大きく依存しています。
 
-In Pumpkin, WebAssembly plugins run in a secure sandbox environment where configuration files can be handled natively using standard formats like **TOML**, **JSON**, or **YAML**.
+Pumpkin では、WebAssembly プラグインは安全なサンドボックス環境で実行され、**TOML**、**JSON**、**YAML** などの標準形式を使って設定ファイルをネイティブに扱えます。
 
 ---
 
-## Key Differences
+## 主な違い
 
-| Feature | Bukkit / Spigot | Pumpkin |
+| 機能 | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Config File Format** | `config.yml` (YAML format) | Flexible: TOML, JSON, or custom files |
-| **Default Config Generation** | `saveDefaultConfig()` | Reading config from plugin directory or embedded WASM asset |
-| **Data Parsing** | `getConfig().getString(...)` | Native serde / JSON / TOML deserialization |
-| **File I/O Sandboxing** | Direct filesystem access anywhere | Sandboxed directory access granted to WASM plugin |
+| **設定ファイル形式** | `config.yml` (YAML 形式) | 柔軟: TOML、JSON、またはカスタムファイル |
+| **デフォルト設定の生成** | `saveDefaultConfig()` | プラグインディレクトリまたは埋め込み WASM アセットから設定を読み込み |
+| **データの解析** | `getConfig().getString(...)` | ネイティブの serde / JSON / TOML デシリアライズ |
+| **ファイル I/O のサンドボックス化** | 任意の場所への直接アクセス | WASM プラグインに付与されたサンドボックス化されたディレクトリアクセス |
 
 ---
 
-## Code Comparison: Loading Configuration
+## コード比較: 設定の読み込み
 
-### 1. Bukkit Implementation (Java)
+### 1. Bukkit での実装 (Java)
 
 ```java [ConfigExample.java]
 public class ConfigExample extends JavaPlugin {
@@ -35,9 +35,9 @@ public class ConfigExample extends JavaPlugin {
 }
 ```
 
-### 2. Pumpkin Implementation (Rust)
+### 2. Pumpkin での実装 (Rust)
 
-In Pumpkin, you can derive `serde::Deserialize` to parse clean TOML configuration files:
+Pumpkin では、`serde::Deserialize` を derive して、簡潔な TOML 設定ファイルを解析できます:
 
 ```rust [config.rs]
 use serde::Deserialize;

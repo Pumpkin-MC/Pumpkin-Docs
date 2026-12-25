@@ -6,7 +6,7 @@
 
 ## 實現事件
 
-單個事件處理器只是實現了 `EventHandler<E>` trait 的結構（其中 `E` 是具體的事件資料類型）。
+單個事件處理器只是實現了 `EventHandler<E>` trait 的結構（其中 `E` 是具體的事件，例如 `PlayerJoinEvent`）。
 
 ### 什麼是阻塞事件？
 
@@ -30,9 +30,9 @@ Pumpkin 插件事件系統區分兩種事件：阻塞事件和非阻塞事件。
 優點：
 + 併發執行
 + 在所有阻塞事件完成後執行
-+ 仍可進行一些修改（任何由 Mutex 或 RwLock 保護的內容）
++ 仍可讀取事件並據此行動（例如向玩家傳送訊息）
 缺點：
-- 無法取消事件
+- 無法修改或取消事件
 - 沒有優先順序系統
 - 對事件的控制較少
 ```
@@ -45,23 +45,18 @@ Pumpkin 插件事件系統區分兩種事件：阻塞事件和非阻塞事件。
 :::code-group
 
 ```rust [lib.rs]
-// [!code ++:20]
+// [!code ++:13]
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server,
-    events::{EventData, EventHandler, EventPriority, PlayerJoinEvent},
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
     text::TextComponent,
 };
 use tracing::*;
 
 struct MyJoinHandler;
 impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
-    fn handle<'a>(
-        &'a self,
-        server: Server,
-        mut event: EventData<PlayerJoinEvent>,
-    ) -> EventData<PlayerJoinEvent> {
-        event.join_message = TextComponent::text("Hello, world!");
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| join.join_message = TextComponent::text("Hello, world!"));
     }
 }
 ```
@@ -71,7 +66,8 @@ impl EventHandler<PlayerJoinEvent> for MyJoinHandler {
 **說明**：
 
 - `struct MyJoinHandler;`：事件處理器的結構。
-- 如果事件是非阻塞事件，我們仍使用 handle 函數並返回事件資料，但該事件資料仍會被忽略。
+- `handle` 是 `async` 函數，沒有返回值。`EventRef` 提供對當前事件的存取：`get` 讀取事件，`set` 替換事件，`update` 讀取事件、套用閉包後再寫回。
+- 只有阻塞處理器可以修改事件。在非阻塞處理器中，`set` 和 `update` 會返回 `EventAccessError`。我們會將這個處理器註冊為阻塞處理器，因此更新會生效。
 
 ### 註冊處理器
 
@@ -89,13 +85,13 @@ impl Plugin for HelloPlugin {
         // ...
     }
 
-    fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Hello from the example plugin!");
-        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true)?;
+        context.register_event_handler(MyJoinHandler, EventPriority::Normal, true);
         Ok(())
     }
 
-    fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Example plugin unloaded. Goodbye!");
         Ok(())
     }

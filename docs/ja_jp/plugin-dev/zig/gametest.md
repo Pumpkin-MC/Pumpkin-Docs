@@ -1,6 +1,13 @@
-# Zig の GameTest
+# GameTest バインディング
 
-[Pumpkin 593f95d71](https://github.com/Pumpkin-MC/Pumpkin/blob/593f95d718f3b36c0bf60f068bcb870b182bcd22/crates/pumpkin-wasm-host/src/gametest.rs) の `register` と `registerAsync` は `not implemented` を返します。登録結果を確認してから使用してください。この例はエラーを記録し、プラグインを有効なままにします。
+ログに `gametest.register not implemented` が表示された場合、呼び出しは Pumpkin に届いています。コールバックを変更する前にサーバーのリビジョンを確認してください。
+
+> [!WARNING]
+> [Pumpkin のリビジョン `593f95d71`](https://github.com/Pumpkin-MC/Pumpkin/blob/593f95d718f3b36c0bf60f068bcb870b182bcd22/crates/pumpkin-wasm-host/src/gametest.rs) では、`register` と `registerAsync` は実装エラーを返します。例ではそのエラーをログに出力し、プラグインは読み込まれたままにします。
+
+## コールバックを登録する
+
+関数ポインターを `pumpkin.handlerId` に渡し、その ID を対応するコールバックレコードに設定します。登録ビルダーを使う前に WIT の結果を確認してください。
 
 ```zig [src/main.zig]
 const std = @import("std");
@@ -33,9 +40,11 @@ comptime {
 }
 ```
 
-`pumpkin.register` がコールバックをエクスポートします。`pumpkin.handlerId` の ID に型情報は含まれません。各レコードに合う関数を指定してください。
+## コールバックのシグネチャー
 
-| `pumpkin.gametest` | Zig |
+整数 ID には Zig 関数のシグネチャーは含まれません。メソッドが期待するレコードに合わせてください。
+
+| `pumpkin.gametest` のレコード | ハンドラー |
 | --- | --- |
 | `VoidCallbackId` | `fn () void` |
 | `TestCallbackId` | `fn (gt.Test) void` |
@@ -43,4 +52,4 @@ comptime {
 | `BlockPredicateCallbackId` | `fn (gt.BlockPermutation) bool` |
 | `EntityPredicateCallbackId` | `fn (pumpkin.Entity) bool` |
 
-エンティティの借用は呼び出し中だけ有効です。対応サーバーでは `idle` または `until` の結果を確認し、成功時に `try future.wait()` を一度呼びます。
+述語は呼び出しの間だけエンティティを借用します。そのハンドルを保存したり解放したりしないでください。`registerAsync` は WIT の結果を直接返す GameTest 登録メソッドを指します。`idle` または `until` を実装するホストでは、結果を確認してから、返された unit のフューチャーに対して `try future.wait()` を一度呼び出してください。別のタスク API については[非同期呼び出し](./async)を参照してください。

@@ -1,105 +1,108 @@
-# World Engine & Formats
+# ワールドエンジンとフォーマット
 
-The world engine is managed primarily within the [`pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) crate. It handles world storage formats, chunk reading and writing, terrain generation, lighting calculations, and block ticking.
-
----
-
-## Supported World Formats
-
-Pumpkin is designed to support multiple region and world formats, giving server administrators flexibility between vanilla compatibility and modern high-performance compression.
-
-### 1. Anvil File Format (`.mca`)
-
-The Anvil format is the standard format used by vanilla Minecraft: Java Edition.
-
-- **Structure**: Chunks are grouped into 32×32 chunk regions stored in `.mca` files (`r.{x}.{z}.mca`).
-- **Data Layers**: Each chunk contains block state palettes, biome palettes, heightmaps, tile entities, and light arrays.
-- **Compression**: Individual chunks within the region file are compressed using ZLib or LZ4.
-- **Support**: Pumpkin supports **both loading and saving** Anvil region files.
-
-### 2. Linear Region Format (`.linear`)
-
-Linear is a modern alternative to Anvil that drastically reduces world save sizes and speeds up disk I/O by utilizing **Zstandard (zstd)** compression across the entire region rather than per-chunk zlib blocks.
-
-- **Savings**: Reduces disk usage by ~50% in the Overworld and Nether, and up to ~95% in the End.
-- **Performance**: High decompression speeds and reduced disk writes make it ideal for high-throughput production servers.
-- **Support**: Native read/write support is built into `pumpkin-world`.
-
-### 3. Slime World Format (`.slime`)
-
-Originally developed by Hypixel, the Slime format packages entire worlds into a single, compact, easily duplicable binary file. It is optimized for minigames and temporary instance-based worlds.
-
-### 4. Pump Format
-
-Pumpkin's native chunk storage format designed specifically for rapid serialization without the legacy overhead of the Anvil format.
+ワールドエンジンは主に [`pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) クレート内で管理されています。ワールドの保存フォーマット、チャンクの読み書き、地形生成、ライティング計算、ブロックのティックを処理します。
 
 ---
 
-The world engine organizes chunk management and ticking into hierarchical layers:
+## サポートされるワールドフォーマット
 
-### Hierarchy
+Pumpkin は複数のリージョンフォーマットとワールドフォーマットをサポートするよう設計されており、サーバー管理者にバニラ互換性とモダンな高性能圧縮の間の柔軟性を提供します。
 
-1. **`World`**: Manages dimensions (`overworld`, `the_nether`, `the_end`), coordinates players within that dimension, and broadcasts updates.
-2. **`Level`**: The core data structure holding chunk tables, height bounds (-64 to 320 for vanilla 1.18+ worlds), block registries, and tick schedulers.
-3. **`Chunker`**: Manages view distances and player subscriptions. Uses `CylindricalChunkIterator` to compute which chunks to stream to players as they move.
+### 1. Anvil ファイルフォーマット（`.mca`）
 
-### Asynchronous Chunk Pipeline
+Anvil フォーマットは、バニラの Minecraft: Java Edition で使われている標準フォーマットです。
 
-To maintain steady 20 TPS tick rates:
+- **構造**: チャンクは 32×32 チャンクのリージョンにグループ化され、`.mca` ファイル（`r.{x}.{z}.mca`）に保存されます。
+- **データレイヤー**: 各チャンクにはブロック状態のパレット、バイオームのパレット、ハイトマップ、タイルエンティティ、ライト配列が含まれます。
+- **圧縮**: リージョンファイル内の個々のチャンクは ZLib または LZ4 で圧縮されます。
+- **サポート**: Pumpkin は Anvil リージョンファイルの**読み込みと保存の両方**をサポートしています。
 
-- Chunks requested by players are checked in the memory cache.
-- Uncached chunks are loaded from disk or generated via **Rayon** background tasks without stalling the main game tick loop.
-- Completed chunks are dispatched through asynchronous channels to the player's connection stream.
+### 2. Linear リージョンフォーマット（`.linear`）
 
----
+Linear は Anvil のモダンな代替フォーマットで、チャンクごとの zlib ブロックではなくリージョン全体に **Zstandard（zstd）** 圧縮を適用することで、ワールドの保存サイズを大幅に削減し、ディスク I/O を高速化します。
 
-## World Generation Pipeline
+- **節約効果**: オーバーワールドとネザーでディスク使用量を約 50%、ジ・エンドでは最大約 95% 削減します。
+- **パフォーマンス**: 高い解凍速度とディスク書き込みの削減により、高スループットな本番サーバーに最適です。
+- **サポート**: ネイティブの読み書きサポートが `pumpkin-world` に組み込まれています。
 
-When a world does not yet have saved chunks, or when players explore past generated boundaries, Pumpkin generates new chunks through a 6-stage pipeline:
+### 3. Slime ワールドフォーマット（`.slime`）
 
-1. **Noise Routers**: Multi-octave 3D Perlin and Simplex noise algorithms compute continentalness, erosion, and peaks/valleys.
-2. **Density Shaping**: Transforms continuous 3D noise values into terrain density and solid vs. air voxel thresholds.
-3. **Biome Climate Mapping**: Samples temperature, humidity, continentalness, and erosion to assign biome IDs.
-4. **Surface Rules**: Evaluates layered rules to place grass, dirt, sand, sandstone, or deepslate depending on exposure and altitude.
-5. **Carvers**: Carves 3D cave tunnels, ravines, and aquifers into solid rock.
-6. **Features & Decoration**: Places ore veins, vegetation, trees, structures, and surface foliage.
+> [!NOTE]
+> Slime ワールドフォーマットはまだ実装されていません。
 
-### 1. Noise Routers & Density Functions
+元々 Hypixel によって開発された Slime フォーマットは、ワールド全体を単一のコンパクトで複製しやすいバイナリファイルにまとめます。ミニゲームや一時的なインスタンスベースのワールドに最適化されています。
 
-Pumpkin implements Minecraft's multi-octave 3D Perlin and Simplex noise algorithms:
+### 4. Pump フォーマット
 
-- Calculates continentalness, erosion, peaks & valleys, and 3D density.
-- Generates natural terrain shapes including overhangs, floating islands, mountains, and deep caves.
-
-### 2. Biome Climate Parameters
-
-Biomes are resolved dynamically based on multi-dimensional climate coordinates:
-
-- Temperature
-- Humidity
-- Continentalness
-- Erosion
-- Depth
-- Weirdness
-
-The parameters match vanilla Minecraft biome palettes and generate smooth biome transitions.
-
-### 3. Generators
-
-- **Vanilla-like Terrain Generator**: Full 3D noise generation matching modern Minecraft world limits (Y = -64 to Y = 320).
-- **Superflat Generator**: Configurable flat layers (e.g., Bedrock at Y=-64, Dirt, Grass Block top layer).
+Pumpkin ネイティブのチャンク保存フォーマットで、Anvil フォーマットのレガシーなオーバーヘッドなしに高速なシリアライゼーションを実現するために設計されています。
 
 ---
 
-## Lighting & Ticking
+ワールドエンジンは、チャンク管理とティックを階層的なレイヤーに組織しています:
 
-### 1. Lighting Engine
+### 階層
 
-- **Block Light**: Propagated dynamically from light-emitting blocks (torches, glowstone, lava) up to level 15.
-- **Sky Light**: Propagated vertically from the sky down through transparent and semi-transparent blocks (leaves, water).
-- Light arrays are computed and serialized into clientbound chunk packets so clients render accurate shadows.
+1. **`World`**: ディメンション（`overworld`、`the_nether`、`the_end`）を管理し、そのディメンション内のプレイヤーの座標を管理し、更新をブロードキャストします。
+2. **`Level`**: チャンクテーブル、高さの境界（バニラ 1.18 以降のワールドでは -64 から 320）、ブロックレジストリ、ティックスケジューラーを保持するコアデータ構造。
+3. **`Chunker`**: 描画距離とプレイヤーのサブスクリプションを管理します。`CylindricalChunkIterator` を使って、プレイヤーの移動に応じてどのチャンクをストリームするかを計算します。
 
-### 2. Block & Chunk Ticking
+### 非同期チャンクパイプライン
 
-- **Scheduled Ticks**: Blocks requesting delayed execution (water flow, falling sand, redstone repeaters).
-- **Random Ticks**: Random blocks selected per sub-chunk each tick to simulate plant growth, ice melting, and crop maturation.
+安定した 20 TPS のティックレートを維持するため:
+
+- プレイヤーが要求したチャンクはメモリキャッシュで確認されます。
+- キャッシュされていないチャンクは、メインのゲームティックループを止めることなく、ディスクからロードされるか **Rayon** のバックグラウンドタスクで生成されます。
+- 完了したチャンクは非同期チャネルを通じてプレイヤーの接続ストリームにディスパッチされます。
+
+---
+
+## ワールド生成パイプライン
+
+ワールドにまだ保存されたチャンクがない場合や、プレイヤーが生成済みの境界を越えて探索した場合、Pumpkin は 6 段階のパイプラインで新しいチャンクを生成します:
+
+1. **ノイズルーター**: 多オクターブの 3D Perlin および Simplex ノイズアルゴリズムが大陸性、侵食、山と谷を計算します。
+2. **密度シェイピング**: 連続する 3D ノイズ値を地形密度と固体/空気ボクセルのしきい値に変換します。
+3. **バイオーム気候マッピング**: 温度、湿度、大陸性、侵食をサンプリングしてバイオーム ID を割り当てます。
+4. **サーフェスルール**: 露出と標高に応じて草、土、砂、砂岩、深層岩を配置するレイヤー化されたルールを評価します。
+5. **カーバー**: 固体の岩に 3D の洞窟トンネル、峡谷、帯水層を掘ります。
+6. **フィーチャーと装飾**: 鉱脈、植生、木、構造物、地表の植物を配置します。
+
+### 1. ノイズルーターと密度関数
+
+Pumpkin は Minecraft の多オクターブ 3D Perlin および Simplex ノイズアルゴリズムを実装しています:
+
+- 大陸性、侵食、山と谷、3D 密度を計算します。
+- オーバーハング、浮遊島、山、深い洞窟などの自然な地形形状を生成します。
+
+### 2. バイオーム気候パラメータ
+
+バイオームは多次元の気候座標に基づいて動的に決定されます:
+
+- 温度
+- 湿度
+- 大陸性
+- 侵食
+- 深度
+- 奇妙さ（Weirdness）
+
+パラメータはバニラ Minecraft のバイオームパレットに一致し、なめらかなバイオームの遷移を生成します。
+
+### 3. ジェネレーター
+
+- **バニラ風の地形ジェネレーター**: モダンな Minecraft のワールドの限界（Y = -64 から Y = 320）に一致する完全な 3D ノイズ生成。
+- **スーパーフラットジェネレーター**: 設定可能な平坦なレイヤー（例: Y=-64 の岩盤、土、一番上の草ブロックの層）。
+
+---
+
+## ライティングとティック
+
+### 1. ライティングエンジン
+
+- **ブロックライト**: 光源ブロック（松明、グロウストーン、溶岩）から最大レベル 15 まで動的に伝播します。
+- **スカイライト**: 空から透明および半透明のブロック（葉、水）を通過して垂直に伝播します。
+- ライト配列は計算され、クライアントバウンドのチャンクパケットにシリアライズされるため、クライアントは正確な影を描画できます。
+
+### 2. ブロックとチャンクのティック
+
+- **スケジュールされたティック**: 遅延実行を要求するブロック（水の流れ、落下する砂、レッドストーンリピーター）。
+- **ランダムティック**: 各ティックごとにサブチャンクからランダムにブロックを選択し、植物の成長、氷の融解、作物の成熟をシミュレートします。

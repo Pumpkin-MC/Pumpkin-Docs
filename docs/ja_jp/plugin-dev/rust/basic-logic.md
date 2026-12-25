@@ -1,9 +1,9 @@
-# Writing the basic logic
+# 基本ロジックの記述
 
-## Plugin base
+## プラグインのベース
 
-Even in a basic plugin, there is a lot going on under the hood, so to greatly simplify plugin development
-we will use the `pumpkin-plugin-api` crate to create a basic empty plugin.
+基本的なプラグインでも内部では多くの処理が行われています。プラグイン開発を大きく簡素化するため、
+`pumpkin-plugin-api` クレートを使って基本的な空のプラグインを作成します。
 
 :::code-group
 
@@ -23,15 +23,17 @@ impl Plugin for HelloPlugin {
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Bjorn".into()],
             description: "A simple example plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Hello from the example plugin!");
         Ok(())
     }
 
-    fn on_unload(&mut self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Example plugin unloaded. Goodbye!");
         Ok(())
     }
@@ -42,18 +44,19 @@ pumpkin_plugin_api::register_plugin!(HelloPlugin);
 
 :::
 
-This will create an empty plugin and implement all the necessary methods for it to be loaded by Pumpkin.
+これにより、空のプラグインが作成され、Pumpkin に読み込まれるために必要なすべてのメソッドが実装されます。
 
-We can now try to compile our plugin for the first time. To do so, run this command in your project folder:
+`new` と `metadata` は通常の関数ですが、`on_load` と `on_unload` は `async` です。これにより、コマンドの登録などのホスト呼び出しを `.await` できます。
+
+それでは、初めてプラグインをコンパイルしてみます。プロジェクトフォルダーで次のコマンドを実行してください:
 
 ```bash
 cargo build --release
 ```
 
-You do not need to build in release mode, but it greatly reduces the size of the wasm plugin and
-reduces startup times.
+リリースモードでビルドする必要はありませんが、WASM プラグインのサイズを大幅に縮小し、起動時間を短縮できます。
 
-If all went well, you should be left with a message like this:
+問題なく進めば、次のようなメッセージが表示されます:
 
 ```log
 ╰─ cargo build --release
@@ -61,47 +64,51 @@ If all went well, you should be left with a message like this:
     Finished `release` profile [optimized] target(s) in 0.05s
 ```
 
-Now you can go to the `./target/wasm32-wasip3/release` folder (or `./target/wasm32-wasip3/debug`
-if you didn't use `--release`) and locate your plugin binary. The filename will then be like the following.
+`./target/wasm32-wasip3/release` フォルダー（`--release` を使わなかった場合は `./target/wasm32-wasip3/debug`）に移動し、プラグインバイナリを見つけます。ファイル名は次のようになります。
 
 ```
 hello_pumpkin_wasm.wasm
 ```
 
-::: info NOTE
-If you used a different project name in the `Cargo.toml` file, look for a file which contains your project name.
+::: info 注意
+`Cargo.toml` ファイルで別のプロジェクト名を使用した場合は、そのプロジェクト名を含むファイルを探してください。
 :::
 
-You can rename this file to whatever you like, however you must keep the file extension (`.wasm`) the same.
+このファイルは好きな名前に変更できますが、ファイル拡張子 (`.wasm`) は必ず同じにしてください。
 
-## Testing the plugin
+## プラグインのテスト
 
-Now that we have our plugin binary, we can go ahead and test it on the Pumpkin server. Installing a plugin is as
-simple as putting the plugin binary that we just built into the `plugins/` folder of your Pumpkin server!
+プラグインバイナリができたので、Pumpkin サーバーでテストしてみましょう。プラグインのインストールは、
+ビルドしたプラグインバイナリを Pumpkin サーバーの `plugins/` フォルダーに置くだけです！
 
-When you start up the server and run the `/plugins` command, you should see an output like this:
+サーバーを起動して `/plugins` コマンドを実行すると、次のような出力が表示されます:
 
 ```text
-There is 1 plugin loaded:
-hello-pumpkin-wasm
+Plugins (1):  Hello Plugin
 ```
 
-## Methods implemented on the `Context` object
+## `Context` オブジェクトに実装されたメソッド
 
 ```rust
 fn get_server(&self) -> Server
 ```
 
-Returns an instance of the server.
+サーバーのインスタンスを返します。
 
 ```rust
-fn register_command(&self, command: Command, permission: &str)
+async fn register_command(&self, command: Command, permission: String)
 ```
 
-Registers a new command handler, with the permission that is for the command.
+コマンド用の権限を指定して、新しいコマンドハンドラーを登録します。
 
 ```rust
-fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> Result<u32>
+fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-Registers a new event handler with a set priority and if it is blocking or not.
+サーバーに新しい権限ノードを登録します。
+
+```rust
+fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
+```
+
+優先度とブロッキングかどうかを指定して新しいイベントハンドラーを登録し、ハンドラーの ID を返します。

@@ -1,27 +1,27 @@
-# Migrating Commands from Bukkit
+# Bukkit からのコマンド移行
 
-In Bukkit, commands are defined in `plugin.yml` and handled through `CommandExecutor` classes or the Brigadier library. 
+Bukkit では、コマンドは `plugin.yml` で定義し、`CommandExecutor` クラスまたは Brigadier ライブラリを通じて処理します。
 
-In Pumpkin, commands are built using a **Brigadier-inspired command tree** and registered programmatically via `context.register_command`. No YAML configuration files are used.
+Pumpkin では、コマンドは **Brigadier に着想を得たコマンドツリー** を使って構築し、`context.register_command` でプログラムから登録します。YAML 形式の設定ファイルは使用しません。
 
 ---
 
-## Key Differences
+## 主な違い
 
-| Feature | Bukkit / Spigot | Pumpkin |
+| 機能 | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Declaration** | Declared in `plugin.yml` under `commands:` | Constructed in code using `Command::new(...)` |
-| **Permissions** | Linked in `plugin.yml` or checked via `player.hasPermission()` | Explicit permission node bound during `register_command()` |
-| **Tab Completion** | Manual string matching in `TabCompleter` | Automatic tree-based client-side tab completion |
-| **Subcommands** | Manual `if (args[0].equalsIgnoreCase("..."))` | Nested `Command` tree nodes |
+| **宣言** | `plugin.yml` の `commands:` で宣言 | コード内で `Command::new(...)` を使用して構築 |
+| **権限** | `plugin.yml` で関連付け、または `player.hasPermission()` で確認 | `register_command()` 時に明示的な権限ノードをバインド |
+| **タブ補完** | `TabCompleter` で手動の文字列照合 | ツリーに基づくクライアント側の自動タブ補完 |
+| **サブコマンド** | 手動の `if (args[0].equalsIgnoreCase("..."))` | ネストされた `Command` ツリーノード |
 
 ---
 
-## Code Comparison: Simple Command
+## コード比較: シンプルなコマンド
 
-Compare registering a `/feed` command in Bukkit vs. Pumpkin:
+Bukkit と Pumpkin で `/feed` コマンドを登録する方法を比較します:
 
-### 1. Bukkit Implementation (Java)
+### 1. Bukkit での実装 (Java)
 
 ```java [FeedCommand.java]
 // 1. Registered in plugin.yml:
@@ -49,22 +49,24 @@ public class FeedCommand implements CommandExecutor {
 }
 ```
 
-### 2. Pumpkin Implementations
+### 2. Pumpkin での実装
 
 ::: code-group
 
 ```rust [Rust]
 use pumpkin_plugin_api::{
-    command::{CommandHandler, CommandSender, ConsumedArgs, CommandError, Command},
+    command::{Command, CommandError, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
     permission::{Permission, PermissionDefault},
+    text::TextComponent,
     Context, Plugin, PluginMetadata, Server,
 };
 
 struct FeedExecutor;
 
 impl CommandHandler for FeedExecutor {
-    fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
-        sender.send_message("Your hunger has been satisfied!");
+    async fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+        sender.send_message(TextComponent::text("Your hunger has been satisfied!"));
         Ok(1)
     }
 }
@@ -80,10 +82,12 @@ impl Plugin for MyPlugin {
             version: "1.0.0".into(),
             authors: vec!["Developer".into()],
             description: "Feed command plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. Register permission node (Replaces plugin.yml permission)
         context.register_permission(&Permission {
             node: "feed_plugin:feed".to_string(),
@@ -97,7 +101,7 @@ impl Plugin for MyPlugin {
             .execute(FeedExecutor);
 
         // 3. Register with context
-        context.register_command(command, "feed_plugin:feed")?;
+        context.register_command(command, "feed_plugin:feed".to_string()).await;
 
         Ok(())
     }
