@@ -1,8 +1,8 @@
 # Query
 
-The Query protocol allows external applications (such as server lists or monitoring systems) to request status details from Pumpkin.
+Query プロトコルを使用すると、サーバーリストや監視システムなどの外部アプリケーションが Pumpkin にステータスの詳細を要求できます。
 
-## Configuration
+## 設定
 
 :::code-group
 
@@ -14,7 +14,7 @@ address = "0.0.0.0:25565"
 
 :::
 
-### Configuration Options
+### 設定オプション
 
-- **`enabled`**: Enables or disables the GS4 Query listener (default: `false`).
-- **`address`**: Network address and port to bind the Query listener to (default: `"0.0.0.0:25565"`).
+- **`enabled`**: GS4 Query リスナーを有効または無効にします (デフォルト: `false`)。
+- **`address`**: Query リスナーをバインドするネットワークアドレスとポート (デフォルト: `"0.0.0.0:25565"`)。

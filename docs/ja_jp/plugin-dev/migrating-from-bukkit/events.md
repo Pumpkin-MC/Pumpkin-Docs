@@ -1,39 +1,39 @@
-# Migrating Events from Bukkit
+# Bukkit からのイベント移行
 
-In Bukkit, events are handled by creating classes that implement `Listener` and annotating methods with `@EventHandler`.
+Bukkit では、イベントは `Listener` を実装するクラスを作成し、メソッドに `@EventHandler` を付けて処理します。
 
-In Pumpkin, event handlers are structs or objects registered explicitly via `context.register_event_handler(...)`. Pumpkin also differentiates between **Blocking** and **Non-blocking** events to maximize server concurrency.
+Pumpkin では、イベントハンドラーは `context.register_event_handler(...)` で明示的に登録する構造体またはオブジェクトです。Pumpkin はまた、サーバーの並行性を最大化するために **ブロッキング**イベントと**非ブロッキング**イベントを区別します。
 
 ---
 
-## Key Differences
+## 主な違い
 
-| Feature | Bukkit / Spigot | Pumpkin |
+| 機能 | Bukkit / Spigot | Pumpkin |
 | :--- | :--- | :--- |
-| **Listener Declaration** | `@EventHandler` annotation on methods | `EventHandler<E>` trait / interface implementation |
-| **Registration** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
-| **Execution Model** | Main thread execution (`EventPriority`) | Choice between **Blocking** (sequential/cancellable) and **Non-blocking** (concurrent) |
-| **Cancellation** | `event.setCancelled(true)` | `event.cancel()` on blocking events |
+| **リスナーの宣言** | メソッドへの `@EventHandler` アノテーション | `EventHandler<E>` トレイト / インターフェースの実装 |
+| **登録** | `pm.registerEvents(listener, plugin)` | `context.register_event_handler(handler, priority, is_blocking)` |
+| **実行モデル** | メインスレッドでの実行 (`EventPriority`) | **ブロッキング**（順次 / キャンセル可能）と**非ブロッキング**（並行）の選択 |
+| **キャンセル** | `event.setCancelled(true)` | ブロッキングハンドラー内で `event.update(...)` を使って `cancelled = true` を設定 |
 
 ---
 
-## Blocking vs. Non-Blocking Events in Pumpkin
+## Pumpkin におけるブロッキングイベントと非ブロッキングイベント
 
-Unlike Bukkit where all event handlers run sequentially on the main server thread, Pumpkin lets you specify whether an event handler is **blocking**:
+すべてのイベントハンドラーがサーバーのメインスレッドで順番に実行される Bukkit とは異なり、Pumpkin ではイベントハンドラーが**ブロッキング**かどうかを指定できます:
 
 ```rust
 // Registration signature in Rust:
-context.register_event_handler(handler, priority, is_blocking)?;
+context.register_event_handler(handler, priority, is_blocking);
 ```
 
-- **Blocking (`is_blocking = true`)**: Executes in sequential priority order. Can modify event data (e.g. edit join message) or cancel the event.
-- **Non-blocking (`is_blocking = false`)**: Executes concurrently across worker threads. Ideal for logging, metrics, or external notifications where cancellation is not needed.
+- **ブロッキング (`is_blocking = true`)**: 優先度順に順次実行されます。イベントデータを変更したり（例: 参加メッセージの編集）、イベントをキャンセルしたりできます。
+- **非ブロッキング (`is_blocking = false`)**: ワーカースレッドをまたいで並行に実行されます。キャンセルが不要なログ、メトリクス、外部への通知などに適しています。
 
 ---
 
-## Code Comparison: Player Join Event
+## コード比較: プレイヤー参加イベント
 
-### 1. Bukkit Implementation (Java)
+### 1. Bukkit での実装 (Java)
 
 ```java [JoinListener.java]
 public class JoinListener implements Listener {
@@ -48,27 +48,24 @@ public class JoinListener implements Listener {
 // getServer().getPluginManager().registerEvents(new JoinListener(), this);
 ```
 
-### 2. Pumpkin Implementations
+### 2. Pumpkin での実装
 
 ::: code-group
 
 ```rust [Rust]
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server,
-    events::{EventData, EventHandler, EventPriority, PlayerJoinEvent},
+    events::{EventHandler, EventPriority, EventRef, PlayerJoinEvent},
     text::TextComponent,
 };
 
 struct JoinHandler;
 
 impl EventHandler<PlayerJoinEvent> for JoinHandler {
-    fn handle<'a>(
-        &'a self,
-        _server: Server,
-        mut event: EventData<PlayerJoinEvent>,
-    ) -> EventData<PlayerJoinEvent> {
-        event.join_message = TextComponent::text("Welcome to the Pumpkin server!");
-        event
+    async fn handle(&self, _server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let _ = event.update(|join| {
+            join.join_message = TextComponent::text("Welcome to the Pumpkin server!");
+        });
     }
 }
 
@@ -83,12 +80,14 @@ impl Plugin for MyPlugin {
             version: "1.0.0".into(),
             authors: vec!["Developer".into()],
             description: "Join event handler".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // Register blocking event handler with Normal priority
-        context.register_event_handler(JoinHandler, EventPriority::Normal, true)?;
+        context.register_event_handler(JoinHandler, EventPriority::Normal, true);
         Ok(())
     }
 }

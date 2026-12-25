@@ -1,6 +1,6 @@
-# Creating Your First Command
+# 创建你的第一个命令
 
-This guide extends the plugin from the [Quick Start](./quick-start) by registering a `/hello` command (with a `/hello world` subcommand) using Brigadier-style chaining.
+本指南在[快速入门](./quick-start)所创建插件的基础上，使用 Brigadier 风格的链式调用注册一个 `/hello` 命令（以及一个 `/hello world` 子命令）。
 
 ```java [src/main/java/example/ExamplePlugin.java]
 package example;
@@ -72,10 +72,10 @@ public class ExamplePlugin extends PumpkinPlugin {
 }
 ```
 
-## How it works
+## 工作原理
 
-1. **Permission registration**: Permission nodes must use your plugin's `metadata().name` as their namespace (for example, `my-java-plugin:command.hello`). Setting `Permission.PermissionDefault.allow()` allows players and the console to run `/hello` by default.
-2. **Brigadier-style chaining**: `Command.Command_`, `Command.CommandNode`, and `Text.TextComponent` are generated with chainable methods, so `.then(...)`, `.colorNamed(...)`, and `.bold(...)` can be chained directly on the WIT types.
-3. **Lambda handlers**: `execute(...)` (and `suggest(...)` for argument completions) allocates a handler ID automatically and dispatches incoming calls in `PumpkinPlugin.handleCommand(...)`, so you do not need to manage handler IDs or override `handleCommand` manually.
+1. **权限注册**：权限节点必须以插件的 `metadata().name` 作为命名空间（例如 `my-java-plugin:command.hello`）。设置 `Permission.PermissionDefault.allow()` 可让玩家和控制台默认能够运行 `/hello`。
+2. **Brigadier 风格链式调用**：`Command.Command_`、`Command.CommandNode` 和 `Text.TextComponent` 生成了支持链式调用的方法，因此可以直接在 WIT 类型上链式调用 `.then(...)`、`.colorNamed(...)` 和 `.bold(...)`。
+3. **Lambda 处理器**：`execute(...)`（以及用于参数补全的 `suggest(...)`）会自动分配处理器 ID，并在 `PumpkinPlugin.handleCommand(...)` 中分派传入的调用，因此无需手动管理处理器 ID 或重写 `handleCommand`。
 
-Build the plugin with `./gradlew build`, copy `build/my-java-plugin.wasm` into your Pumpkin server's `plugins/` folder, and run `hello` or `hello world` in the server console (or `/hello` in-game).
+使用 `./gradlew build` 构建插件，将 `build/my-java-plugin.wasm` 复制到 Pumpkin 服务器的 `plugins/` 文件夹，然后在服务器控制台中运行 `hello` 或 `hello world`（或在游戏内运行 `/hello`）。

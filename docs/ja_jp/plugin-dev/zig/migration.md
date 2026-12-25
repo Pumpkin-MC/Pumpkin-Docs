@@ -1,28 +1,38 @@
 # プラグイン API v0.1 から v0.2 への移行
 
-コマンド登録だけのプラグインなら、まず新しい SDK でビルドしてみてください。`player.hasPermission(...)` はそのまま使えます。イベントを扱う場合は、通常ハンドラーごとに 2 行変更します。
+プラグインがコマンドを登録するだけなら、まず新しい SDK で再ビルドしてみてください。`player.hasPermission(...)` のような呼び出しは引き続き動作します。イベントを待ち受けている場合は、ソース内で [`_event` を検索](#event-names)してください。通常、ハンドラーごとに 2 か所を編集することになります。
 
-## どの v0.2 を使えばよいですか？
+すでにビルドが通っていますか？[後で使うために保存するハンドル](#saved-handles)を確認してください。その変更は、古いコードでもコンパイルが通ってしまうため見落としやすくなっています。
 
-プラグイン API `pumpkin:plugin@0.2.0` には Zig SDK `v0.3.0` を使います。[zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) は自動的に取得されます。
+## どの v0.2 が必要ですか？
+
+`pumpkin-api-zig` の手元のコピーで `src/bindings/plugin.wit` を開き、`package pumpkin:plugin@0.2.0;` を探してください。
+
+プラグイン API `pumpkin:plugin@0.2.0` には Zig SDK `v0.3.0` を使用します。SDK は [zig-wasi-p3](https://github.com/MegalithOfficial/zig-wasi-p3) を自動的に取得します。
 
 ```bash
 zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 ```
 
-このガイドでは Zig 0.17.1、`wasm-tools`、[WIT 6b55751](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58)、WASI Preview 3 対応サーバーを使用します。SDK の `src/bindings/plugin.wit` に `package pumpkin:plugin@0.2.0;` があることを確認してください。Zig パッケージの旧タグ `v0.2.1` は API v0.1 用です。`metadata.version` はプラグイン自身のバージョンです。SDK とサーバーの WIT リビジョンも比較してください。
+古い **Zig パッケージタグ `v0.2.0` と `v0.2.1`** は v0.1 プラグイン API とともに提供されていました。以前のクイックスタートに従った際にいずれかのタグを固定していた場合は、`build.zig.zon` の依存関係を更新してください。プラグインの `metadata.version` はそのままにして構いません。
 
-## `build.zig` の変更は必要ですか？
-
-[クイックスタート](./quick-start)に従って対応リリースを選びます。プロジェクトと同じ親ディレクトリに SDK を置いた場合は、`build.zig.zon` の `.dependencies` 内の項目を差し替えます。
+プラグインの隣にローカルチェックアウトを置く場合は、`.dependencies` の下の `pumpkin_api_zig` の項目を次の行に置き換えます。
 
 ```zig
 .pumpkin_api_zig = .{ .path = "../pumpkin-api-zig" },
 ```
 
-`pumpkin_api.addPlugin`、`pumpkin_api.target(b)`、`pumpkin.register` は引き続き使用できます。Zig のターゲットは `wasm32-wasi` です。SDK が標準ライブラリの Preview 1 呼び出しを Preview 3 に接続します。古い Preview 2 アダプターを手動で追加する処理を削除し、再ビルドします。
+公開パッケージを使う場合は、[クイックスタート](./quick-start)に従い、サーバーが使う WIT リビジョンが記載されたリリースを選んでください。ここでの例は Zig 0.17.1、`wasm-tools`、[WIT `6b55751`](https://github.com/Pumpkin-MC/pumpkin-plugin-wit/commit/6b557513c0804135620e49335b9a092f40a90c58) を使います。
 
-## イベント名から `_event` がなくなりました
+### ビルドスクリプトを変更する必要はありますか？
+
+`pumpkin_api.addPlugin` を使っている場合はそのままにしてください。依存関係用の `pumpkin_api.target(b)` と、プラグイン内の `pumpkin.register` も引き続き使えます。
+
+コンポーネントを自分でパッケージしている場合は、Preview 2 リアクターを追加する手順を削除してください。Zig のターゲットは引き続き `wasm32-wasi` です。SDK は現在、標準ライブラリの Preview 1 呼び出しを WASI Preview 3 に適合させます。サーバーが Preview 3 を提供している必要があります。
+
+## イベント名から `_event` 接尾辞がなくなりました {#event-names}
+
+登録とハンドラーのパラメーターを同時に変更してください。
 
 ```diff
 -pub const events = .{ .player_join_event = joined };
@@ -34,11 +44,19 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
  }
 ```
 
-`events` または `pumpkin.on` の登録と `EventData` の引数を両方変更します。`.player_chat_event` は `.player_chat` に、`PlayerJoinEventData` は `PlayerJoinEvent` に変わります。各フィールドは `src/bindings/pumpkin/event.zig` で確認できます。
+同じ変更が `pumpkin.on(ctx, .player_join, joined, .{})` にも当てはまります。生成されたレコードを直接使っている場合も、その名前が変わっています。
 
-## 入力されたコマンドを処理するイベントはどれですか？
+| v0.1 | v0.2 |
+| --- | --- |
+| `.player_chat_event` | `.player_chat` |
+| `.block_break_event` | `.block_break` |
+| `pumpkin.event.PlayerJoinEventData` | `pumpkin.event.PlayerJoinEvent` |
 
-以前の `.player_command_send_event` で `ev.command` を読んだり `ev.cancelled` を設定したりしていた場合、登録と引数の型を両方とも `.player_command_preprocess` に変更します。`_event` を削るだけでは別のイベントを受け取ります。
+ハンドラーでは `pumpkin.EventData(.player_join)` を優先してください。Zig がタグからレコードを推論します。以前に生のイベントユニオンで switch していた場合は、代わりにタグごとにハンドラーを登録してください。SDK はホストのイベントリソースから一致するペイロードを読み取ります。フィールドは `src/bindings/pumpkin/event.zig` で確認できます。
+
+## どのコマンドイベントを使えばよいですか？
+
+以前の `.player_command_send_event` ハンドラーで `ev.command` を確認したり `ev.cancelled` を設定したりしていた場合は、登録**と**パラメーターの両方を `.player_command_preprocess` に変更してください。単に `.player_command_send` に名前を変えると、別のイベントになります。
 
 ```diff
 -pub const events = .{ .player_command_send_event = intercept };
@@ -50,26 +68,26 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
  }
 ```
 
-テストサーバーで `/oldspawn` と `/oldspawn home` を順に入力してください。最初のコマンドだけがキャンセルされます。通常の先頭のスラッシュはハンドラーに渡されません。
+テストサーバーで試してください。`/oldspawn` と入力し、続いて `/oldspawn home` と入力します。キャンセルされるのは、最初の完全一致したコマンドだけです。ハンドラーは、通常の先頭スラッシュを除いたコマンドを受け取ります。
 
-候補を隠す場合は `.player_command_send` の `ev.commands` から名前を削除します。追加した名前は無視されます。候補に表示されなくても手入力はできるので、権限はコマンド側で確認してください。
+候補を隠すには、代わりに `.player_command_send` を使ってください。その `ev.commands` にはクライアントに送られる名前が含まれています。名前を削除できますが、名前を追加しても効果はありません。プレイヤーは隠されたコマンドを入力することもできます。権限はコマンド自身で確認してください。
 
-### 変更はいつ反映されますか？
+### Pumpkin は変更をいつ反映しますか？
 
-既定の `.blocking = true` では SDK がレコードを読み、ハンドラーが戻ると変更の有無にかかわらず書き戻します。ログを取るだけなら `.blocking = false` で書き戻しを省けます。後から実行するタスクでコマンドをキャンセルすることはできません。
+デフォルトの `.blocking = true` では、SDK がレコードを読み取り、ハンドラーを呼び出し、ハンドラーが戻るとすぐに、変更していなくてもレコードを書き戻します。`.blocking = false` ではセッターをスキップします。ログ記録にはこちらを使ってください。後から実行されるタスクでコマンドをキャンセルすることはできません。
 
-テストでイベントを組み立てる場合、`.block_break` に `target_world` を追加してください。`.player_interact` では `hand` を確認し、`clicked_face` は値があるときだけ使います。
+テストでイベントレコードを組み立てている場合は、`.block_break` に新しい `target_world` フィールドがあることを確認してください。`.player_interact` では `hand` を確認し、`clicked_face` は存在する場合にのみアンラップしてください。
 
-## 変更された 3 つの呼び出し
+## 検索しておきたい 3 つの呼び出し
 
-`CommandSender` の権限確認からサーバー引数を外します。`player.hasPermission(node)` は従来どおりです。
+**コマンド送信者**の権限チェックからサーバー引数を削除してください。プレイヤーの `player.hasPermission(node)` の呼び出しは変わりません。
 
 ```diff
 -const allowed = sender.hasPermission(server, "minecraft:command.gamemode");
 +const allowed = sender.hasPermission("minecraft:command.gamemode");
 ```
 
-`transfer` の戻り値は `bool` です。`true` はパケットが送信待ちになったことを示します。転送先に到着する前に切断される場合もあります。結果を使わない場合は `_ =` で破棄します。
+`transfer` はブール値を返すようになりました。true はサーバーがパケットをキューに入れたことを意味します。クライアントは宛先に到達する前に切断する可能性があります。リクエストの送信だけが目的なら、`_ =` で結果を明示的に破棄してください。
 
 ```diff
 -player.transfer(host, port);
@@ -77,25 +95,31 @@ zig fetch --save "git+https://github.com/Pumpkin-MC/pumpkin-api-zig#v0.3.0"
 +if (!queued) std.log.warn("Transfer failed for {s}", .{player.getName()});
 ```
 
-ワールドの経過時間は符号付き整数で保存します。ファイル形式が `u64` なら、変換前に負の値の扱いを決めてください。
+ワールドエイジを保存するときは符号付きのままにしてください。ファイル形式が `u64` を必要とする場合は、変換する前に負の値をどう扱うか決めてください。
 
 ```diff
 -const ticks: u64 = world.getWorldAge();
 +const ticks: i64 = world.getWorldAge();
 ```
 
-## `Server.broadcast` → `pumpkin.msg.broadcast`
+## `Server.broadcast` は削除されました
+
+単純なお知らせなら、1 行を変更します。
 
 ```diff
 -server.broadcast("Restart in five minutes.");
 +pumpkin.msg.broadcast(server, "Restart in five minutes.");
 ```
 
-システムメッセージには `pumpkin.msg.broadcast` を使います。チャット用の `server.broadcastMessage(message, sender)` は両方のテキストコンポーネントの所有権を受け取ります。TCP 用の `net.Listener.broadcast` はそのままです。`item.copy` と `item.canStack` を使うと元のハンドルを保持できます。
+送信者付きのチャットには `server.broadcastMessage(message, sender)` を使ってください。この呼び出しは[両方のテキストコンポーネント](./text)の所有権を受け取ります。プラグインが TCP サーバーも実行している場合は、`net.Listener.broadcast` はそのままにしてください。接続中のクライアントに引き続き書き込みます。
 
-## 遅延させた歓迎メッセージが届かないのはなぜですか？
+## イベントからプレイヤーを保存する {#saved-handles}
 
-元のプレイヤーを `ev.player.keep()` で保持すると、SDK は書き戻しに別のハンドルを使います。保持したハンドルは使用後に `deinit()` で解放してください。他のハンドルは Pumpkin に戻ります。後からメッセージを送る場合は、プレイヤーが退出している可能性があるので UUID で検索し直してください。
+参加から 2 秒後には、プレイヤーがすでにオフラインになっているかもしれません。ハンドルを保持していても、まだ接続しているかどうかはわかりません。
+
+元の `ev.player` を `ev.player.keep()` で保持した場合、SDK はイベントを書き戻すために新しいハンドルを使います。保持したプレイヤーの使用が終わったら `deinit()` を呼び出してください。イベント内のほかのハンドルは引き続き Pumpkin に移譲されます。
+
+タイマーには UUID を渡し、プレイヤーが必要になったときに検索します。
 
 ```zig
 fn joined(_: pumpkin.Server, ev: *pumpkin.EventData(.player_join)) void {
@@ -108,11 +132,15 @@ fn greet(server: pumpkin.Server, id: pumpkin.uuid.Uuid) void {
 }
 ```
 
-後で使う文字列は自分で確保したメモリにコピーします。`.blocking = false` では変更が破棄されます。チャットのキャンセルはブロッキングハンドラー内で決定し、時間のかかる処理は[非同期タスク](./async)に移します。報酬を渡す前に権限と残高を再確認してください。
+この 2 秒間に切断してみてください。`getPlayerByUuid` は `null` を返し、タスクは何もせずに終了します。チャットメッセージのテキストを保存する場合は、[バイト列もコピー](./memory)してください。スライスをコピーしても、そのポインターと長さがコピーされるだけです。
 
-### 次のティックまで待てる処理は？
+### タスクからイベントをキャンセルできますか？
 
-参加時に `/gamemode` の権限があるかをプレイヤーに知らせます。UUID をタスクに渡し、そこで権限を問い合わせます。すでにログアウトしている可能性があるので、返信前にもう一度プレイヤーを検索します。
+できません。イベントをキャンセルするかどうかは、ブロッキングハンドラーが戻る前に決めてください。`.blocking = false` の場合、Pumpkin は変更をまったく無視します。モデレーション操作の記録など、後から行える処理にはタスクを使ってください。
+
+### 次のティックまで待てる処理は何ですか？
+
+参加したプレイヤーに `/gamemode` を使う権限があるかどうかを伝えます。UUID をタスクに渡し、そこで確認を開始します。返信を送る前に、切断していないか確認するためプレイヤーを再び検索します。
 
 ```zig
 fn scheduleCheck(player: pumpkin.Player) void {
@@ -132,15 +160,26 @@ fn reply(allowed: bool, data: anytype) void {
 }
 ```
 
-参加時に `scheduleCheck(ev.player)` を呼びます。権限の有無を変えて試し、次は応答前にログアウトしてください。最後の検索は `null` を返します。今のイベントを止めるにはブロッキングハンドラー内で `player.hasPermission` を呼びます。
+参加ハンドラーから `scheduleCheck(ev.player)` を呼び出します。権限がある場合とない場合で試し、次に返信前に切断してください。最後の検索で単に `null` が返るはずです。現在のイベントに影響する必要がある判断には、代わりにブロッキングハンドラー内で `player.hasPermission` を呼び出してください。
 
-`error.Consumed` が出たら同じ操作を `tasks.then` と `wait()` の両方で使っていないか確認してください。コピーも結果を共有します。`http.getAsync` には `http.outbound` が必要で、タスクに登録した時点でリクエストが始まります。[非同期呼び出し](./async)も参照してください。
+`error.Consumed` が表示された場合は、同じ処理を `tasks.then` と `wait()` の両方に渡していないか確認してください。コピーは結果を共有します。`http.getAsync` の呼び出しには `http.outbound` が必要で、タスクに接続したときに開始されます。[非同期呼び出し](./async)を参照してください。
 
-## ビルドできてもサーバーが読み込まない場合
+## 非同期を使う必要はありますか？
 
-Java と Bedrock のパケット型を見直し、コマンドを動的に変更したら `ctx.reloadCommandsForEveryone()` を呼びます。[GameTest](./gametest) の登録結果を確認してください。移行時はファイル名、キー、保存形式を維持します。
+いいえ。コマンドを実行できるか決めるために答えが必要なら、`player.hasPermission(node)` のままにしてください。2 つの確認が独立している場合は、[待つ前に両方を開始](./async)してください。後から届く返信が必要なら、`tasks.after` に UUID を渡し、タスク内で `tasks.then` を呼び出します。
 
-動作中のコンポーネント、設定、`plugins/data/<plugin-name>/` をバックアップし、プラグイン名を変えずにサーバーのコピーでテストしてください。
+Web リクエストをコマンドの外に移す場合は、もう 1 つ変更があります。`http.get` を予約しても、ブロッキング呼び出しを後ろに延ばすだけです。`http.getAsync` はタスクが制御を譲れるようにし、ホストの TLS 設定を使います。この経路には `http.outbound` を要求してください。[同期クライアント](./networking)は引き続きソケットと CA ファイルを使います。
+
+## 確認しておくべきその他の変更
+
+- **アイテム。** 手動のコンポーネントコピーを `item.copy(stack)` に置き換えてください。両方のスタックを再び使う場合は `item.canStack(a, b)` を使ってください。生の `a.isSimilar(b)` は `b` を消費します。
+- **パケット。** switch を再生成された Java と Bedrock の型と突き合わせてください。`ctx.registerJavaVersions` は Java のバージョン値を受け取ります。`ctx.registerBedrockVersions` はプロトコル番号を受け取ります。
+- **コマンド。** 実行時にコマンドツリーを変更する場合は、`ctx.reloadCommandsForEveryone()` を呼び出して、すでにオンラインのプレイヤー向けにも更新してください。
+- **GameTest。** ビルダーを使う前に[登録結果](./gametest)を確認してください。インターフェースを公開していてもエラーを返すホストがあります。
+
+## プラグインはビルドできるのに Pumpkin が読み込まない場合
+
+コンポーネントをビルドしてインポートを確認します。プラグインのファイル名を使ってください。すでにサーバーにコピーしている場合は、`plugins/` 内のコピーに対して同じ 2 つの `wasm-tools` コマンドを実行してください。
 
 ```bash
 zig build
@@ -148,4 +187,6 @@ wasm-tools validate zig-out/my-zig-plugin.wasm
 wasm-tools component wit zig-out/my-zig-plugin.wasm
 ```
 
-`pumpkin:plugin/event@0.2.0` や `wasi:cli/environment@0.3.0` がインポートされているか確認します。旧版が残っていたら依存関係と `plugins/` にコピーしたファイルを確認してください。テストサーバーを再起動し、権限とイベントの変更を確認して、遅延応答の前に退出してみます。再起動後もデータが残っていることを確かめてください。切り戻す場合はサーバー、プラグイン、データを一緒に復元します。
+`pumpkin:plugin/event@0.2.0` や `wasi:cli/environment@0.3.0` のようなインポートを探してください。Pumpkin の `@0.1.0` が見つかった場合は、Zig が解決した依存関係と、サーバーに古いコピーが残っていないかを確認してください。バージョンは正しそうなのに Pumpkin が別の API イテレーションを報告する場合は、WIT リビジョンを比較してください。開発ビルドでは、パッケージバージョンを変えずにレコードが変わる場合があります。
+
+動作中のインストールを置き換える前に、コンポーネント、設定、`plugins/data/<plugin-name>/` をバックアップしてください。テストサーバーで既存のプロファイルを使ってアップグレードを試してください。同じファイルが読まれたかどうか判断できるよう、プラグイン名と[ストア形式](./player-data)は変更しないでください。もう一度再起動し、新しいデータが残っていることを確認してください。ロールバックする場合は、対応するサーバー、プラグイン、データをまとめて戻してください。

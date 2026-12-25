@@ -1,32 +1,32 @@
-# Authentication
+# 認証
 
-## Why authentication
+## 認証が必要な理由
 
-Offline accounts, that is, accounts generated from a player's username without contacting an authorization or authentication server, can have any nickname chosen. This, without additional plugins, means that players can impersonate other players, including those with operator permissions.
+オフラインアカウント、つまり認可サーバーや認証サーバーに問い合わせずにプレイヤーのユーザー名から生成されるアカウントは、任意のニックネームを使用できます。追加のプラグインがない場合、これはプレイヤーが他のプレイヤー（オペレーター権限を持つプレイヤーを含む）になりすませることを意味します。
 
-## Offline server
+## オフラインサーバー
 
-By default, `online_mode` is enabled in the configuration (`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`). This enables authentication, disabling offline accounts. If you want to allow offline accounts, you can disable `online_mode` in `pumpkin.toml`.
+デフォルトでは、設定（`[networking.java.online_mode]` / `[networking.bedrock.online_mode]`）で `online_mode` が有効になっています。これにより認証が有効になり、オフラインアカウントは無効になります。オフラインアカウントを許可する場合は、`pumpkin.toml` で `online_mode` を無効にできます。
 
-## How Yggdrasil Auth works
+## Yggdrasil 認証の仕組み
 
-1. The client gets an authentication token and UUID from the launcher.
-2. The client, during loading, fetches data from the authorization/authentication server using the authentication token, such as various signing keys and the list of blocked servers.
-3. The client, when joining the server, sends a join request to the authorization/authentication servers. Mojang servers can deny this request if the account is banned.
-4. The client sends its identification to the server in a packet.
-5. The server, based on this identification, sends a `hasJoined` request to the authorization/authentication servers. If it succeeds, it obtains the player information, such as the skin.
+1. クライアントはランチャーから認証トークンと UUID を取得します。
+2. クライアントは読み込み中に、認証トークンを使用して認可/認証サーバーから各種署名鍵やブロックされたサーバーのリストなどのデータを取得します。
+3. クライアントはサーバーに参加する際、認可/認証サーバーに参加リクエストを送信します。アカウントが BAN されている場合、Mojang のサーバーはこのリクエストを拒否できます。
+4. クライアントはパケットで自身の識別情報をサーバーに送信します。
+5. サーバーはこの識別情報に基づき、認可/認証サーバーに `hasJoined` リクエストを送信します。成功すると、スキンなどのプレイヤー情報を取得します。
 
-## Custom Authentication Server
+## カスタム認証サーバー
 
-Pumpkin supports custom authentication servers and fallbacks configured in `pumpkin.toml` under `[networking.java.authentication]`.
+Pumpkin は `pumpkin.toml` の `[networking.java.authentication]` で設定されたカスタム認証サーバーとフォールバックをサポートしています。
 
-### How Pumpkin Authentication Works
+### Pumpkin の認証の仕組み
 
-1. **GET Request:** Pumpkin sends a GET request to the specified authentication URL.
-2. **Status Code 200:** If the authentication is successful, the server responds with a status code of 200.
-3. **Parse JSON Game Profile:** Pumpkin parses the JSON game profile returned in the response.
+1. **GET リクエスト:** Pumpkin は指定された認証 URL に GET リクエストを送信します。
+2. **ステータスコード 200:** 認証に成功すると、サーバーはステータスコード 200 を返します。
+3. **JSON ゲームプロファイルの解析:** Pumpkin はレスポンスで返された JSON ゲームプロファイルを解析します。
 
-### Game Profile
+### ゲームプロファイル
 
 ```rust
 struct GameProfile {
@@ -37,7 +37,7 @@ struct GameProfile {
 }
 ```
 
-#### Property
+#### プロパティ
 
 ```rust
 struct Property {
@@ -47,7 +47,7 @@ struct Property {
 }
 ```
 
-#### Profile Action
+#### プロファイルアクション
 
 ```rust
 enum ProfileAction {

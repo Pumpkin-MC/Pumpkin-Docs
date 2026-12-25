@@ -1,24 +1,24 @@
-# Adding a Command
+# コマンドの追加
 
-This guide explains how to implement and register a new command in the Pumpkin server codebase.
+このガイドでは、Pumpkin サーバーのコードベースに新しいコマンドを実装し登録する方法を説明します。
 
-Commands in Pumpkin are implemented in the `crates/pumpkin/src/command/commands/` directory and registered into the central [`CommandDispatcher`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/dispatcher.rs) during server initialization.
-
----
-
-## Anatomy of a Pumpkin Command
-
-A typical command file contains:
-1. **Metadata Constants**: Command description, permission node identifier, and argument names.
-2. **Permission Registration**: Declaring default OP requirements in the server's [`PermissionRegistry`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-util/src/permission.rs).
-3. **Command Executors**: Structs implementing the [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/mod.rs) trait for each terminal node or subcommand.
-4. **Registration Function**: Constructing the argument tree using fluent builders (`command`, `literal`, `argument`).
+Pumpkin のコマンドは `crates/pumpkin/src/command/commands/` ディレクトリに実装され、サーバーの初期化時に中央の [`CommandDispatcher`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/dispatcher.rs) に登録されます。
 
 ---
 
-## Step-by-Step Implementation: Creating `/heal`
+## Pumpkin コマンドの構造
 
-Let's implement a complete `/heal` command that can heal either the executing player or a set of target players:
+典型的なコマンドファイルには次のものが含まれます:
+1. **メタデータ定数**: コマンドの説明、権限ノードの識別子、引数名。
+2. **権限の登録**: サーバーの [`PermissionRegistry`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-util/src/permission.rs) でデフォルトの OP 要件を宣言します。
+3. **コマンドエグゼキューター**: 各終端ノードやサブコマンド向けの [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/mod.rs) トレイトを実装する構造体。
+4. **登録関数**: 流暢なビルダー（`command`、`literal`、`argument`）を使って引数ツリーを構築します。
+
+---
+
+## ステップバイステップの実装: `/heal` の作成
+
+実行中のプレイヤー、または対象プレイヤーの集まりを回復できる完全な `/heal` コマンドを実装してみましょう:
 
 ```
 /heal                 -> Heals the executing sender
@@ -26,9 +26,9 @@ Let's implement a complete `/heal` command that can heal either the executing pl
 /heal <targets> <amount> -> Heals target player(s) by a specified amount
 ```
 
-### 1. Create the File
+### 1. ファイルを作成する
 
-Create `crates/pumpkin/src/command/commands/heal.rs`:
+`crates/pumpkin/src/command/commands/heal.rs` を作成します:
 
 ```rust
 use std::sync::Arc;
@@ -58,9 +58,9 @@ const ERROR_NOT_PLAYER: CommandErrorType<0> = CommandErrorType::new(
 );
 ```
 
-### 2. Implement the Executors
+### 2. エグゼキューターを実装する
 
-Command execution logic is encapsulated in structs implementing [`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/mod.rs):
+コマンドの実行ロジックは、[`CommandExecutor`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-command/src/node/mod.rs) トレイトを実装する構造体にカプセル化されます:
 
 ```rust
 /// Heals the executing player to full health.
@@ -121,9 +121,9 @@ impl CommandExecutor for TargetsHealExecutor {
 }
 ```
 
-### 3. Build the Command Tree
+### 3. コマンドツリーを構築する
 
-Use the fluent builder functions `command`, `literal`, and `argument` to assemble the syntax tree and register the permission:
+流暢なビルダー関数 `command`、`literal`、`argument` を使って構文ツリーを組み立て、権限を登録します:
 
 ```rust
 pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistry) {
@@ -153,10 +153,10 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
 
 ---
 
-## Command Structure Patterns
+## コマンド構造のパターン
 
-### Adding Subcommand Literals
-Use `literal("subcommand_name")` to create keyword branches:
+### サブコマンドのリテラルを追加する
+`literal("subcommand_name")` を使ってキーワードの分岐を作成します:
 
 ```rust
 use crate::command::argument_builder::{argument, command, literal};
@@ -170,8 +170,8 @@ dispatcher.register(
 );
 ```
 
-### Cross-Platform Translation Feedback
-Pumpkin servers serve both Java and Bedrock Edition players simultaneously. Whenever possible, use vanilla translation keys with `TextComponent::translate_cross` so messages render localized on the client:
+### クロスプラットフォームの翻訳フィードバック
+Pumpkin サーバーは Java Edition と Bedrock Edition のプレイヤーに同時にサービスを提供します。可能な限り、バニラの翻訳キーを `TextComponent::translate_cross` とともに使用して、クライアント側でローカライズされて表示されるようにします:
 
 ```rust
 use pumpkin_data::translation;
@@ -186,8 +186,8 @@ let msg = TextComponent::translate_cross(
 context.source.send_feedback(msg, true);
 ```
 
-### Error Handling in Executors
-Executors must return `CommandExecutorResult`, which resolves to `Result<i32, CommandSyntaxError>`. If validation fails, return an error cleanly without panicking:
+### エグゼキューターでのエラー処理
+エグゼキューターは `Result<i32, CommandSyntaxError>` に解決される `CommandExecutorResult` を返す必要があります。検証に失敗した場合は、パニックせずにエラーをきれいに返してください:
 
 ```rust
 use crate::command::errors::error_types::CommandErrorType;
@@ -204,17 +204,17 @@ if amount <= 0.0 {
 
 ---
 
-## Registering in `default_dispatcher`
+## `default_dispatcher` での登録
 
-Once your command is implemented, register it in `crates/pumpkin/src/command/commands/mod.rs`:
+コマンドを実装したら、`crates/pumpkin/src/command/commands/mod.rs` で登録します:
 
-1. **Declare the Module**:
+1. **モジュールを宣言する**:
    ```rust
    // In crates/pumpkin/src/command/commands/mod.rs
    mod heal;
    ```
 
-2. **Invoke `register` in `default_dispatcher`**:
+2. **`default_dispatcher` で `register` を呼び出す**:
    ```rust
    pub fn default_dispatcher(
        permission_manager: &PermissionManager,
@@ -232,12 +232,12 @@ Once your command is implemented, register it in `crates/pumpkin/src/command/com
 
 ---
 
-## Best Practices Checklist
+## ベストプラクティスのチェックリスト
 
-- [ ] **No Panics or Unwraps**: Use `?` or return descriptive `CommandSyntaxError`s when arguments are invalid.
-- [ ] **Permission Nodes**: Prefix permission strings with appropriate namespaces (`minecraft:command.<name>` for vanilla commands, `pumpkin:command.<name>` for server-specific commands).
-- [ ] **Return Success Counts**: The returned `i32` represents the command's exit code or number of affected objects for redstone command blocks and `/execute store result`.
-- [ ] **Respect GameRules**: When notifying players other than the sender, check if `send_command_feedback` is enabled:
+- [ ] **パニックと `unwrap` を避ける**: 引数が無効な場合は、`?` を使うか、説明的な `CommandSyntaxError` を返します。
+- [ ] **権限ノード**: 権限文字列には適切な名前空間の接頭辞を付けます（バニラコマンドは `minecraft:command.<name>`、サーバー固有のコマンドは `pumpkin:command.<name>`）。
+- [ ] **成功カウントを返す**: 返される `i32` は、レッドストーンのコマンドブロックや `/execute store result` のための、コマンドの終了コードまたは影響を受けたオブジェクトの数を表します。
+- [ ] **ゲームルールを尊重する**: 送信者以外のプレイヤーに通知するときは、`send_command_feedback` が有効かどうかを確認します:
   ```rust
   let server = context.source.server();
   if server.level_info.load().game_rules.send_command_feedback {

@@ -8,9 +8,9 @@
 
 ```typescript [src/index.ts]
 import { Plugin, registerPlugin } from "@pumpkinmc/pumpkin-api-ts";
-import { PluginMetadata } from "pumpkin:plugin/metadata@0.1.0";
-import { Context } from "pumpkin:plugin/context@0.1.0";
-import * as logging from "pumpkin:plugin/logging@0.1.0";
+import { PluginMetadata } from "pumpkin:plugin/metadata@0.2.0";
+import { Context } from "pumpkin:plugin/context@0.2.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
 
 class MyPlugin extends Plugin {
   metadata(): PluginMetadata {
@@ -91,11 +91,11 @@ this.scheduleRepeatingTask(0, 100, (srv) => {
 
 ## 日志和文本
 
-Pumpkin 通过 `pumpkin:plugin/logging@0.1.0` 提供结构化日志，并通过 `pumpkin:plugin/text@0.1.0` 创建富文本：
+Pumpkin 通过 `pumpkin:plugin/logging@0.2.0` 提供结构化日志，并通过 `pumpkin:plugin/text@0.2.0` 创建富文本：
 
 ```typescript
-import * as logging from "pumpkin:plugin/logging@0.1.0";
-import { TextComponent } from "pumpkin:plugin/text@0.1.0";
+import * as logging from "pumpkin:plugin/logging@0.2.0";
+import { TextComponent } from "pumpkin:plugin/text@0.2.0";
 
 // 日志级别：'trace'、'debug'、'info'、'warn'、'error'
 logging.log("info", "Informational server log");

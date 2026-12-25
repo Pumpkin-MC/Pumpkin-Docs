@@ -1,12 +1,12 @@
-# Creating Your First Command
+# 最初のコマンドを作成する
 
-Registering and handling custom commands in Pumpkin with Python is designed to be straightforward and expressive.
+Pumpkin で Python を使用してカスタムコマンドを登録し処理することは、シンプルで表現力豊かになるように設計されています。
 
 ---
 
-## 1. Quick Example
+## 1. クイック例
 
-Here is a complete, minimal Python plugin (`main.py`) that registers a `/hello` command with permission checks and sends a response back to the player.
+権限チェック付きで `/hello` コマンドを登録し、プレイヤーに応答を送信する、完全で最小限の Python プラグイン（`main.py`）の例です。
 
 ```python [main.py]
 from pumpkin_api import (
@@ -49,20 +49,20 @@ register_plugin(MyPlugin)
 
 ---
 
-## 2. In-Game Preview
+## 2. ゲーム内プレビュー
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+登録されると、コマンドは Minecraft 内でクライアント側の自動補完、構文検証、色付けを自動的に取得します:
 
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
+<img src="/assets/first_command_preview.png" alt="ゲーム内コマンド自動補完プレビュー" width="500"/>
 
 ---
 
-## 3. How It Works
+## 3. 仕組み
 
-::: details Step-by-Step Breakdown
+::: details ステップごとの詳細
 
-### Step 1: Define the Permission
-Commands in Pumpkin require a permission node. Register it with `permission.PermissionDefault.ALLOW` to allow execution by default:
+### ステップ 1: 権限を定義する
+Pumpkin のコマンドには権限ノードが必要です。デフォルトで実行を許可するには、`permission.PermissionDefault.ALLOW` を付けて登録します:
 ```python
 ctx.register_permission(permission.Permission(
     node="my_python_plugin:hello",
@@ -72,15 +72,15 @@ ctx.register_permission(permission.Permission(
 ))
 ```
 
-### Step 2: Build the Command Tree
-Create a `command.Command` instance with primary names and aliases, then attach your handler with `.execute(...)`:
+### ステップ 2: コマンドツリーを構築する
+プライマリ名とエイリアスを指定して `command.Command` インスタンスを作成し、`.execute(...)` でハンドラーをアタッチします:
 ```python
 cmd = command.Command(["hello", "hi"], "Greets the player")
 cmd.execute(HelloCommand())
 ```
 
-### Step 3: Register with Context
-Pass the command tree and permission node string to `ctx.register_command`:
+### ステップ 3: コンテキストに登録する
+コマンドツリーと権限ノード文字列を `ctx.register_command` に渡します:
 ```python
 ctx.register_command(cmd, "my_python_plugin:hello")
 ```
@@ -89,7 +89,7 @@ ctx.register_command(cmd, "my_python_plugin:hello")
 
 ---
 
-## Next Steps
+## 次のステップ
 
-- Check out [Events](./events) to handle player actions and server events in Python.
-- Learn more about [Basic Logic](./basic-logic).
+- Python でプレイヤーのアクションやサーバーイベントを処理するには、[イベント](./events)を確認してください。
+- [基本ロジック](./basic-logic)について詳しく学んでください。

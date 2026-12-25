@@ -27,7 +27,7 @@ Pumpkin 采用模块化 Cargo 工作区组织，由多个专用 crate 组成。�
 - **用途**：主服务器二进制程序和集中式编排引擎。
 - **职责**：
   - 初始化配置、日志记录（`tracing`）和遥测。
-  - 为 Minecraft: Java Edition、Minecraft: Bedrock Edition、RCON、Query 和 LAN 广播启动 Tokio 网络监听器。
+  - 为 Minecraft: Java Edition、Minecraft: Bedrock Edition、Query 和 LAN 广播启动 Tokio 网络监听器。
   - 管理server tick 循环（`Server::tick`），协调世界更新、玩家操作、实体移动和区块广播。
   - 通过 `crates/pumpkin/src/net/java/` 和 `net/bedrock/` 分派传入的客户端数据包。
   - 集成插件管理器，在数据包处理前后触发事件处理器。
@@ -40,7 +40,7 @@ Pumpkin 采用模块化 Cargo 工作区组织，由多个专用 crate 组成。�
   - 处理协议基础类型：`VarInt`、`VarLong`、UUID、NBT 复合标签和字符串编解码器。
   - 实现所有状态下的数据包：`Handshake`、`Status`、`Login`、`Config` 和 `Play`。
   - 提供数据包压缩（ZLib/Fast 压缩）和数据包加密（AES-128/CFB8）。
-  - 封装 RCON 和 GameSpy4 Query 协议。
+  - 封装 GameSpy4 Query 协议。
 
 ### 3. `pumpkin-world`（世界与区块）
 - **路径**：`crates/pumpkin-world`
@@ -49,7 +49,7 @@ Pumpkin 采用模块化 Cargo 工作区组织，由多个专用 crate 组成。�
   - 支持多种区块存储格式：
     - **原版 Anvil（`.mca`）**：读取和写入标准区域文件。
     - **Linear（`.linear`）**：采用 zstd 压缩的高效区域格式，可节省 50–95% 的磁盘空间。
-    - **Slime（`.slime`）**：单文件世界格式。
+    - **Slime（`.slime`）**：单文件世界格式（待实现）。
     - **Pump**：Pumpkin 原生区块存储格式。
   - 实现世界生成管线：Perlin 噪声高度图、3D 噪声路由器、生物群系气候参数、已放置地物、雕刻器和超平坦地形。
   - 管理方块光照和天空光照的传播。
@@ -109,7 +109,7 @@ Pumpkin 采用模块化 Cargo 工作区组织，由多个专用 crate 组成。�
   - `crates/pumpkin-plugin-runtime`：由 Wasmtime 驱动的 WebAssembly 执行宿主。
   - `crates/pumpkin-plugin-wit`：WebAssembly 接口类型（WIT）规范。
   - `crates/pumpkin-host-bindings`：连接 Wasmtime 与服务器核心的自动生成宿主绑定。
-- **用途**：通过沙箱内存和接近原生的性能，实现安全的多语言插件执行（Rust、Python、C#、C、Go、Kotlin）。
+- **用途**：通过沙箱内存和接近原生的性能，实现安全的多语言插件执行（Rust、Java、Python、C#、C、Go、Kotlin、D、Zig、TypeScript）。
 
 ### 11. `pumpkin-util` 与 `pumpkin-macros`（基础设施）
 - **路径**：`crates/pumpkin-util`、`crates/pumpkin-macros`、`crates/pumpkin-api-macros`

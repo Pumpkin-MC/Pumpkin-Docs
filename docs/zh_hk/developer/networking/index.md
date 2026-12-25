@@ -12,7 +12,7 @@ Pumpkin 採用高效能的非同步網絡棧，能夠同時為 **Minecraft：Jav
 
 | 功能 | Minecraft：Java 版 | Minecraft：基岩版 |
 | :--- | :--- | :--- |
-| **傳輸層** | TCP 通訊端流 | 透過 RakNet 和 NetherNet 使用 UDP |
+| **傳輸層** | TCP 通訊端流 | 透過 NetherNet 使用 UDP |
 | **幀封裝** | 以 VarInt 長度為字首的幀 | 封裝在 `0xfe` 標頭中的批處理封包 |
 | **加密** | AES-128 / CFB8 流密碼 | 加密會話握手 |
 | **壓縮** | 逐封包進行 ZLib 壓縮（超過可設定閾值時） | 逐批次進行 Deflate / ZLib 壓縮 |
@@ -26,7 +26,7 @@ Pumpkin 採用高效能的非同步網絡棧，能夠同時為 **Minecraft：Jav
 
 網絡處理流程會先透過專用的傳輸層和編解碼層處理傳入連線，再將其交由統一的伺服器遊戲迴圈：
 
-1. **傳輸監聽器**：獨立的監聽器分別綁定到對應端口——Java 版使用 Tokio TCP（`:25565`），基岩版使用 UDP/RakNet/NetherNet（`:19132`）。
+1. **傳輸監聽器**：獨立的監聽器分別綁定到對應端口——Java 版使用 Tokio TCP（`:25565`），基岩版使用 UDP/NetherNet（`:19132`）。
 2. **會話抽象**：每個接受的連線都會生成一個獨立的會話任務（`JavaClient` 或 `BedrockClient`），負責管理線路幀封裝和加密。
 3. **編解碼器反序列化**：透過 `pumpkin-protocol::java`（`ClientPacket`/`ServerPacket`）和 `pumpkin-protocol::bedrock`（`PacketWrite`/`PacketRead`），將線路位元組反序列化為強類型封包結構。
 4. **統一的遊戲分發**：解碼後的封包被分發到統一的遊戲迴圈中，用於更新玩家實體狀態並流式傳輸世界區塊。
@@ -43,7 +43,6 @@ Pumpkin 採用高效能的非同步網絡棧，能夠同時為 **Minecraft：Jav
   - **[如何新增封包](/zh_hk/developer/networking/java/adding-packets)**：定義、序列化和分發 Java 版封包的指南。
   - **[身份驗證](/zh_hk/developer/networking/java/authentication)**：Mojang Yggdrasil 驗證、GameProfile 和代理轉發。
 - **[基岩版](/zh_hk/developer/networking/bedrock/overview)**：
-  - **[架構與傳輸](/zh_hk/developer/networking/bedrock/overview)**：RakNet 和 NetherNet 整合、批處理以及會話處理。
+  - **[架構與傳輸](/zh_hk/developer/networking/bedrock/overview)**：NetherNet 整合、批處理以及會話處理。
   - **[如何新增封包](/zh_hk/developer/networking/bedrock/adding-packets)**：定義和處理基岩版封包的指南。
   - **[身份驗證與 NetherNet](/zh_hk/developer/networking/bedrock/authentication)**：JWT 證書鏈驗證、WebRTC DataChannels、P-384 金鑰和信令。
-- **[RCON](/zh_hk/developer/networking/rcon)**：用於行政管理的 Valve 遠端控制台協定實現。

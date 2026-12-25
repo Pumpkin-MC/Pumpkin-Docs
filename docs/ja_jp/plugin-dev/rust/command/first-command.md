@@ -1,30 +1,32 @@
-# Creating Your First Command
+# 最初のコマンドを作成する
 
-Registering and handling custom commands in Pumpkin is designed to be developer-friendly, fast, and structured like Mojang's Brigadier system.
+Pumpkin でカスタムコマンドを登録・処理する仕組みは、開発者に使いやすく高速で、Mojang の Brigadier システムのような構造になるよう設計されています。
 
 ---
 
-## 1. Quick Example
+## 1. 簡単な例
 
-Here is a complete, minimal Rust plugin that registers a `/hello` command with permission checks and sends a response back to the player.
+権限チェック付きで `/hello` コマンドを登録し、プレイヤーに応答を返す、最小構成の完全な Rust プラグインを示します。
 
 ```rust [src/lib.rs]
 use pumpkin_plugin_api::{
-    command::{CommandHandler, CommandSender, ConsumedArgs, CommandError, Command},
+    command::{Command, CommandError, CommandSender, ConsumedArgs},
+    commands::CommandHandler,
     permission::{Permission, PermissionDefault},
+    text::TextComponent,
     Context, Plugin, PluginMetadata, Server,
 };
 
 struct HelloExecutor;
 
 impl CommandHandler for HelloExecutor {
-    fn handle(
+    async fn handle(
         &self,
         sender: CommandSender,
         _server: Server,
         _args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
-        sender.send_message("Hello from Pumpkin!");
+        sender.send_message(TextComponent::text("Hello from Pumpkin!"));
         Ok(1)
     }
 }
@@ -42,10 +44,12 @@ impl Plugin for MyPlugin {
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Developer".into()],
             description: "My first Pumpkin plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&mut self, context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         // 1. Register permission node
         context.register_permission(&Permission {
             node: "my_plugin:hello".to_string(),
@@ -59,29 +63,33 @@ impl Plugin for MyPlugin {
         let command = Command::new(&names, "Greets the player").execute(HelloExecutor);
 
         // 3. Register the command
-        context.register_command(command, "my_plugin:hello")?;
+        context
+            .register_command(command, "my_plugin:hello".to_string())
+            .await;
 
         Ok(())
     }
 }
+
+pumpkin_plugin_api::register_plugin!(MyPlugin);
 ```
 
 ---
 
-## 2. In-Game Preview
+## 2. ゲーム内でのプレビュー
 
-Once registered, your command automatically gains client-side autocompletion, syntax validation, and color highlighting in Minecraft:
+登録すると、コマンドは Minecraft 内でクライアント側のオートコンプリート、構文検証、色付けを自動的に利用できるようになります:
 
-<img src="/assets/first_command_preview.png" alt="In-Game Command Autocompletion Preview" width="500"/>
+<img src="/assets/first_command_preview.png" alt="ゲーム内でのコマンドオートコンプリートのプレビュー" width="500"/>
 
 ---
 
-## 3. How It Works
+## 3. 仕組み
 
-::: details Step-by-Step Breakdown
+::: details ステップごとの詳細
 
-### Step 1: Define the Permission
-Commands in Pumpkin require a permission node. Using `PermissionDefault::Allow` allows all players to execute it by default:
+### ステップ 1: 権限を定義する
+Pumpkin のコマンドには権限ノードが必要です。`PermissionDefault::Allow` を使用すると、デフォルトですべてのプレイヤーが実行できるようになります:
 ```rust
 context.register_permission(&Permission {
     node: "my_plugin:hello".to_string(),
@@ -91,25 +99,27 @@ context.register_permission(&Permission {
 })?;
 ```
 
-### Step 2: Build the Command Tree
-Use `Command::new` to define primary names and aliases, then attach your `CommandHandler` struct with `.execute(...)`:
+### ステップ 2: コマンドツリーを構築する
+`Command::new` で正式名と別名を定義し、`.execute(...)` で `CommandHandler` 構造体を関連付けます:
 ```rust
 let names = ["hello".to_string(), "hi".to_string()];
 let command = Command::new(&names, "Greets the player")
     .execute(HelloExecutor);
 ```
 
-### Step 3: Register with Context
-Pass the command tree and the permission node string to `context.register_command`:
+### ステップ 3: コンテキストで登録する
+コマンドツリーと権限ノードの文字列を `context.register_command` に渡し、`.await` します:
 ```rust
-context.register_command(command, "my_plugin:hello")?;
+context
+    .register_command(command, "my_plugin:hello".to_string())
+    .await;
 ```
 
 :::
 
 ---
 
-## Next Steps
+## 次のステップ
 
-- Explore complex subcommands and argument parsing in the [Rock-Paper-Scissors Tutorial](./rock-paper-scissors).
-- Learn how to handle inventory and GUI interactions in plugin logic.
+- [じゃんけんチュートリアル](./rock-paper-scissors) で、複雑なサブコマンドと引数解析を学びましょう。
+- プラグインのロジックでインベントリと GUI の操作を処理する方法を学びましょう。

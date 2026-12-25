@@ -21,7 +21,11 @@ allow_chat_reports = false
 white_list = false
 enforce_whitelist = false
 accepts_transfers = true
+allow_flight = false
 spawn_protection = 16
+status_contact_details = ""
+initial_enabled_packs = ["vanilla"]
+initial_disabled_packs = []
 
 [logging]
 enabled = true
@@ -49,6 +53,7 @@ packs = []
 [world]
 lighting = "default"
 autosave_ticks = 6000
+chunk_io_threads = 0
 
 [world.chunk]
 type = "pump"
@@ -69,6 +74,9 @@ allowed_origins = []
 status_heartbeat_interval = 0
 
 [networking.proxy]
+enabled = false
+
+[networking.proxy.haproxy]
 enabled = false
 
 [networking.proxy.velocity]
@@ -94,7 +102,7 @@ encryption = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 keep_alive_time = 15
 motd = "A blazingly fast Pumpkin server!"
 
@@ -132,12 +140,17 @@ max_packet_rate = 500.0
 burst_capacity = 500.0
 kick_message = "Kicked for spamming packets"
 
+[networking.java.book_size]
+enabled = true
+page_max = 2560
+total_multiplier = 0.98
+
 [networking.bedrock]
 enabled = true
 online_mode = true
 max_players = 1000
 view_distance = 16
-simulation_distance = 10
+simulation_distance = 16
 motd = "A blazingly fast Pumpkin server!"
 username_prefix = ""
 replace_username_spaces = true
@@ -230,11 +243,18 @@ verify_signatures = true
 [plugins.overrides]
 
 [advancement]
+enabled = true
 save_advancements = true
+
+[update_checker]
+enabled = true
+notify_ops_on_join = true
+connect_timeout = 5000
+read_timeout = 5000
 
 [telemetry]
 enabled = true
-endpoint = "https://market.pumpkinmc.org/api/v1/rest/telemetry/heartbeat"
+endpoint = "https://telemetry.pumpkinmc.org/v1/heartbeat"
 interval_secs = 300
 public = false
 ```
@@ -256,6 +276,12 @@ public = false
 - **`use_favicon`**: サーバーアイコン (`icon.png`) を有効にするかどうか。
 - **`favicon_path`**: カスタムサーバーファビコンアイコンへの任意のファイルパス。
 - **`default_level_name`**: メインワールドディレクトリの名前 (デフォルト: `"world"`)。
-- **`allow_chat_reports`**: 署名付きチャット通報を許可するかどうか。
+- **`allow_chat_reports`**: 署名付きチャット通報を有効にするかどうか (`networking.java.online_mode = true` が必要)。
 - **`white_list`**: サーバーホワイトリストを有効にするかどうか。
 - **`enforce_whitelist`**: ホワイトリストが有効化された際に、ホワイトリストに登録されていないプレイヤーをキックするかどうか。
+- **`accepts_transfers`**: このサーバーが他のサーバーからのプレイヤー転送を受け入れるかどうか (デフォルト: `true`、`accepts-transfers` も指定可能)。
+- **`allow_flight`**: サバイバルモードでプレイヤーが飛行したり、飛行しない乗り物内で浮遊したりすることを許可するかどうか (デフォルト: `false`、`allow-flight` も指定可能)。
+- **`spawn_protection`**: ワールドのスポーン地点周辺で、オペレーター権限を持たないプレイヤーがブロックを破壊または設置できない半径 (ブロック単位)。`0` に設定するとスポーン保護が無効になります (デフォルト: `16`)。
+- **`status_contact_details`**: バニラの `status-contact-details` と同様にサーバーリストに表示される連絡先の詳細。空の場合はステータスレスポンスから省略されます (デフォルト: `""`)。
+- **`initial_enabled_packs`**: 新しいワールドが最初から有効にするデータパック (バニラの `initial-enabled-packs` に相当)。`minecart_improvements`、`redstone_experiments`、`trade_rebalance` などの実験を有効にするには、ワールドを作成する前にそのパック ID をリストに追加します。スタンドアロンのサーバーバイナリには実験用ファイルが含まれていません。完全なパックディレクトリを、サーバーの作業ディレクトリ内の `assets/datapack/data/minecraft/datapacks/` に配置してください。たとえば Pumpkin は `assets/datapack/data/minecraft/datapacks/minecart_improvements/pack.mcmeta` を探します。既存のワールドでは `level.dat` に保存されているパックが維持されます (デフォルト: `["vanilla"]`)。
+- **`initial_disabled_packs`**: 新しいワールドが最初から無効にするデータパック (バニラの `initial-disabled-packs` に相当) (デフォルト: `[]`)。

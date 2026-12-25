@@ -1,32 +1,32 @@
-# Adding a Bedrock Edition Packet
+# Bedrock Edition パケットの追加
 
-This guide explains how to implement, encode, decode, and handle a new Minecraft: Bedrock Edition packet in Pumpkin.
-
----
-
-## Naming Conventions
-
-- **Clientbound packets** (Server → Client) must start with **`C`** (e.g., `CChunkRadiusUpdated`, `CContainerOpen`).
-- **Serverbound packets** (Client → Server) must start with **`S`** (e.g., `SRequestChunkRadius`, `SPlayerAction`).
+このガイドでは、Pumpkin で新しい Minecraft: Bedrock Edition パケットを実装、エンコード、デコード、処理する方法を説明します。
 
 ---
 
-## Step 1: Identifying the Packet ID
+## 命名規則
 
-In the Bedrock protocol, packet IDs are fixed integer constants assigned by Mojang. Verify the numeric ID from the official protocol documentation or network packet traces.
-
-For example:
-- `Disconnect` packet ID: `5`
-- `RequestChunkRadius` packet ID: `69`
+- **Clientbound パケット**（サーバー → クライアント）は **`C`** で始まる必要があります（例: `CChunkRadiusUpdated`、`CContainerOpen`）。
+- **Serverbound パケット**（クライアント → サーバー）は **`S`** で始まる必要があります（例: `SRequestChunkRadius`、`SPlayerAction`）。
 
 ---
 
-## Step 2: Implementing a Clientbound Packet
+## ステップ 1: パケット ID の特定
 
-Clientbound packets implement the `PacketWrite` trait from `pumpkin-protocol::serial`.
+Bedrock プロトコルでは、パケット ID は Mojang によって割り当てられた固定の整数定数です。公式のプロトコルドキュメントまたはネットワークパケットトレースから数値 ID を確認してください。
 
-### 1. Create the Packet File
-Place the file in `crates/pumpkin-protocol/src/bedrock/client/<packet_name>.rs`:
+例:
+- `Disconnect` パケット ID: `5`
+- `RequestChunkRadius` パケット ID: `69`
+
+---
+
+## ステップ 2: Clientbound パケットの実装
+
+Clientbound パケットは `pumpkin-protocol::serial` の `PacketWrite` トレイトを実装します。
+
+### 1. パケットファイルの作成
+ファイルを `crates/pumpkin-protocol/src/bedrock/client/<packet_name>.rs` に配置します:
 
 ```rust
 use std::io::{Error, Write};
@@ -66,8 +66,8 @@ impl PacketWrite for CDisconnect {
 }
 ```
 
-### 2. Export the Module
-In `crates/pumpkin-protocol/src/bedrock/client/mod.rs`:
+### 2. モジュールのエクスポート
+`crates/pumpkin-protocol/src/bedrock/client/mod.rs`:
 
 ```rust
 pub mod disconnect;
@@ -76,12 +76,12 @@ pub use disconnect::*;
 
 ---
 
-## Step 3: Implementing a Serverbound Packet
+## ステップ 3: Serverbound パケットの実装
 
-Serverbound packets implement the `PacketRead` trait. Pumpkin provides a procedural derive macro `#[derive(PacketRead)]` for automatic deserialization when fields implement `PacketRead`.
+Serverbound パケットは `PacketRead` トレイトを実装します。Pumpkin は、フィールドが `PacketRead` を実装している場合に自動でデシリアライズするための手続き型 derive マクロ `#[derive(PacketRead)]` を提供しています。
 
-### 1. Create the Packet File
-Place the file in `crates/pumpkin-protocol/src/bedrock/server/<packet_name>.rs`:
+### 1. パケットファイルの作成
+ファイルを `crates/pumpkin-protocol/src/bedrock/server/<packet_name>.rs` に配置します:
 
 ```rust
 use pumpkin_macros::packet;
@@ -95,7 +95,7 @@ pub struct SRequestChunkRadius {
 }
 ```
 
-If a packet requires custom parsing logic, implement `PacketRead` manually:
+パケットにカスタムの解析ロジックが必要な場合は、`PacketRead` を手動で実装します:
 
 ```rust
 use std::io::{Error, Read};
@@ -110,8 +110,8 @@ impl PacketRead for SMyCustomPacket {
 }
 ```
 
-### 2. Export the Module
-In `crates/pumpkin-protocol/src/bedrock/server/mod.rs`:
+### 2. モジュールのエクスポート
+`crates/pumpkin-protocol/src/bedrock/server/mod.rs`:
 
 ```rust
 pub mod request_chunk_radius;
@@ -120,9 +120,9 @@ pub use request_chunk_radius::*;
 
 ---
 
-## Step 4: Dispatching Incoming Packets in `pumpkin`
+## ステップ 4: `pumpkin` での受信パケットのディスパッチ
 
-Incoming packets are dispatched in `crates/pumpkin/src/net/bedrock/mod.rs`:
+受信パケットは `crates/pumpkin/src/net/bedrock/mod.rs` でディスパッチされます:
 
 ```rust
 // Inside BedrockClient::handle_game_packet
@@ -137,9 +137,9 @@ match packet.id {
 
 ---
 
-## Step 5: Implementing the Handler Function
+## ステップ 5: ハンドラー関数の実装
 
-Implement the handler logic in `crates/pumpkin/src/net/bedrock/play/<packet_name>.rs`:
+ハンドラーのロジックを `crates/pumpkin/src/net/bedrock/play/<packet_name>.rs` に実装します:
 
 ```rust
 use super::*;
@@ -160,7 +160,7 @@ impl BedrockClient {
 }
 ```
 
-Remember to register the new module in `crates/pumpkin/src/net/bedrock/play/mod.rs`:
+新しいモジュールを `crates/pumpkin/src/net/bedrock/play/mod.rs` に登録するのを忘れないでください:
 
 ```rust
 pub mod request_chunk_radius;
@@ -168,9 +168,9 @@ pub mod request_chunk_radius;
 
 ---
 
-## Step 6: Sending Outgoing Packets
+## ステップ 6: 発信パケットの送信
 
-To send a Bedrock packet to a connected client:
+接続中のクライアントに Bedrock パケットを送信するには:
 
 ```rust
 // Enqueues the packet into the client's outgoing batch queue
@@ -179,4 +179,4 @@ self.try_enqueue_client_packet(&CChunkRadiusUpdated {
 });
 ```
 
-Batched packets are automatically compressed, framed with `0xfe`, and transmitted over the RakNet/NetherNet socket.
+バッチ化されたパケットは自動的に圧縮され、`0xfe` でフレーミングされ、NetherNet ソケット経由で送信されます。

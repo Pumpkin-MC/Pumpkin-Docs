@@ -1,57 +1,57 @@
-# Contributor Documentation
+# コントリビューター向けドキュメント
 
-Welcome to the internal contributor and developer documentation for Pumpkin!
+Pumpkin の内部コントリビューターおよび開発者向けドキュメントへようこそ！
 
-Pumpkin is an ultra-high-performance, extensible Minecraft server software written entirely in modern **Rust**. Designed from the ground up for concurrency, memory safety, and vanilla fidelity, Pumpkin supports both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**.
+Pumpkin は、モダンな **Rust** で全面的に書かれた、超高性能で拡張可能な Minecraft サーバーソフトウェアです。並行性、メモリ安全性、バニラとの忠実性をゼロから設計しており、**Minecraft: Java Edition** と **Minecraft: Bedrock Edition** の両方をサポートしています。
 
-This section provides comprehensive documentation for contributors working on the core Pumpkin server, its internal crates, and supporting tooling.
-
----
-
-## Core Philosophy & Design Principles
-
-Pumpkin is built on several foundational engineering principles:
-
-- **Zero-Cost Abstractions & Raw Performance**: We leverage Rust's zero-cost abstractions, efficient memory layouts, and cache-friendly data structures to minimize CPU and RAM overhead.
-- **Strict Concurrency Model**:
-  - **Asynchronous I/O via Tokio**: Network socket handling, client handshakes, packets streaming, and file I/O run efficiently on an asynchronous runtime.
-  - **Parallel Compute via Rayon**: Heavy, CPU-bound computations—such as terrain generation, lighting calculations, chunk serialization, and physics—are dispatched to Rayon thread pools to prevent blocking the async network loop.
-  - **Thread-safe Communication**: Non-blocking channels (`tokio::sync::mpsc`, crossbeam) coordinate work seamlessly between async tasks and thread pools.
-- **Robust Quality & Panic Freedom**: Pumpkin enforces strict Clippy rules. In production server code, panics, `unwrap()`, `expect()`, and unhandled errors are denied at compile time.
-- **Modular Workspace Architecture**: Functionality is divided cleanly into focused crates (`pumpkin-protocol`, `pumpkin-world`, `pumpkin-inventory`, `pumpkin-command`, `pumpkin-data`, etc.). Each crate has specific responsibilities and clear dependency boundaries.
-- **Protocol Fidelity**: We strive for strict vanilla compatibility while providing modern features like Linear region format support, Bedrock cross-play, and a polyglot WebAssembly plugin runtime.
+このセクションでは、Pumpkin コアサーバー、内部クレート、および関連ツールの開発に携わるコントリビューター向けの包括的なドキュメントを提供します。
 
 ---
 
-## Documentation Roadmap
+## 核となる思想と設計原則
 
-Explore the contributor documentation to understand how Pumpkin works and how to contribute effectively:
+Pumpkin は、いくつかの基礎的なエンジニアリング原則に基づいて構築されています:
 
-| Section | Description |
+- **ゼロコスト抽象化と生のパフォーマンス**: Rust のゼロコスト抽象化、効率的なメモリレイアウト、キャッシュフレンドリーなデータ構造を活用し、CPU と RAM のオーバーヘッドを最小化します。
+- **厳格な並行モデル**:
+  - **Tokio による非同期 I/O**: ネットワークソケットの処理、クライアントハンドシェイク、パケットストリーミング、ファイル I/O は非同期ランタイム上で効率的に実行されます。
+  - **Rayon による並列計算**: 地形生成、ライティング計算、チャンクのシリアライゼーション、物理演算など CPU 負荷の高い重い計算は、非同期ネットワークループをブロックしないよう Rayon のスレッドプールにディスパッチされます。
+  - **スレッドセーフな通信**: 非ブロッキングチャネル（`tokio::sync::mpsc`、crossbeam）が、非同期タスクとスレッドプール間の作業をシームレスに調整します。
+- **堅牢な品質とパニックフリー**: Pumpkin は厳格な Clippy ルールを適用しています。本番サーバーコードでは、パニック、`unwrap()`、`expect()`、未処理のエラーはコンパイル時に拒否されます。
+- **モジュール式ワークスペースアーキテクチャ**: 機能は焦点を絞ったクレート（`pumpkin-protocol`、`pumpkin-world`、`pumpkin-inventory`、`pumpkin-command`、`pumpkin-data` など）にきれいに分割されています。各クレートは特定の責務を持ち、依存関係の境界が明確です。
+- **プロトコルの忠実性**: Linear リージョンフォーマットのサポート、Bedrock クロスプレイ、ポリグロットな WebAssembly プラグインランタイムといったモダンな機能を提供しつつ、厳格なバニラ互換性を目指しています。
+
+---
+
+## ドキュメントロードマップ
+
+Pumpkin の仕組みと効果的なコントリビューション方法を理解するために、コントリビューター向けドキュメントを参照してください:
+
+| セクション | 説明 |
 | :--- | :--- |
-| **[Contributing Guide](/developer/contributing)** | Step-by-step instructions for environment setup, building, testing, clippy rules, and PR standards. |
-| **[Architecture & Crates](/developer/architecture)** | Deep dive into Pumpkin's multi-crate workspace structure, crate responsibilities, and data flow. |
-| **[Data Extractor](/developer/extractor)** | Extracting hardcoded vanilla Minecraft registries, bounding boxes, and packet structures via our Fabric mod. |
-| **[Networking Overview](/developer/networking/)** | Core networking architecture, transports, and multi-edition support. |
-| **[Java Edition Networking](/developer/networking/java/overview)** | Protocol states, [adding packets](/developer/networking/java/adding-packets), and [authentication](/developer/networking/java/authentication). |
-| **[Bedrock Edition Networking](/developer/networking/bedrock/overview)** | RakNet/NetherNet transport, [adding packets](/developer/networking/bedrock/adding-packets), [authentication](/developer/networking/bedrock/authentication), and [NetherNet](/developer/networking/bedrock/nethernet). |
-| **[Proxy Forwarding](/developer/networking/proxy/)** | Secure player info forwarding for [BungeeCord](/developer/networking/proxy/bungeecord), [Velocity](/developer/networking/proxy/velocity), and [Vine](/developer/networking/proxy/vine). |
-| **[Query Protocol](/developer/networking/query)** | GameSpy4 UDP query implementation for external monitoring bots and server lists. |
-| **[Blocks](/developer/blocks/)** | Block architecture, states, collisions, properties, and [adding block behaviors](/developer/blocks/adding-blocks). |
-| **[Items](/developer/items/)** | Item architecture, data components, food, cooldowns, and [adding item behaviors](/developer/items/adding-items). |
-| **[Entities & Mobs](/developer/entities/)** | Entity trait hierarchy, [spawning & tracking](/developer/entities/spawning-and-tracking), and [mob AI & pathfinding](/developer/entities/ai-and-mobs). |
-| **[Commands](/developer/commands/)** | Pure-Rust Brigadier command tree, [adding commands](/developer/commands/adding-commands), [arguments & suggestions](/developer/commands/arguments-and-suggestions), and [execution context](/developer/commands/execution-and-context). |
-| **[Plugin Engine](/developer/plugins/)** | Internal plugin engine architecture, [adding plugin loaders](/developer/plugins/loaders), and [WASM signing & licensing](/developer/plugins/wasm-signing). |
-| **[World Engine & Formats](/developer/world)** | Chunk loading, saving, Anvil/Linear/Slime/Pump formats, terrain generation, and lighting. |
-| **[Code Generation](/developer/codegen)** | How `tools/pumpkin-codegen` processes vanilla Minecraft data to generate `pumpkin-data`. |
-| **[Porting Minecraft Versions](/developer/porting-versions)** | End-to-end guide to upgrading Pumpkin: data extraction, assets & datapacks, codegen, compiler fixes, new block/item/entity logic, and ViaVersion remapping. |
-| **[Mobile Development](/developer/mobile)** | Developing and compiling Pumpkin on mobile environments like Android (Termux). |
+| **[コントリビューションガイド](/developer/contributing)** | 環境構築、ビルド、テスト、Clippy ルール、PR 基準についてのステップバイステップの手順。 |
+| **[アーキテクチャとクレート](/developer/architecture)** | Pumpkin のマルチクレートワークスペース構成、各クレートの責務、データフローを詳しく解説。 |
+| **[データエクストラクター](/developer/extractor)** | Fabric mod を使用して、ハードコードされたバニラ Minecraft のレジストリ、バウンディングボックス、パケット構造を抽出。 |
+| **[ネットワーキング概要](/developer/networking/)** | ネットワーキングのコアアーキテクチャ、トランスポート、複数エディションのサポート。 |
+| **[Java Edition ネットワーキング](/developer/networking/java/overview)** | プロトコル状態、[パケットの追加](/developer/networking/java/adding-packets)、[認証](/developer/networking/java/authentication)。 |
+| **[Bedrock Edition ネットワーキング](/developer/networking/bedrock/overview)** | NetherNet トランスポート、[パケットの追加](/developer/networking/bedrock/adding-packets)、[認証](/developer/networking/bedrock/authentication)、[NetherNet](/developer/networking/bedrock/nethernet)。 |
+| **[プロキシ転送](/developer/networking/proxy/)** | [BungeeCord](/developer/networking/proxy/bungeecord)、[Velocity](/developer/networking/proxy/velocity)、[Vine](/developer/networking/proxy/vine) のための安全なプレイヤー情報転送。 |
+| **[Query プロトコル](/developer/networking/query)** | 外部の監視ボットやサーバーリスト向けの GameSpy4 UDP クエリ実装。 |
+| **[ブロック](/developer/blocks/)** | ブロックのアーキテクチャ、状態、衝突判定、プロパティ、[ブロックの動作追加](/developer/blocks/adding-blocks)。 |
+| **[アイテム](/developer/items/)** | アイテムのアーキテクチャ、データコンポーネント、食料、クールダウン、[アイテムの動作追加](/developer/items/adding-items)。 |
+| **[エンティティと Mob](/developer/entities/)** | エンティティのトレイト階層、[スポーンとトラッキング](/developer/entities/spawning-and-tracking)、[Mob の AI とパスファインディング](/developer/entities/ai-and-mobs)。 |
+| **[コマンド](/developer/commands/)** | 純粋な Rust 製 Brigadier コマンドツリー、[コマンドの追加](/developer/commands/adding-commands)、[引数と候補](/developer/commands/arguments-and-suggestions)、[実行コンテキスト](/developer/commands/execution-and-context)。 |
+| **[プラグインエンジン](/developer/plugins/)** | 内部プラグインエンジンのアーキテクチャ、[プラグインローダーの追加](/developer/plugins/loaders)、[WASM の署名とライセンス](/developer/plugins/wasm-signing)。 |
+| **[ワールドエンジンとフォーマット](/developer/world)** | チャンクのロード、保存、Anvil/Linear/Pump フォーマット、Slime（未実装）、地形生成、ライティング。 |
+| **[コード生成](/developer/codegen)** | `tools/pumpkin-codegen` がバニラ Minecraft のデータを処理して `pumpkin-data` を生成する仕組み。 |
+| **[Minecraft バージョンの移植](/developer/porting-versions)** | データ抽出、アセットとデータパック、コード生成、コンパイラ修正、新しいブロック・アイテム・エンティティのロジック、ViaVersion リマップまで、Pumpkin をアップグレードするためのエンドツーエンドガイド。 |
+| **[モバイル開発](/developer/mobile)** | Android（Termux）などのモバイル環境での Pumpkin の開発とコンパイル。 |
 
 ---
 
-## Plugin Development vs. Core Development
+## プラグイン開発とコア開発の違い
 
 > [!NOTE]
-> If you are looking to build third-party plugins that extend Pumpkin rather than contributing to the server itself, please check out the dedicated **[Plugin Development](/plugin-dev/introduction)** section.
+> サーバー本体へのコントリビューションではなく、Pumpkin を拡張するサードパーティ製プラグインの開発を目的としている場合は、専用の **[プラグイン開発](/plugin-dev/introduction)** セクションを参照してください。
 >
-> Pumpkin supports writing plugins in **Rust**, **Python**, **C#**, **C**, **Go**, and **Kotlin** powered by our WebAssembly (Wasmtime) runtime and WIT interfaces.
+> Pumpkin は WebAssembly（Wasmtime）ランタイムと WIT インターフェースにより、**Rust**、**Java**、**Python**、**C#**、**C**、**Go**、**Kotlin**、**D**、**Zig**、**TypeScript** でのプラグイン記述をサポートしています。

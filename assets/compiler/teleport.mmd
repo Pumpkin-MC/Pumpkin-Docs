@@ -1,0 +1,7 @@
+flowchart TD
+    Core("PlayerTeleportEvent") --> Base("player-teleport-event")
+    Core --> Details("teleport-details")
+    Base --> Setter("set-player-teleport")
+    Details --> Extension("set-teleport-details")
+    Setter --> Fields("player, from, to, cancelled")
+    Extension --> Extra("yaw, pitch, cause")

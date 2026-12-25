@@ -18,16 +18,17 @@ pub const metadata: pumpkin.Metadata = .{
 | --- | --- |
 | `fs.read.data` | 讀取插件資料資料夾中的檔案 |
 | `fs.write.data` | 讀取和寫入插件資料資料夾中的檔案 |
-| `sys.env` | 讀取伺服器的環境變量 |
+| `sys.env` | 伺服器的環境變數 |
 
-[網絡](./networking#權限)列出了網絡存取所需的權限。
+[網絡](./networking#permissions)列出了網絡存取所需的權限。
 
-伺服器載入請求權限的插件時，會在控制台詢問管理員是否授予這些權限，並記住答案。這些權限控制插件自身可以執行的操作。它們與控制哪些玩家可以執行[指令](./commands)的權限節點相互獨立。
+當伺服器載入請求權限的插件時，會在控制台詢問管理員是否授予這些權限，並記住答案。這些權限控制插件本身能做什麼。它們與控制哪些玩家可以執行你的[指令](./commands)的權限節點相互獨立。
 
 ## 設定檔案
 
-`pumpkin.config` 將插件設定儲存在其資料資料夾的檔案中。設定由一個結構表示，其欄位預設值就是預設設定：
+`pumpkin.config` 將插件的設定儲存在其資料資料夾中的一個檔案。設定是一個結構，其欄位的預設值就是預設設定：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const std = @import("std");
 const pumpkin = @import("pumpkin");
@@ -92,8 +93,9 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
-插件首次載入時，`load` 會使用預設值寫入 `plugins/data/my-zig-plugin/config.toml`：
+插件第一次載入時，`load` 會使用預設值寫入 `plugins/data/my-zig-plugin/config.toml`：
 
 ```toml
 message = "Welcome to the server!"
@@ -105,25 +107,25 @@ text = "Welcome"
 stay = 60
 ```
 
-將 `config.toml` 中 `[title]` 下的值改成 `stay = 20`。執行 `/welcome reload` 後重新加入。在 20 TPS 下標題會停留一秒，淡入淡出另計。再試試 `stay = "20"`。引號讓數字變成字串，重新載入時會回報型別錯誤並保留先前的設定。測試後請移除引號。
+嘗試把 `[title]` 下的 `stay = 60` 改成 `stay = 20`。執行 `/welcome reload` 後重新加入。在 20 TPS 下，標題現在會停留一秒，另加淡入淡出時間。接著試試 `stay = "20"`。引號會把數字變成字符串。重新載入會報告類型錯誤，之前的設定仍然生效。繼續之前請去掉引號。
 
-這個範例設定了 `.add_missing = false`。首次啟動仍會建立檔案。重新載入時，缺少的設定只在記憶體中使用預設值，避免 SDK v0.3.0 自動寫回失敗後字符串失效。
+之後，`load` 會把檔案讀入 `config.value`。TOML 寫入器對巢狀結構使用表，對列舉使用名稱，對 `message` 這類文字使用字符串。數字列表會變成數組。上面的 `/welcome reload` 無需重啟即可將檔案中的更改應用生效。
 
-之後，`load` 會將檔案讀取到 `config.value`。巢狀結構會成為表，列舉按名稱寫入，切片會成為數組。上面的 `/welcome reload` 無需重啟即可應用檔案更改。
+這個示例設定了 `.add_missing = false`。首次啟動仍會建立檔案。之後，缺失的設定會在記憶體中獲得預設值。這避免了 SDK v0.3.0 中的一個重新載入問題：寫入缺失預設值失敗時，可能會使 `config.value` 中的字符串失效。
 
-檔案與結構不必完全一致：
+當檔案與結構不一致時會發生什麼？
 
-- 預設啟用 `add_missing` 時，檔案缺少的設定使用預設值，且 `load` 會將其新增到檔案中。插件新版本增加的設定就是透過這種方式進入現有設定的。可選欄位可以省略，不會被新增。
-- 結構沒有的設定會記錄在日誌中。它們會保留在檔案裡，直到儲存或缺失設定重寫將類型化設定序列化；序列化會省略未知欄位。
-- 語法錯誤會連同位置一起記錄；類型錯誤的設定會記錄為轉換錯誤。兩者都會返回錯誤並保留先前的 `config.value`。
+- 在預設的 `add_missing = true` 下，檔案中缺少的設定會獲得預設值，並且 `load` 會把它們新增到檔案中。插件新版本中增加的設定就是這樣進入現有設定的。可選欄位可以省略，不會被新增。
+- 結構中沒有的設定會在日誌中報告。它們會保留在檔案中，直到一次儲存或缺失設定重寫將類型化設定序列化，從而省略未知欄位。
+- 語法錯誤會連同其位置一起記錄；類型錯誤的設定會記錄為轉換錯誤。兩者都會返回錯誤，並保留之前的 `config.value`。
 
-`config.save()` 將 `config.value` 寫回檔案，`config.deinit()` 釋放已載入的值。`path` 以 `.json` 結尾的檔案會按 JSON 而非 TOML 讀寫。
+`config.save()` 會把 `config.value` 寫回檔案，`config.deinit()` 會釋放已載入的值。除非你顯式設定 `format`，否則檔名以 `.json` 結尾會選擇 JSON，其他所有檔名都會選擇 TOML。
 
-重新載入後請再次讀取 `config.value`。對於伺服器執行期間會變化的資料（例如玩家的金幣），請改用[玩家資料](./player-data)。
+每次玩家加入時都要讀取 `config.value.message`。重新載入可能使已儲存的切片失效。對於會變化的值，例如玩家的上次登入時間，請把它們放在[玩家資料](./player-data)中。
 
 ## 選擇檔案行為
 
-`File(T)` 為設定載入的各個環節提供了預設值：
+`File(T)` 為載入設定的每個部分提供了預設值：
 
 | 欄位 | 行為 |
 | --- | --- |
@@ -133,13 +135,13 @@ stay = 60
 | `report_unknown` | `false` 抑制有關結構沒有的設定的警告。 |
 | `max_size` | 接受的最大檔案大小，預設為 16 MiB。 |
 
-例如，`.{ .path = "settings", .format = .toml, .create = false, .add_missing = false }` 讀取現有 TOML 檔案，不建立它，也不向其中新增預設值。顯式調用 `save()` 時仍會寫入目前值。
+例如，`.{ .path = "settings", .format = .toml, .create = false, .add_missing = false }` 會讀取現有的 TOML 檔案，既不建立它，也不向其中新增預設值。顯式調用時，`save()` 仍會寫入目前值。
 
-`pumpkin.config.toml` 公開了供其他檔案使用的 TOML 解析器和寫入器。`parse(allocator, text, diagnostics)` 返回 `std.json.Value` 樹，`stringify(allocator, value)` 將值轉換為 TOML。`Diagnostics` 報告解析錯誤的行、列和訊息。
+`pumpkin.config.toml` 為其他檔案公開了 TOML 解析器和寫入器。`parse(allocator, text, diagnostics)` 返回一棵 `std.json.Value` 樹，`stringify(allocator, value)` 將值轉換為 TOML。`Diagnostics` 報告解析錯誤的行號、列號和訊息。
 
 ## 其他檔案
 
-擁有任一 `fs` 權限後，插件會將其資料資料夾視為目前目錄，因此其中的檔案透過 `std.Io.Dir.cwd()` 開啟。檔案函數還需要一個 `std.Io`，可由 `pumpkin.io()` 返回：
+擁有任一 `fs` 權限後，插件會把資料資料夾視為目前目錄，因此其中的檔案透過 `std.Io.Dir.cwd()` 開啟。檔案函數還需要一個 `std.Io`，由 `pumpkin.io()` 返回：
 
 ```zig
 const io = pumpkin.io();
@@ -151,13 +153,13 @@ defer pumpkin.abi.heap.free(notes);
 std.log.info("Read {d} bytes", .{notes.len});
 ```
 
-離開目前作用域時，`defer` 會釋放 `notes`。若只在本次回調中使用資料，可以用 `pumpkin.abi.arena()` 並移除 `free`。若要保留資料，請使用堆積配置，由持有者在用完後釋放。參閱[句柄與記憶體](./memory)。
+當該作用域結束時，`defer` 會釋放 `notes`。如果讀取的資料只在回調期間需要，請傳入 `pumpkin.abi.arena()` 並省略 `free`。如果之後還要保留這些位元組，請使用堆積，並把清理工作交給擁有它們的程式碼。參見[句柄與記憶體](./memory)。
 
-`examples/config.zig`使用設定中的訊息和標題歡迎玩家，並透過 `/welcome reload` 重新載入設定。
+`examples/config.zig` 使用設定中的訊息和標題問候玩家，並透過 `/welcome reload` 重新載入設定。
 
 ## 包含數組的設定
 
-TOML 寫入器支援數組中的結構和元組。設定可以儲存一組命名目的地，而無需改用 JSON：
+TOML 寫入器支援數組中的結構和元組。設定可以儲存一組命名目的地，而不必改用 JSON：
 
 ```zig
 const Config = struct {
@@ -168,6 +170,32 @@ const Config = struct {
 };
 ```
 
-寫入器將每個目的地序列化為 TOML 內聯表。`load()` 不會驗證最小頁數或允許的座標範圍等應用程式規則；讀取 `config.value` 後請自行檢查，就像[倉庫範例](./menus#帶頁面的倉庫)檢查容量那樣。
+寫入器會把每個目的地序列化為 TOML 內聯表。`load()` 不會驗證最小頁數或允許的座標範圍等應用規則；請在讀取 `config.value` 後檢查這些規則，就像[倉庫示例](./menus#a-vault-with-pages)對容量所做的那樣。
 
-在排程任務中使用 [`tasks.then`](./async) 呼叫 `pumpkin.files.readAsync(path, limit)` 或 `writeAsync(path, bytes)`。寫入會截斷檔案，請等完成後再讀取。
+## 非同步檔案 {#async-files}
+
+使用 `pumpkin.files` 進行可以有界地讀取或寫入，並在需要時讓出執行權給 Pumpkin。這些函數在插件資料目錄中操作。此示例需要 `fs.write.data` 和 `fs.read.data` 兩個權限。用 `_ = pumpkin.tasks.after(.fromTicks(1), save, {});` 排程 `save`。
+
+```zig
+fn save(_: pumpkin.Server) void {
+    pumpkin.tasks.then(pumpkin.files.writeAsync("status.txt", "ready"), saved, {});
+}
+
+fn saved(result: pumpkin.files.Error!void, _: void) void {
+    result catch |err| {
+        std.log.err("Write failed with {t}", .{err});
+        return;
+    };
+    pumpkin.tasks.then(pumpkin.files.readAsync("status.txt", 1024), loaded, {});
+}
+
+fn loaded(result: pumpkin.files.Error![]const u8, _: void) void {
+    const bytes = result catch |err| {
+        std.log.err("Read failed with {t}", .{err});
+        return;
+    };
+    std.log.info("Read {d} bytes", .{bytes.len});
+}
+```
+
+`writeAsync` 在附加時複製輸入，並建立或截斷目標檔案。請在寫入成功後再開始讀取。無效的 UTF-8 路徑會返回 `error.InvalidPath`。超過限制的檔案會返回 `error.TooLarge`。位元組資料儲存在[任務 arena](./async)中。對於標準檔案 I/O，在按路徑檢查檔案大小之前，請先刷新或關閉寫入器。

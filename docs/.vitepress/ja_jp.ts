@@ -31,6 +31,10 @@ export const jaJP = defineConfig({
         },
         nav: [
             {
+                text: "ベンチマーク",
+                link: "/ja_jp/about/benchmarks",
+            },
+            {
                 text: "管理",
                 link: "/ja_jp/admin/introduction",
             },
@@ -51,6 +55,7 @@ export const jaJP = defineConfig({
             {
                 text: "概要",
                 items: [
+                    { text: "ベンチマーク", link: "/ja_jp/about/benchmarks" },
                     { text: "ヘルプと寄付", link: "/ja_jp/about/helping" },
                 ],
             },
@@ -60,12 +65,18 @@ export const jaJP = defineConfig({
                 items: [
                     { text: "概要", link: "/ja_jp/admin/introduction" },
                     { text: "Bukkit からの移行", link: "/ja_jp/admin/migrating-from-bukkit" },
+                    { text: "起動とワールド変換", link: "/ja_jp/admin/startup-options" },
+                    { text: "サーバーホスティングガイド", link: "/ja_jp/admin/server-hosters" },
+                    { text: "systemd サービス", link: "/ja_jp/admin/systemd-service" },
+                    { text: "nginx 背後の Vine", link: "/ja_jp/admin/vine-behind-nginx" },
+                    { text: "サーバーデータファイル", link: "/ja_jp/admin/data-files" },
                     {
                         text: "設定",
                         collapsed: true,
                         items: [
                             { text: "はじめに", link: "/ja_jp/config/introduction" },
                             { text: "基本設定", link: "/ja_jp/config/basic" },
+                            { text: "Java Edition", link: "/ja_jp/config/java" },
                             { text: "ワールド", link: "/ja_jp/config/world" },
                             { text: "チャット・スパム防止", link: "/ja_jp/config/chat" },
                             { text: "コマンド", link: "/ja_jp/config/commands" },
@@ -78,11 +89,13 @@ export const jaJP = defineConfig({
                             { text: "プラグイン", link: "/ja_jp/config/plugins" },
                             { text: "サーバーリンク", link: "/ja_jp/config/server-links" },
                             { text: "プレイヤーデータ", link: "/ja_jp/config/player-data" },
+                            { text: "アップデートチェッカー", link: "/ja_jp/config/update-checker" },
                             { text: "ロギング", link: "/ja_jp/config/logging" },
                             { text: "Query", link: "/ja_jp/config/query" },
-                            { text: "RCON", link: "/ja_jp/config/rcon" },
+                            { text: "管理サーバー (MSMP)", link: "/ja_jp/config/management" },
                             { text: "PVP", link: "/ja_jp/config/pvp" },
                             { text: "LAN ブロードキャスト", link: "/ja_jp/config/lan-broadcast" },
+                            { text: "テレメトリ", link: "/ja_jp/config/telemetry" },
                         ],
                     },
                 ],
@@ -173,10 +186,6 @@ export const jaJP = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/ja_jp/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/ja_jp/developer/networking/rcon",
                             },
                         ],
                     },
@@ -291,6 +300,10 @@ export const jaJP = defineConfig({
                                 ],
                             },
                             {
+                                text: "タスクのスケジューリング",
+                                link: "/ja_jp/plugin-dev/rust/scheduling",
+                            },
+                            {
                                 text: "ライセンスとアップデート",
                                 link: "/ja_jp/plugin-dev/rust/plugin-utils",
                             },
@@ -385,6 +398,26 @@ export const jaJP = defineConfig({
                             {
                                 text: "クイックスタート",
                                 link: "/ja_jp/plugin-dev/kotlin/quick-start",
+                            },
+                            {
+                                text: "API 概要",
+                                link: "/ja_jp/plugin-dev/kotlin/api-overview",
+                            },
+                            {
+                                text: "コールバックリファレンス",
+                                link: "/ja_jp/plugin-dev/kotlin/callbacks",
+                            },
+                            {
+                                text: "インターフェースマップ",
+                                link: "/ja_jp/plugin-dev/kotlin/interfaces",
+                            },
+                            {
+                                text: "タスク",
+                                link: "/ja_jp/plugin-dev/kotlin/tasks",
+                            },
+                            {
+                                text: "イベント",
+                                link: "/ja_jp/plugin-dev/kotlin/events",
                             },
                             {
                                 text: "最初のコマンド",
@@ -483,6 +516,18 @@ export const jaJP = defineConfig({
                             {
                                 text: "クイックスタート",
                                 link: "/ja_jp/plugin-dev/typescript/quick-start",
+                            },
+                            {
+                                text: "基本ロジック",
+                                link: "/ja_jp/plugin-dev/typescript/basic-logic",
+                            },
+                            {
+                                text: "最初のコマンド",
+                                link: "/ja_jp/plugin-dev/typescript/first-command",
+                            },
+                            {
+                                text: "イベント",
+                                link: "/ja_jp/plugin-dev/typescript/events",
                             },
                         ],
                     },

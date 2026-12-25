@@ -1,44 +1,44 @@
-# Commands Architecture & Dispatcher
+# コマンドのアーキテクチャとディスパッチャー
 
-Pumpkin features a high-performance, pure-Rust implementation of the **Brigadier** command tree specification through the dedicated `pumpkin-command` crate. It coordinates command parsing, requirement resolution, type-safe argument deserialization, execution branching, and dual-edition client tree synchronization for both **Minecraft: Java Edition** and **Minecraft: Bedrock Edition**.
+Pumpkin は、専用の `pumpkin-command` クレートを通じて、**Brigadier** コマンドツリー仕様の高性能な純 Rust 実装を備えています。コマンドの解析、要件の解決、型安全な引数のデシリアライズ、実行の分岐、**Minecraft: Java Edition** と **Minecraft: Bedrock Edition** の両エディション向けのクライアントツリー同期を統合的に扱います。
 
-### Command Processing Pipeline
+### コマンド処理パイプライン
 
-Every command executed in Pumpkin flows through the following discrete stages:
+Pumpkin で実行されるすべてのコマンドは、次の個別の段階を通過します:
 
-1. **Input Normalization**: Strips single leading slashes while preserving plugin multi-slash conventions (such as `//set`).
-2. **Availability Check**: Rejects commands disabled via server configuration with standard `unknown command` syntax errors.
-3. **Permission Evaluation**: Validates requirements (`PermissionLvl` or custom registry nodes) against the executing sender.
-4. **Tokenization & Parsing**: `StringReader` recursively walks the `Tree<S>`, matching literal keywords and parsing typed argument parameters.
-5. **Context Dispatch**: Invokes the matched `CommandExecutor` callback with a typed `CommandContext<S>`.
-6. **Feedback & Result Consumption**: Formats cross-platform translation components, notifies observers, and writes exit codes back to the caller.
-
----
-
-## The `pumpkin-command` Crate
-
-Pumpkin decouples command parsing and tree representation from the main server runtime into the modular `pumpkin-command` crate (`crates/pumpkin-command`).
-
-Key components of `pumpkin-command` include:
-- **`Tree<S>`**: Contiguous vector-backed storage of attached command nodes (`AttachedNode`).
-- **`CommandDispatcher<S>`**: The central registry and dispatch engine. It processes raw command strings, parses tokens with `StringReader`, traverses the command tree, and executes target callbacks.
-- **`ArgumentBuilder`**: Fluent builder API (`command`, `literal`, `argument`) modeled after Mojang's Brigadier library.
-- **`CommandSource`**: Generic execution state representing the current position, rotation, dimension, entity, and feedback output stream.
+1. **入力の正規化**: 先頭の単一スラッシュを取り除きつつ、プラグインの複数スラッシュの慣習（`//set` など）を保持します。
+2. **利用可否のチェック**: サーバー設定で無効化されたコマンドを、標準的な `unknown command` 構文エラーで拒否します。
+3. **権限の評価**: 要件（`PermissionLvl` またはカスタムレジストリノード）を実行する送信者に対して検証します。
+4. **トークン化と解析**: `StringReader` が `Tree<S>` を再帰的にたどり、リテラルキーワードの一致と型付き引数パラメータの解析を行います。
+5. **コンテキストのディスパッチ**: マッチした `CommandExecutor` コールバックを、型付きの `CommandContext<S>` とともに呼び出します。
+6. **フィードバックと結果の消費**: クロスプラットフォームの翻訳コンポーネントを整形し、観測者に通知し、終了コードを呼び出し元に書き戻します。
 
 ---
 
-## The Command Node Hierarchy
+## `pumpkin-command` クレート
 
-Commands in Pumpkin are modeled as directed graphs of nodes. To optimize memory allocations and avoid circular reference issues during building, the system separates nodes into **detached** and **attached** states:
+Pumpkin は、コマンドの解析とツリー表現をメインのサーバーランタイムから切り離し、モジュール式の `pumpkin-command` クレート（`crates/pumpkin-command`）にまとめています。
 
-### 1. Detached Nodes (`DetachedNode`)
-Constructed using fluent builders (`CommandArgumentBuilder`, `LiteralArgumentBuilder`, `RequiredArgumentBuilder`) before registration:
-- **`CommandDetachedNode`**: Represents a root command entrypoint with an identifier and a description.
-- **`LiteralDetachedNode`**: Represents a literal keyword in a subcommand branch (e.g., `set` in `/gamemode creative`).
-- **`ArgumentDetachedNode`**: Represents a typed parameter parsed by an `ArgumentType` (e.g., coordinates, entity selectors, integer ranges).
+`pumpkin-command` の主なコンポーネントは次のとおりです:
+- **`Tree<S>`**: 接続されたコマンドノード（`AttachedNode`）の、連続したベクターベースのストレージ。
+- **`CommandDispatcher<S>`**: 中央のレジストリおよびディスパッチエンジン。生のコマンド文字列を処理し、`StringReader` でトークンを解析し、コマンドツリーをたどり、対象のコールバックを実行します。
+- **`ArgumentBuilder`**: Mojang の Brigadier ライブラリを模した流暢なビルダー API（`command`、`literal`、`argument`）。
+- **`CommandSource`**: 現在の位置、回転、ディメンション、エンティティ、フィードバック出力ストリームを表す汎用的な実行状態。
 
-### 2. Attached Nodes (`AttachedNode`)
-Once registered into the `CommandDispatcher`, detached trees are flattened into an indexed `Tree<S>` structure:
+---
+
+## コマンドノードの階層
+
+Pumpkin のコマンドはノードの有向グラフとしてモデル化されます。メモリアロケーションを最適化し、構築中の循環参照の問題を避けるため、システムはノードを **デタッチ** 状態と **アタッチ** 状態に分けています:
+
+### 1. デタッチされたノード (`DetachedNode`)
+登録前に流暢なビルダー（`CommandArgumentBuilder`、`LiteralArgumentBuilder`、`RequiredArgumentBuilder`）を使って構築されます:
+- **`CommandDetachedNode`**: 識別子と説明を持つルートのコマンドエントリポイントを表します。
+- **`LiteralDetachedNode`**: サブコマンド分岐のリテラルキーワードを表します（例: `/gamemode creative` の `set`）。
+- **`ArgumentDetachedNode`**: `ArgumentType` によって解析される型付きパラメータを表します（例: 座標、エンティティセレクター、整数範囲）。
+
+### 2. アタッチされたノード (`AttachedNode`)
+`CommandDispatcher` に登録されると、デタッチされたツリーはインデックス付きの `Tree<S>` 構造に平坦化されます:
 ```rust
 pub enum AttachedNode<S: CommandSource = DummySource> {
     Root(RootAttachedNode<S>),
@@ -47,18 +47,18 @@ pub enum AttachedNode<S: CommandSource = DummySource> {
     Command(CommandAttachedNode<S>),
 }
 ```
-Each attached node has:
-- **`NodeId`**: A zero-cost typed index (`NonZero<usize>`) into the contiguous node arena.
-- **`children`**: Fast lookup map (`FxHashMap<String, NodeId>`) for literals and child arguments.
-- **`requirements`**: Predicates determining whether a sender has permission to view or execute the node.
-- **`command`**: Optional `CommandExecutor` callback invoked when parsing terminates on this node.
-- **`redirect`**: Optional `Redirection` pointer to loop back or redirect to another sub-tree (used heavily by `/execute`).
+各アタッチされたノードは次を持ちます:
+- **`NodeId`**: 連続したノードアリーナへのゼロコストの型付きインデックス（`NonZero<usize>`）。
+- **`children`**: リテラルと子引数のための高速ルックアップマップ（`FxHashMap<String, NodeId>`）。
+- **`requirements`**: 送信者がノードを閲覧または実行する権限を持つかを判定する述語。
+- **`command`**: このノードで解析が終了したときに呼び出される任意の `CommandExecutor` コールバック。
+- **`redirect`**: 別のサブツリーへ戻る、またはリダイレクトする任意の `Redirection` ポインタ（`/execute` で多用されます）。
 
 ---
 
-## Dispatch & Execution Pipeline
+## ディスパッチと実行のパイプライン
 
-When a command arrives at the server, `CommandDispatcher::handle_command` processes it through several stages:
+コマンドがサーバーに到着すると、`CommandDispatcher::handle_command` がいくつかの段階を通じて処理します:
 
 ```rust
 pub fn handle_command<'a>(&'a self, source: &S, mut input: &'a str) {
@@ -88,55 +88,54 @@ pub fn handle_command<'a>(&'a self, source: &S, mut input: &'a str) {
 }
 ```
 
-### Syntax Error Formatting
-When parsing encounters invalid syntax, unexpected tokens, or out-of-range arguments, Pumpkin constructs a `CommandSyntaxError`. If context is available, the dispatcher formats a visual pointer highlighting exactly where the parser failed:
+### 構文エラーのフォーマット
+解析が無効な構文、予期しないトークン、範囲外の引数に遭遇すると、Pumpkin は `CommandSyntaxError` を構築します。コンテキストが利用可能な場合、ディスパッチャーはパーサーが失敗した正確な位置を強調する視覚的なポインタを整形します:
 
 ```
 Unknown or incomplete command, see below for error
 /gamemode creatve<--[HERE]
 ```
 
-In the Java Edition client, this error text is annotated with a `ClickEvent::SuggestCommand`, allowing the player to click the error in chat to copy the failed command into their input box for quick editing.
+Java Edition クライアントでは、このエラーテキストに `ClickEvent::SuggestCommand` が付与され、プレイヤーがチャット内のエラーをクリックして失敗したコマンドを入力欄にコピーし、素早く編集できます。
 
 ---
 
-## Dual-Edition Network Synchronization
+## デュアルエディションのネットワーク同期
 
-Unlike vanilla servers which only serialize command graphs for Java Edition, Pumpkin dynamically synchronizes the registered command tree across both Java and Bedrock clients:
+Java Edition 用にのみコマンドグラフをシリアライズするバニラサーバーとは異なり、Pumpkin は登録されたコマンドツリーを Java と Bedrock の両クライアント向けに動的に同期します:
 
-### 1. Java Edition: `CCommands` Packet
-When a player joins or their permission level updates (e.g., via `/op` or `/deop`), Pumpkin builds and sends a `CCommands` packet (`pumpkin_protocol::java::client::play::CCommands`):
-- Converts `AttachedNode`s into a flat array of `ProtoNode` entries.
-- Filters out disabled commands and nodes where `requirements.evaluate(source)` returns `false`.
-- Serializes argument parsers (`brigadier:string`, `brigadier:integer`, `minecraft:entity`, etc.) and client-side suggestion identifiers.
+### 1. Java Edition: `CCommands` パケット
+プレイヤーが参加するとき、または権限レベルが更新されるとき（`/op` や `/deop` など）、Pumpkin は `CCommands` パケット（`pumpkin_protocol::java::client::play::CCommands`）を構築して送信します:
+- `AttachedNode` を `ProtoNode` エントリのフラットな配列に変換します。
+- 無効化されたコマンドと、`requirements.evaluate(source)` が `false` を返すノードを除外します。
+- 引数パーサー（`brigadier:string`、`brigadier:integer`、`minecraft:entity` など）とクライアント側のサジェスション識別子をシリアライズします。
 
-### 2. Bedrock Edition: `CAvailableCommands` Packet
-Bedrock Edition uses an overload-and-enum format rather than Brigadier's recursive graph. In `client_suggestions.rs`, Pumpkin traverses the `AttachedNode` tree to synthesize:
-- **`CommandData`**: Root command name, description, permission flags, and aliases.
-- **`OverloadData`**: Flattened permutations of argument chains leading to executable endpoints.
-- **`ParamData`**: Bedrock parameter types, bitflags (`ARG_FLAG_VALID`, `ARG_FLAG_ENUM`), and dynamically collected enum value tables.
+### 2. Bedrock Edition: `CAvailableCommands` パケット
+Bedrock Edition は Brigadier の再帰的なグラフではなく、オーバーロードと列挙の形式を使用します。`client_suggestions.rs` で、Pumpkin は `AttachedNode` ツリーをたどって次を合成します:
+- **`CommandData`**: ルートコマンド名、説明、権限フラグ、エイリアス。
+- **`OverloadData`**: 実行可能なエンドポイントに至る引数チェーンの平坦化された組み合わせ。
+- **`ParamData`**: Bedrock のパラメータ型、ビットフラグ（`ARG_FLAG_VALID`、`ARG_FLAG_ENUM`）、動的に収集された列挙値テーブル。
 
 ---
 
-## Universal Execution Targets
+## 共通の実行対象
 
-Pumpkin commands can be executed across diverse senders:
+Pumpkin のコマンドは、さまざまな送信者をまたいで実行できます:
 
-| Sender | Source Representation | Output Destination | Default Permission |
+| 送信者 | ソース表現 | 出力先 | デフォルトの権限 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `CommandSender::Player(Arc<Player>)` | Client system chat packet | Loaded from permission level / permissions file |
-| **Server Console** | `CommandSender::Console` | Standard stdout (`tracing::info!`) | Level 4 (Full administrative bypass) |
-| **RCON Console** | `CommandSender::Rcon(Arc<Mutex<Vec<String>>>)` | Network response packet payload | Level 4 |
-| **Command Block** | `CommandSender::CommandBlock(Arc<CommandBlockEntity>, Arc<World>)` | NBT `LastOutput` field | Level 2 |
-| **Datapack Function** | `CommandSender` inherited from caller | Inherited | Inherited |
-| **WASM Plugin** | Invoked through WIT `execute_command` host call | Captured via `ResultDeferrer` | Configurable |
+| **プレイヤー** | `CommandSender::Player(Arc<Player>)` | クライアントのシステムチャットパケット | 権限レベル／権限ファイルから読み込み |
+| **サーバーコンソール** | `CommandSender::Console` | 標準出力（`tracing::info!`） | レベル 4（管理者による完全バイパス） |
+| **コマンドブロック** | `CommandSender::CommandBlock(Arc<CommandBlockEntity>, Arc<World>)` | NBT の `LastOutput` フィールド | レベル 2 |
+| **データパック関数** | 呼び出し元から継承された `CommandSender` | 継承 | 継承 |
+| **WASM プラグイン** | WIT の `execute_command` ホスト呼び出しを通じて呼び出し | `ResultDeferrer` 経由で捕捉 | 設定可能 |
 
 ---
 
-## Command Configuration & Disabling
+## コマンドの設定と無効化
 
-Pumpkin allows server administrators to disable individual commands via `config/commands.toml` (`CommandsConfig`). When a command is disabled:
-1. It is omitted from the `CCommands` packet for Java clients.
-2. It is omitted from the `CAvailableCommands` packet for Bedrock clients.
-3. Tab completion ignores the command entirely.
-4. Any attempt to invoke the command returns `DISPATCHER_UNKNOWN_COMMAND`.
+Pumpkin では、サーバー管理者が `config/commands.toml`（`CommandsConfig`）を通じて個々のコマンドを無効化できます。コマンドが無効化されると:
+1. Java クライアント向けの `CCommands` パケットから除外されます。
+2. Bedrock クライアント向けの `CAvailableCommands` パケットから除外されます。
+3. タブ補完でそのコマンドが完全に無視されます。
+4. コマンドを呼び出そうとすると `DISPATCHER_UNKNOWN_COMMAND` が返されます。

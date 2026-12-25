@@ -16,6 +16,7 @@ pub fn onLoad(ctx: pumpkin.Context) !void {
 
 此插件添加了一個 `/shop` 指令，可開啟只有一個按鈕的選單：
 
+<!-- #region example -->
 ```zig [src/main.zig]
 const pumpkin = @import("pumpkin");
 const cmd = pumpkin.cmd;
@@ -67,6 +68,7 @@ comptime {
     pumpkin.register(MyPlugin);
 }
 ```
+<!-- #endregion example -->
 
 `screen` 是要顯示的物品欄類型，預設為 `.generic_9x3`，即三行箱子。`.generic_9x1` 至 `.generic_9x6` 提供一至六行，`.generic_3x3` 是發射器，`.hopper` 是漏斗。`title` 由[文字片段](./text)組成。
 
@@ -74,8 +76,8 @@ comptime {
 
 圖示是 [`item.Spec`](./items)，因此可以是 `item.build` 能構建的任何內容：帶 `count` 的物品 ID、由文字片段組成的 `name` 和 `lore`、附魔等等。與原版自訂名稱不同，除非設定 `italic`，否則名稱和描述不會使用斜體。
 
-> [!NOTE]
-> 較舊的 Pumpkin 構建只會為 `.generic_9x1` 分配五個欄位。包含[插件 GUI 修復](https://github.com/Pumpkin-MC/Pumpkin/pull/4157)的構建會提供全部九個欄位，並正確對映玩家物品欄。測試這些選單時，請使用相容的伺服器構建。
+> [!NOTE] 注意
+> 較舊的 Pumpkin 構建只會為 `.generic_9x1` 分配五個欄位。包含[插件 GUI 修復](https://github.com/Pumpkin-MC/Pumpkin/pull/4157)的構建會提供全部九個欄位，並正確對應玩家物品欄。測試這些選單時，請使用相容的伺服器構建。
 
 ## 處理點選
 
@@ -134,11 +136,11 @@ fn readDeposit(_: pumpkin.Server, player: pumpkin.Player) void {
 
 `stacks` 會在按鈕之後將現有物品句柄放入指定欄位。`open` 會消耗這些句柄；如果插件的其他部分仍擁有原始物品，請使用 `item.copy`。請將儲存的物品放在自由欄位中，以免它們替換鎖定按鈕的圖示，同時按鈕處理函數仍處於活動狀態。
 
-`menu.items(player)` 返回選單擁有的物品欄，在 `on_close` 內也可使用。請在會話釋放前讀取它；不要對其調用 `deinit()`，也不要在選單關閉後保留它。如果內容需要在關閉後繼續存在，請將其複製到儲存的分配器中。
+`menu.items(player)` 返回選單擁有的物品欄，在 `on_close` 內也可使用。請在會話釋放前讀取它；不要對其調用 `deinit()`，也不要在選單關閉後保留它。如果內容需要在關閉後繼續存在，請將其複製到你所屬儲存的分配器中。
 
 在含自由欄位的選單中，從玩家物品欄按住 Shift 點選以及雙擊收集都會被阻止，因此這些操作無法將物品放入鎖定欄位或收集選單按鈕。允許從自由欄位按住 Shift 點選取出物品。
 
-> [!WARNING]
+> [!WARNING] 警告
 > 自由欄位不會自動儲存或返還其內容。儲存插件必須在 `on_close` 中讀取並持久化這些內容。垃圾桶範例會有意丟棄它們。儲存貴重物品前，請在你的伺服器上檢查轉移和關閉行為。
 
 ## 關閉
@@ -159,13 +161,13 @@ fn saveSettings(_: pumpkin.Server, player: pumpkin.Player) void {
 
 `menu.isOpen(player)` 表示玩家是否打開了插件的選單。
 
-`examples/menu.zig`包含 `/colors` 和帶自由欄位的 `/trash` 選單。
+`examples/menu.zig` 包含 `/colors` 和帶自由欄位的 `/trash` 選單。
 
-在 `on_close` 中，即使 `menu.isOpen(player)` 已經是 `false`，仍可透過 `menu.items(player)` 讀取剛關閉的選單。先儲存物品再開啟下一個選單，否則讀到的是新選單。
+在 `on_close` 內，`menu.isOpen(player)` 可能已經是 `false`，而 `menu.items(player)` 仍會返回正在關閉的物品欄。請在開啟另一個選單前讀取欄位。一旦新的會話存在，`items` 會優先選擇它。
 
-## 帶頁面的倉庫
+## 帶頁面的倉庫 {#a-vault-with-pages}
 
-`examples/vault.zig`結合了選單、設定和玩家資料。`/vault` 開啟第一頁，`/vault <page>` 開啟指定編號的頁面，從 1 開始。每頁有 45 個儲存欄位，底行鎖定用於導航。
+`examples/vault.zig` 結合了選單、設定和玩家資料。`/vault` 開啟第一頁，`/vault <page>` 開啟指定編號的頁面，從 1 開始。每頁有 45 個儲存欄位，底行鎖定用於導航。
 
 **All pages** 會開啟選擇器，顯示每頁已佔用的欄位數量和總容量。可以直接選擇頁面，也可以使用 Previous、Next 和 Back。終界箱按鈕會在儲存目前倉庫頁面後開啟玩家的終界箱。
 
@@ -178,3 +180,7 @@ pages = 5
 將 `pages` 設定為 1 至 45，並重啟插件以應用。五頁提供 225 個欄位；45 頁提供 2,025 個欄位。降低該設定後，較高頁面上已佔用的欄位仍可存取，直到清空。現有倉庫檔案仍可繼續使用。
 
 範例會在構建下一個檢視前以及關閉時儲存目前頁面。其 JSON 物品編碼屬於該範例，而不是 `menu` 或 `item.copy` 的一部分。[玩家資料](./player-data)介紹了儲存的儲存間隔和檔案行為。
+
+## 在請求後更新選單
+
+在開始[背景工作](./async)前，請儲存玩家 UUID 和目前開啟選單的識別碼。完成時，請重新查詢玩家，並確認同一個選單仍然開啟。在回覆到達前，玩家可能關閉畫面或開啟另一個商店。在套用購買前，請重新檢查價格、餘額和物品欄空間。

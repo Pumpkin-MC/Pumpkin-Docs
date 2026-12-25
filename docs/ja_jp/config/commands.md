@@ -14,7 +14,7 @@ log_console = true
 broadcast_console_to_ops = true
 default_op_level = 0
 
-# 任意のコマンドごとのオーバーライド
+# Optional per-command overrides
 [commands.overrides.gamemode]
 permission_level = 4
 
@@ -29,7 +29,7 @@ enabled = false
 - **`use_console`**: コンソールからのコマンド入力を受け付けるかどうか。
 - **`use_tty`**: 対話型コンソール入力のために TTY サポート (rustyline) を有効にするかどうか。
 - **`log_console`**: プレイヤーが実行したコマンドをコンソールに記録するかどうか。
-- **`broadcast_console_to_ops`**: コンソールおよび RCON のコマンド出力をオンラインのオペレーターにブロードキャストするかどうか (バニラの `broadcast-console-to-ops` と同等)。
+- **`broadcast_console_to_ops`**: コンソールコマンドの出力をオンラインのオペレーターにブロードキャストするかどうか (バニラの `broadcast-console-to-ops` と同等)。
 - **`default_op_level`**: 非オペレーターに割り当てられる OP 権限レベル (0〜4、デフォルト: `0`)。
 
 ## コマンドオーバーライド

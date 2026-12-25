@@ -45,13 +45,18 @@ export const zhHK = defineConfig({
                 items: [
                     { text: "概述", link: "/zh_hk/admin/introduction" },
                     { text: "從 Bukkit 遷移", link: "/zh_hk/admin/migrating-from-bukkit" },
+                    { text: "啟動與世界轉換", link: "/zh_hk/admin/startup-options" },
                     { text: "服主與託管服務商指南", link: "/zh_hk/admin/server-hosters" },
+                    { text: "systemd 服務", link: "/zh_hk/admin/systemd-service" },
+                    { text: "在 nginx 後方執行 Vine", link: "/zh_hk/admin/vine-behind-nginx" },
+                    { text: "伺服器資料檔案", link: "/zh_hk/admin/data-files" },
                     {
                         text: "設定",
                         collapsed: true,
                         items: [
                             { text: "介紹", link: "/zh_hk/config/introduction" },
                             { text: "基礎設定", link: "/zh_hk/config/basic" },
+                            { text: "Java 版", link: "/zh_hk/config/java" },
                             { text: "世界", link: "/zh_hk/config/world" },
                             { text: "聊天與反洗版", link: "/zh_hk/config/chat" },
                             { text: "指令", link: "/zh_hk/config/commands" },
@@ -64,6 +69,7 @@ export const zhHK = defineConfig({
                             { text: "插件", link: "/zh_hk/config/plugins" },
                             { text: "伺服器連結", link: "/zh_hk/config/server-links" },
                             { text: "玩家資料", link: "/zh_hk/config/player-data" },
+                            { text: "更新檢查器", link: "/zh_hk/config/update-checker" },
                             { text: "日誌", link: "/zh_hk/config/logging" },
                             { text: "Query", link: "/zh_hk/config/query" },
                             { text: "管理伺服器 (MSMP)", link: "/zh_hk/config/management" },
@@ -160,10 +166,6 @@ export const zhHK = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/zh_hk/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/zh_hk/developer/networking/rcon",
                             },
                         ],
                     },
@@ -276,6 +278,10 @@ export const zhHK = defineConfig({
                                         link: "/zh_hk/plugin-dev/rust/command/rock-paper-scissors",
                                     },
                                 ],
+                            },
+                            {
+                                text: "排程任務",
+                                link: "/zh_hk/plugin-dev/rust/scheduling",
                             },
                             {
                                 text: "授權與更新",
@@ -520,6 +526,7 @@ export const zhHK = defineConfig({
 
         socialLinks: [
             { icon: "github", link: "https://github.com/Pumpkin-MC/Pumpkin" },
+            { icon: { svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M.632.55v22.9H2.28V24H0V0h2.28v.55zm7.043 7.26v1.157h.033c.309-.443.683-.784 1.117-1.024.433-.245.936-.365 1.5-.365.54 0 1.033.107 1.481.314.448.208.785.582 1.02 1.108.254-.374.6-.706 1.034-.992.434-.287.95-.43 1.546-.43.453 0 .872.056 1.26.167.388.11.716.286.993.53.276.245.489.559.646.951.152.392.23.863.23 1.417v5.728h-2.349V11.52c0-.286-.01-.559-.032-.812a1.755 1.755 0 0 0-.18-.66 1.106 1.106 0 0 0-.438-.448c-.194-.11-.457-.166-.785-.166-.332 0-.6.064-.803.189a1.38 1.38 0 0 0-.48.499 1.946 1.946 0 0 0-.231.696 5.56 5.56 0 0 0-.06.785v4.768h-2.35v-4.8c0-.254-.004-.503-.018-.752a2.074 2.074 0 0 0-.143-.688 1.052 1.052 0 0 0-.415-.503c-.194-.125-.476-.19-.854-.19-.111 0-.259.024-.439.074-.18.051-.36.143-.53.282a1.637 1.637 0 0 0-.439.595c-.12.259-.18.6-.18 1.02v4.966H5.46V7.81zm15.693 15.64V.55H21.72V0H24v24h-2.28v-.55z"/></svg>' }, link: "https://matrix.to/#/#pumpkin:pumpkinmc.org", ariaLabel: "Matrix" },
             { icon: "discord", link: "https://discord.gg/RNm224ZsDq" },
         ],
 

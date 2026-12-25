@@ -36,9 +36,9 @@ type = "anvil"
 
 ### 無需 JVM
 Pumpkin 是由 Rust 編譯而成的獨立原生執行檔（Linux/macOS 上為 `pumpkin`，Windows 上為 `pumpkin.exe`）：
-- **極簡基礎映像**：除非用戶明確安裝了可選的 [PatchBukkit](./migrating-from-bukkit#bukkit-插件相容性-patchbukkit) 相容層，否則容器內無需安裝 Java 執行環境（JRE/JDK）。極簡 Linux 映像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:master`）均可開箱即用。
+- **極簡基礎映像**：除非用戶明確安裝了可選的 [PatchBukkit](./migrating-from-bukkit#bukkit-plugin-compatibility-patchbukkit) 相容層，否則容器內無需安裝 Java 執行環境（JRE/JDK）。極簡 Linux 映像（如 `debian:bookworm-slim` 或 `ghcr.io/pumpkin-mc/pumpkin:master`）均可開箱即用。
 - **預編譯二進制檔案**：面向 `x86_64` 與 `aarch64`（Linux、Windows、macOS）的官方二進制檔案發布在 [GitHub Releases](https://github.com/Pumpkin-MC/Pumpkin/releases) 和[下載頁面](https://pumpkinmc.org/download)。
-- **直接啟動**：直接在伺服器工作目錄中執行 `./pumpkin`。**請勿**傳遞 JVM 啟動參數（如 `-Xms`、`Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`），因為二進制程式會拒絕未知的指令列標誌。
+- **直接啟動**：直接在伺服器工作目錄中執行 `./pumpkin`。不需要傳遞 JVM 啟動參數（如 `-Xms`、`-Xmx`、`-XX:+UseG1GC`、`-jar` 或 `--nogui`）；無法識別的參數會被忽略並輸出警告。支援的啟動旗標請參見[啟動選項與世界轉換](./startup-options)。
 
 ---
 
@@ -78,7 +78,7 @@ color = true # 如果面板日誌檢視器不支援 ANSI 轉義序列，請設�
 
 Pumpkin 不使用 `server.properties`，而是在 `pumpkin.toml` 中設定所有監聽器和代理模式。
 
-> [!IMPORTANT]
+> [!IMPORTANT] 重要
 > **單一端口共享節點：** Pumpkin 預設**同時**啟用 Java 版（`25565`）和基於 NetherNet 的基岩版（`19132`）。在每個容器僅分配單一端口的共享節點上，多個實例會在 `19132` 端口發生衝突，除非你的面板為 `[networking.bedrock.nethernet]` 分配第二個端口，或者設定 `[networking.bedrock] enabled = false`。
 
 ```toml
@@ -115,7 +115,9 @@ secret = ""
 ### 出站 HTTPS 端點
 請確保容器防火牆規則允許存取以下出站 HTTPS（`443`）端點：
 - **Mojang / Xbox Live 身份驗證**：用於正版線上模式（online-mode）工作階段與材質皮膚驗證。
-- **Pumpkin 插件市集 (`https://market.pumpkinmc.org`)**：在啟動時用於驗證已簽名的市集 WASM 插件（`[plugins] verify_signatures = true`）以及可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。
+- **Pumpkin 插件市集 (`https://market.pumpkinmc.org`)**：在啟動時用於驗證已簽名的市集 WASM 插件（`[plugins] verify_signatures = true`）。
+- **Pumpkin 更新檢查器 (`https://api.github.com`)**：當 `[update_checker] enabled = true` 時在啟動時查詢（參見[更新檢查器設定](../config/update-checker)）。
+- **Pumpkin 遙測 (`https://telemetry.pumpkinmc.org`)**：接收可選的匿名遙測心跳（`[telemetry] enabled = true`，參見[遙測設定](../config/telemetry)）。 這是預設位址。升級後請檢查 `pumpkin.toml` 中的 `telemetry.endpoint`。若仍指向插件市集，請允許連線至設定中的主機，或將位址更新為 `https://telemetry.pumpkinmc.org/v1/heartbeat`。
 
 ---
 

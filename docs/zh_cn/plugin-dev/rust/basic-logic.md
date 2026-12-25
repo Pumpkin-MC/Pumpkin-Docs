@@ -23,15 +23,17 @@ impl Plugin for HelloPlugin {
             version: env!("CARGO_PKG_VERSION").into(),
             authors: vec!["Bjorn".into()],
             description: "A simple example plugin".into(),
+            dependencies: vec![],
+            permissions: vec![],
         }
     }
 
-    fn on_load(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_load(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Hello from the example plugin!");
         Ok(())
     }
 
-    fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
+    async fn on_unload(&self, _context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("Example plugin unloaded. Goodbye!");
         Ok(())
     }
@@ -43,6 +45,9 @@ pumpkin_plugin_api::register_plugin!(HelloPlugin);
 :::
 
 这将创建一个空插件，并实现 Pumpkin 加载它所需的全部方法。
+
+`new` 和 `metadata` 是普通函数，而 `on_load` 和 `on_unload` 是 `async` 函数，因此它们可以 `.await`
+宿主调用，例如注册命令。
 
 现在我们可以尝试首次编译插件。为此，请在项目文件夹中运行以下命令：
 
@@ -82,8 +87,7 @@ hello_pumpkin_wasm.wasm
 启动服务器并运行 `/plugins` 命令后，您应该会看到类似以下的输出：
 
 ```text
-已加载 1 个插件：
-hello-pumpkin-wasm
+Plugins (1):  Hello Plugin
 ```
 
 ## `Context` 对象上实现的方法
@@ -95,13 +99,19 @@ fn get_server(&self) -> Server
 返回服务器实例。
 
 ```rust
-fn register_command(&self, command: Command, permission: &str)
+async fn register_command(&self, command: Command, permission: String)
 ```
 
 注册一个新的命令处理器，并指定该命令所需的权限。
 
 ```rust
-fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> Result<u32>
+fn register_permission(&self, permission: &Permission) -> Result<(), String>
 ```
 
-注册一个具有指定优先级的新事件处理器，并指定它是否为阻塞处理器。
+向服务器注册一个新的权限节点。
+
+```rust
+fn register_event_handler<E, H>(&self, handler: H, event_priority: EventPriority, blocking: bool) -> u32
+```
+
+注册一个具有指定优先级的新事件处理器，并指定它是否为阻塞处理器，返回该处理器的 ID。

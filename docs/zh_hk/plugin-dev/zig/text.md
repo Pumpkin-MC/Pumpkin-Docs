@@ -1,9 +1,10 @@
 # 文字
 
-聊天訊息、標題、物品名稱和選單標題都是文字符件。`pumpkin.msg` 透過結構常值構建文字符件，因此即使一條訊息包含多種樣式，也只需一個表示式。
+聊天訊息、標題、物品名稱和選單標題都是文字元件。`pumpkin.msg` 透過結構常值構建文字元件，因此即使一條訊息包含多種樣式，也只需一個表示式。
 
 ## 純文字和格式化文字
 
+<!-- #region example -->
 ```zig
 const msg = pumpkin.msg;
 
@@ -11,6 +12,7 @@ player.sendSystemMessage(msg.plain("Hello!"), false);
 player.sendSystemMessage(msg.fmt(.gold, "You have {d} coins.", .{coins}), false);
 player.sendSystemMessage(msg.fmt(null, "Welcome back, {s}.", .{player.getName()}), false);
 ```
+<!-- #endregion example -->
 
 `msg.plain` 建立不帶樣式的文字。`msg.fmt` 接受顏色、`std.fmt` 格式字符串及其參數。將顏色傳為 `null` 可保留預設顏色。
 
@@ -18,7 +20,7 @@ player.sendSystemMessage(msg.fmt(null, "Welcome back, {s}.", .{player.getName()}
 
 ## 帶樣式的文字
 
-`msg.build` 將一組文字片段連線成一個元件。每個片段只設置自己需要的樣式：
+`msg.build` 將一組文字片段結合成一個元件。每個片段只設定自己需要的樣式：
 
 ```zig
 sender.sendMessage(msg.build(&.{
@@ -53,7 +55,7 @@ const joined = pumpkin.TextComponent.translate("multiplayer.player.joined", &.{n
 joined.colorNamed(.yellow);
 ```
 
-`examples/hello.zig`構建了一條帶樣式的加入訊息。
+`examples/hello.zig` 構建了一條帶樣式的加入訊息。
 
 ## 物品、選單和提示中的樣式
 
@@ -72,8 +74,15 @@ const label = item.build(.{
 
 [提示](./prompts)在問題、驗證訊息和選項標籤中使用相同的片段。選項會提供自己的指令點選行為；其標籤的顏色、樣式和懸停文字仍會保留。
 
-`Span.hover` 是純文字。若需要帶樣式的懸停文字，請直接構建元件並調用 `component.hoverShowText(msg.build(spans))`。`.click = .{ .copy = "text" }` 行為會將文字複製到玩家的剪貼簿；它不會克隆元件。
+`Span.hover` 是純文字。若需要帶樣式的懸停文字，請直接構建元件並調用 `component.hoverShowText(msg.build(spans))`。`.click = .{ .copy = "text" }` 行為會將文字複製到玩家的剪貼簿；它不會複製元件。
 
 `TextComponent.toJson()` 返回在目前回調期間有效的 JSON 文字，`TextComponent.fromJson(json)` 返回 `.ok` 元件或 `.err` 訊息。若要在另一個回調中保留序列化文字，請先將其複製到[自有記憶體](./memory)中。
 
-純文字系統訊息使用 `pumpkin.msg.broadcast(server, text)`。聊天訊息使用 `server.broadcastMessage(message, sender)`，它會消耗兩個文字元件。
+## 在 v0.2 中廣播
+
+```zig
+pumpkin.msg.broadcast(server, "Maintenance in five minutes.");
+server.broadcastMessage(pumpkin.msg.plain("Welcome!"), pumpkin.msg.plain("Guide"));
+```
+
+第一行向每個線上玩家傳送純文字系統訊息。第二行將訊息和傳送者傳給聊天 API。即使使用 `broadcastMessageAsync`，它也會消耗兩個元件。如果你需要再次傳送同一條訊息，請重新構建元件。

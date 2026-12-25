@@ -1,19 +1,19 @@
-# Adding an Item Behavior
+# アイテム挙動の追加
 
-This guide details how to implement custom interactive mechanics for an item in Pumpkin.
-
----
-
-## When Is an Item Behavior Needed?
-
-- **Passive Items** (e.g., diamonds, gold ingots, sticks): Do **not** require custom Rust code. Their stack sizes, tool categories, and crafting recipes are handled automatically by `pumpkin-data` and `pumpkin-inventory`.
-- **Interactive Items** (e.g., snowballs, ender pearls, hoes, bows, potions): Require an implementation of `ItemBehaviour` to handle right-click events, cooldowns, animations, and entity spawns.
+このガイドでは、Pumpkin でアイテムにカスタムのインタラクティブなメカニクスを実装する方法を詳述します。
 
 ---
 
-## Step 1: Define the Item Struct & Metadata
+## アイテム挙動が必要になるのはいつか？
 
-Create a new file under `crates/pumpkin/src/item/items/<item_name>.rs` (e.g., `items/snowball.rs`):
+- **パッシブアイテム**（例: ダイヤモンド、金インゴット、棒）: カスタム Rust コードは **不要** です。スタックサイズ、ツールカテゴリ、クラフトレシピは `pumpkin-data` と `pumpkin-inventory` が自動的に処理します。
+- **インタラクティブアイテム**（例: 雪玉、エンダーパール、クワ、弓、ポーション）: 右クリックイベント、クールダウン、アニメーション、エンティティのスポーンを処理するために `ItemBehaviour` の実装が必要です。
+
+---
+
+## ステップ 1: アイテム構造体とメタデータを定義する
+
+`crates/pumpkin/src/item/items/<item_name>.rs`（例: `items/snowball.rs`）に新しいファイルを作成します:
 
 ```rust
 use std::sync::Arc;
@@ -64,40 +64,40 @@ impl ItemBehaviour for SnowBallItem {
 
 ---
 
-## Step 2: `ItemBehaviour` Hook Reference
+## ステップ 2: `ItemBehaviour` フックリファレンス
 
-The `ItemBehaviour` trait provides comprehensive hooks for different interaction models:
+`ItemBehaviour` トレイトは、さまざまなインタラクションモデル向けの包括的なフックを提供します:
 
-### Instant Single-Use Hooks
+### 即時単回使用フック
 
-| Hook | Signature | Description |
+| フック | シグネチャ | 説明 |
 | :--- | :--- | :--- |
-| `normal_use` | `(&self, item: &Item, player: &Player)` | Triggered on right-clicking into open air. |
-| `normal_use_with_rotation` | `(&self, item: &Item, player: &Player, yaw: f32, pitch: f32)` | Provides client-reported view angles for precise raycasting and aiming. |
-| `use_on_block` | `(&self, item: &mut ItemStack, player: &Player, location: BlockPos, face: BlockDirection, cursor_pos: Vector3<f32>, block: &Block, server: &Server) -> BlockActionResult` | Triggered when right-clicking a block face (e.g., stripping logs with an axe, tilling farmland with a hoe). |
-| `use_on_entity` | `(&self, item: &mut ItemStack, player: &Player, entity: Arc<dyn EntityBase>)` | Triggered when right-clicking another living entity (e.g., shearing sheep, nametags). |
+| `normal_use` | `(&self, item: &Item, player: &Player)` | 何もない空間に向かって右クリックしたときにトリガーされます。 |
+| `normal_use_with_rotation` | `(&self, item: &Item, player: &Player, yaw: f32, pitch: f32)` | 精密なレイキャストと照準のために、クライアントから報告された視線角度を提供します。 |
+| `use_on_block` | `(&self, item: &mut ItemStack, player: &Player, location: BlockPos, face: BlockDirection, cursor_pos: Vector3<f32>, block: &Block, server: &Server) -> BlockActionResult` | ブロックの面を右クリックしたときにトリガーされます（例: 斧で原木の樹皮を剥ぐ、クワで耕地を耕す）。 |
+| `use_on_entity` | `(&self, item: &mut ItemStack, player: &Player, entity: Arc<dyn EntityBase>)` | 他の生物エンティティを右クリックしたときにトリガーされます（例: 羊の毛刈り、名札の使用）。 |
 
-### Channeled & Timed Hooks
+### チャージと時間経過のフック
 
-| Hook | Signature | Description |
+| フック | シグネチャ | 説明 |
 | :--- | :--- | :--- |
-| `get_use_duration` | `(&self) -> i32` | Duration in game ticks required to complete the action (e.g., `32` ticks for food, `72000` ticks for bows). |
-| `on_use_tick` | `(&self, stack: &ItemStack, player: &Player, remaining_use_ticks: i32)` | Executed on each tick while right-click is held. |
-| `on_stopped_using` | `(&self, stack: &ItemStack, player: &Player)` | Triggered when the player releases right-click (e.g., firing a charged bow). |
+| `get_use_duration` | `(&self) -> i32` | アクションを完了するために必要なゲームティック数（例: 食料は `32` ティック、弓は `72000` ティック）。 |
+| `on_use_tick` | `(&self, stack: &ItemStack, player: &Player, remaining_use_ticks: i32)` | 右クリックを押し続けている間、毎ティック実行されます。 |
+| `on_stopped_using` | `(&self, stack: &ItemStack, player: &Player)` | プレイヤーが右クリックを離したときにトリガーされます（例: チャージした弓を放つ）。 |
 
 ---
 
-## Step 3: Durability & Cooldowns
+## ステップ 3: 耐久値とクールダウン
 
-### Decrementing Stacks Safely
-Always use `decrement_unless_creative` to ensure survival players consume items while creative players retain them:
+### スタックを安全に減らす
+サバイバルのプレイヤーはアイテムを消費し、クリエイティブのプレイヤーは保持するように、必ず `decrement_unless_creative` を使用してください:
 
 ```rust
 item_stack.decrement_unless_creative(player.gamemode.load(), 1);
 ```
 
-### Applying Cooldowns
-To prevent action spamming (e.g., Ender Pearls, Chorus Fruit):
+### クールダウンを適用する
+アクションの連打を防ぐには（例: エンダーパール、コーラスフルーツ）:
 
 ```rust
 // Start a 20-tick (1-second) cooldown on Ender Pearls
@@ -106,16 +106,16 @@ player.start_cooldown(Item::ENDER_PEARL.registry_key.to_string(), 20);
 
 ---
 
-## Step 4: Registering the Item
+## ステップ 4: アイテムを登録する
 
-1. Export your module in `crates/pumpkin/src/item/items/mod.rs`:
+1. `crates/pumpkin/src/item/items/mod.rs` でモジュールをエクスポートします:
    ```rust
    pub mod snowball;
    ```
 
-2. Register the struct in `crates/pumpkin/src/item/registry.rs`:
+2. `crates/pumpkin/src/item/registry.rs` で構造体を登録します:
    ```rust
    items.register(SnowBallItem);
    ```
 
-When the server initializes, `items.register` maps the IDs declared in `ItemMetadata::ids()` to your behavior instance.
+サーバーの初期化時に、`items.register` は `ItemMetadata::ids()` で宣言された ID を挙動インスタンスにマッピングします。

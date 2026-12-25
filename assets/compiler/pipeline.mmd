@@ -1,0 +1,8 @@
+flowchart TD
+    Host["pumpkin-plugin-host"] --> Compiler["pumpkin-api-compiler"]
+    Core["pumpkin-core"] --> Compiler
+    Compiler --> WIT["pumpkin:plugin@0.2.1"]
+    WIT --> Glue["pumpkin-wasm-host"]
+    WIT --> SDK["pumpkin-plugin-api"]
+    Glue --> H["api_host.rs + event_bindings.rs"]
+    SDK --> S["sdk.rs + event_bindings.rs"]

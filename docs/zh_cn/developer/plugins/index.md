@@ -2,7 +2,7 @@
 
 Pumpkin 提供模块化、多运行时的插件引擎，设计目标是性能、安全性和跨语言互操作性。
 
-不同于依赖单一 JVM 类加载器的传统 Minecraft 服务器，Pumpkin 通过专用加载器隔离插件执行，同时支持**原生高性能 Rust 二进制文件**和由 Rust、Python、C#、C、Go 或 Kotlin 编译而来的**沙盒化 WebAssembly 组件**。
+不同于依赖单一 JVM 类加载器的传统 Minecraft 服务器，Pumpkin 通过专用加载器隔离插件执行，同时支持**原生高性能 Rust 二进制文件**和由 Rust、Java、Python、C#、C、Go、Kotlin、D、Zig 或 TypeScript 编译而来的**沙盒化 WebAssembly 组件**。
 
 ---
 
@@ -14,7 +14,7 @@ Pumpkin 提供模块化、多运行时的插件引擎，设计目标是性能、
 | :--- | :--- | :--- |
 | **插件管理器** | `crates/pumpkin/src/plugin` | 生命周期编排（加载、启用、禁用）、事件分派和加载器注册 |
 | **原生加载器** | `crates/pumpkin/src/plugin/loader/native` | 直接加载动态库（`.so`、`.dll`、`.dylib`），用于零开销 Rust 扩展 |
-| **WASM 加载器** | `crates/pumpkin/src/plugin/loader/wasm` | 用于 Rust、Python、Go、C#、C 和 Kotlin 编译沙盒组件的 Wasmtime 执行引擎 |
+| **WASM 加载器** | `crates/pumpkin/src/plugin/loader/wasm` | 用于 Rust、Java、Python、Go、C#、C、Kotlin、D、Zig 和 TypeScript 编译沙盒组件的 Wasmtime 执行引擎 |
 | **接口规范** | `crates/pumpkin-plugin-wit` | 定义类型化函数、类型和宿主导入的 WebAssembly Interface Types（WIT） |
 | **安全与验证** | `crates/pumpkin/src/plugin/loader/wasm/sign` | 基于 W3C wasmsign2 / Ed25519 公钥的加密签名验证 |
 
@@ -25,7 +25,7 @@ Pumpkin 提供模块化、多运行时的插件引擎，设计目标是性能、
 | 特性 | 原生插件 | WebAssembly（Wasmtime）插件 |
 | :--- | :--- | :--- |
 | **文件扩展名** | `.so`（Linux）、`.dll`（Windows）、`.dylib`（macOS） | `.wasm`（组件模型） |
-| **语言** | Rust（动态编译） | Rust、Python、C#、C、Go、Kotlin |
+| **语言** | Rust（动态编译） | Rust、Java、Python、C#、C、Go、Kotlin、D、Zig、TypeScript |
 | **性能** | 原生 CPU 执行（零开销） | JIT 编译，接近原生速度 |
 | **沙盒** | 无（在宿主地址空间运行） | 内存隔离的沙盒执行 |
 | **安全与签名** | 操作系统级权限 | 加密 W3C Wasm-Sign 验证 |
@@ -52,5 +52,5 @@ Pumpkin 提供模块化、多运行时的插件引擎，设计目标是性能、
 - **[添加插件加载器](/zh_cn/developer/plugins/loaders)**：为新的脚本语言和运行时实现 `PluginLoader` trait 的分步指南。
 - **[WASM 签名与验证](/zh_cn/developer/plugins/wasm-signing)**：Ed25519 加密签名、W3C `wasmsign2` 自定义节和市场许可证验证的详细规范。
 
-> [!NOTE]
+> [!NOTE] 注意
 > 如果你希望开发第三方插件，而不是修改 Pumpkin 内部插件引擎，请查阅 **[插件开发指南](/zh_cn/plugin-dev/introduction)**。

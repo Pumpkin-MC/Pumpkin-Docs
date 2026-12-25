@@ -1,25 +1,25 @@
-# Velocity Modern Forwarding
+# Velocity のモダン転送
 
-[Velocity](https://papermc.io/software/velocity) is a high-performance proxy created by PaperMC. It uses modern plugin messaging during the `Login` state to securely transmit player data with **HMAC-SHA256** message authentication codes.
+[Velocity](https://papermc.io/software/velocity) は PaperMC が開発した高性能なプロキシです。`Login` 状態中のモダンなプラグインメッセージを使用して、**HMAC-SHA256** メッセージ認証コードでプレイヤーデータを安全に送信します。
 
-Pumpkin implements Velocity modern forwarding in [`crates/pumpkin/src/net/proxy/velocity.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/velocity.rs).
-
----
-
-## How Velocity Forwarding Operates
-
-Unlike BungeeCord, which injects unauthenticated data into the handshake string, Velocity operates during the **Login** state over a dedicated plugin channel:
-
-1. **Handshake & Login**: The player authenticates with Velocity. Velocity initiates a standard TCP connection to Pumpkin and transmits `SHandshake` and `SLoginStart`.
-2. **Channel Query**: Recognizing that Velocity modern forwarding is enabled, Pumpkin pauses the login sequence and dispatches a `CLoginPluginRequest` on channel `velocity:player_info`.
-3. **Payload Generation**: Velocity bundles the player's remote address, UUID, username, and skin textures. It calculates a 32-byte HMAC-SHA256 signature across this payload using the shared secret.
-4. **Signature Verification**: Velocity sends `SLoginPluginResponse`. Pumpkin validates the HMAC-SHA256 digest against its configured secret. If valid, Pumpkin overwrites the connection's network address and GameProfile and transitions to `Config` / `Play`.
+Pumpkin は [`crates/pumpkin/src/net/proxy/velocity.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/proxy/velocity.rs) に Velocity のモダン転送を実装しています。
 
 ---
 
-## Wire Payload Structure
+## Velocity 転送の仕組み
 
-The payload in `SLoginPluginResponse` is structured as follows:
+ハンドシェイク文字列に認証されていないデータを注入する BungeeCord とは異なり、Velocity は**ログイン**状態中に専用のプラグインチャネル上で動作します:
+
+1. **ハンドシェイクとログイン**: プレイヤーは Velocity で認証します。Velocity は Pumpkin への標準的な TCP 接続を開始し、`SHandshake` と `SLoginStart` を送信します。
+2. **チャネルクエリ**: Velocity のモダン転送が有効であることを認識すると、Pumpkin はログインシーケンスを一時停止し、チャネル `velocity:player_info` で `CLoginPluginRequest` をディスパッチします。
+3. **ペイロードの生成**: Velocity はプレイヤーのリモートアドレス、UUID、ユーザー名、スキンテクスチャをまとめます。共有シークレットを使用して、このペイロード全体の 32 バイトの HMAC-SHA256 署名を計算します。
+4. **署名の検証**: Velocity は `SLoginPluginResponse` を送信します。Pumpkin は設定されたシークレットに対して HMAC-SHA256 ダイジェストを検証します。有効であれば、Pumpkin は接続のネットワークアドレスと GameProfile を上書きし、`Config` / `Play` に遷移します。
+
+---
+
+## ワイヤペイロードの構造
+
+`SLoginPluginResponse` のペイロードは次のように構成されます:
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -42,9 +42,9 @@ The payload in `SLoginPluginResponse` is structured as follows:
 
 ---
 
-## Cryptographic Validation in Pumpkin
+## Pumpkin での暗号学的検証
 
-Inside `crates/pumpkin/src/net/proxy/velocity.rs`:
+`crates/pumpkin/src/net/proxy/velocity.rs` 内:
 
 ```rust
 use hmac::{Hmac, KeyInit, Mac};
@@ -66,18 +66,18 @@ mac.verify_slice(signature)
     .map_err(|_| VelocityError::FailedVerifyIntegrity)?;
 ```
 
-If the signature does not match (e.g., if an attacker attempts to connect directly to the backend without knowing the secret), Pumpkin drops the connection immediately.
+署名が一致しない場合（例: 攻撃者がシークレットを知らずにバックエンドへ直接接続しようとした場合）、Pumpkin は接続を即座に切断します。
 
 ---
 
-## Configuration in `pumpkin.toml`
+## `pumpkin.toml` での設定
 
-1. Open `velocity.toml` on your Velocity proxy and set:
+1. Velocity プロキシの `velocity.toml` を開き、次を設定します:
    ```toml
    player-info-forwarding-mode = "modern"
    forwarding-secret-file = "forwarding.secret"
    ```
-2. Copy the generated secret string from `forwarding.secret` into `pumpkin.toml`:
+2. 生成されたシークレット文字列を `forwarding.secret` から `pumpkin.toml` にコピーします:
    ```toml
    [networking.proxy]
    enabled = true

@@ -65,13 +65,18 @@ export const zhCN = defineConfig({
                 items: [
                     { text: "概述", link: "/zh_cn/admin/introduction" },
                     { text: "从 Bukkit 迁移", link: "/zh_cn/admin/migrating-from-bukkit" },
+                    { text: "启动与世界转换", link: "/zh_cn/admin/startup-options" },
                     { text: "服主与托管服务商指南", link: "/zh_cn/admin/server-hosters" },
+                    { text: "systemd 服务", link: "/zh_cn/admin/systemd-service" },
+                    { text: "在 nginx 后方运行 Vine", link: "/zh_cn/admin/vine-behind-nginx" },
+                    { text: "服务器数据文件", link: "/zh_cn/admin/data-files" },
                     {
                         text: "配置",
                         collapsed: true,
                         items: [
                             { text: "介绍", link: "/zh_cn/config/introduction" },
                             { text: "基础配置", link: "/zh_cn/config/basic" },
+                            { text: "Java 版", link: "/zh_cn/config/java" },
                             { text: "世界", link: "/zh_cn/config/world" },
                             { text: "聊天与反垃圾", link: "/zh_cn/config/chat" },
                             { text: "命令", link: "/zh_cn/config/commands" },
@@ -84,6 +89,7 @@ export const zhCN = defineConfig({
                             { text: "插件", link: "/zh_cn/config/plugins" },
                             { text: "服务器链接", link: "/zh_cn/config/server-links" },
                             { text: "玩家数据", link: "/zh_cn/config/player-data" },
+                            { text: "更新检查器", link: "/zh_cn/config/update-checker" },
                             { text: "日志", link: "/zh_cn/config/logging" },
                             { text: "Query", link: "/zh_cn/config/query" },
                             { text: "管理服务器 (MSMP)", link: "/zh_cn/config/management" },
@@ -180,10 +186,6 @@ export const zhCN = defineConfig({
                             {
                                 text: "Query (GameSpy4)",
                                 link: "/zh_cn/developer/networking/query",
-                            },
-                            {
-                                text: "RCON",
-                                link: "/zh_cn/developer/networking/rcon",
                             },
                         ],
                     },
@@ -296,6 +298,10 @@ export const zhCN = defineConfig({
                                         link: "/zh_cn/plugin-dev/rust/command/rock-paper-scissors",
                                     },
                                 ],
+                            },
+                            {
+                                text: "调度任务",
+                                link: "/zh_cn/plugin-dev/rust/scheduling",
                             },
                             {
                                 text: "许可证与更新",

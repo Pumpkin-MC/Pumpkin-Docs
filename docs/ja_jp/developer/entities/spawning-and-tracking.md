@@ -1,22 +1,22 @@
-# Spawning & Network Tracking
+# スポーンとネットワーク追跡
 
-To maintain high tick rates with hundreds of active entities, Pumpkin utilizes a chunk-based entity tracking and streaming system.
+数百のアクティブなエンティティを維持しながら高いティックレートを保つため、Pumpkin はチャンクベースのエンティティ追跡・ストリーミングシステムを採用しています。
 
-Entities are held in chunk-level collections inside [`crates/pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) and synchronized across clients via edition-specific network packets.
+エンティティは [`crates/pumpkin-world`](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-world) 内のチャンクレベルのコレクションに保持され、エディション固有のネットワークパケットを介してクライアント間で同期されます。
 
 ---
 
-## The Spawning Pipeline
+## スポーンパイプライン
 
-Spawning an entity involves creating an instance, allocating its network IDs, registering it with the world, and broadcasting spawn packets to chunk observers:
+エンティティのスポーンは、インスタンスの作成、ネットワーク ID の割り当て、ワールドへの登録、チャンクの観測者へのスポーンパケットのブロードキャストを伴います:
 
-1. **Construct Entity Instance**: Instantiate the specific entity struct (such as `ZombieEntity`, `ArrowEntity`, or `ItemEntity`) initialized with its starting world and spatial coordinates.
-2. **Allocate Unique Network Identifiers**: Assign an atomic 32-bit `entity_id` for network protocol packets and a 128-bit persistent UUID.
-3. **Register in World & Chunk Map**: Insert the entity into the world's entity storage and index it within its corresponding chunk coordinate entry.
-4. **Query Chunk Observers**: Look up all connected players within tracking range whose view distance includes the containing chunk.
-5. **Broadcast Edition-Specific Spawn Packets**: Transmit the relevant spawn and metadata packets tailored to each observing client's edition (Java or Bedrock).
+1. **エンティティインスタンスの構築**: 開始時のワールドと空間座標で初期化された特定のエンティティ構造体（`ZombieEntity`、`ArrowEntity`、`ItemEntity` など）をインスタンス化します。
+2. **一意なネットワーク識別子の割り当て**: ネットワークプロトコルパケット用のアトミックな 32 ビットの `entity_id` と、128 ビットの永続 UUID を割り当てます。
+3. **ワールドとチャンクマップへの登録**: エンティティをワールドのエンティティストレージに挿入し、対応するチャンク座標のエントリにインデックスします。
+4. **チャンク観測者の照会**: 追跡範囲内にあり、そのチャンクを描画距離に含む接続中のすべてのプレイヤーを検索します。
+5. **エディション固有のスポーンパケットをブロードキャスト**: 観測している各クライアントのエディション（Java または Bedrock）に合わせた関連するスポーンおよびメタデータパケットを送信します。
 
-### Spawning via the World API
+### World API によるスポーン
 
 ```rust
 use std::sync::Arc;
@@ -38,58 +38,58 @@ world.spawn_entity(zombie);
 
 ---
 
-## Network Packet Synchronization
+## ネットワークパケットの同期
 
-When a player enters a chunk containing entities—or when an entity moves into an observed chunk—Pumpkin dispatches spawn packets tailored to the client's edition:
+プレイヤーがエンティティを含むチャンクに入ったとき、またはエンティティが観測されているチャンクに移動したとき、Pumpkin はクライアントのエディションに合わせたスポーンパケットをディスパッチします:
 
-### Java Edition Spawning
-1. **`CSpawnEntity`**: Declares the entity ID, UUID, entity type, position, and initial pitch/yaw.
-2. **`CSetEntityMetadata`**: Sends initial visual states (custom name tags, burning flags, baby/adult state).
-3. **`CEntityVelocity`**: Synchronizes initial momentum.
-4. **`CUpdateEntityRot` & `CHeadRot`**: Synchronizes head orientation independently from body yaw.
+### Java Edition のスポーン
+1. **`CSpawnEntity`**: エンティティ ID、UUID、エンティティの種類、位置、初期のピッチ／ヨーを宣言します。
+2. **`CSetEntityMetadata`**: 初期の見た目の状態（カスタム名札、発火フラグ、幼体／成体の状態）を送信します。
+3. **`CEntityVelocity`**: 初期の運動量を同期します。
+4. **`CUpdateEntityRot` & `CHeadRot`**: 頭の向きを体のヨーとは独立して同期します。
 
-### Bedrock Edition Spawning
-1. **`CAddActor`**: Declares the runtime ID, actor type identifier, position, rotation, and embedded `SyncedActorDataList`.
-2. **`CSetActorMotion`**: Sets initial velocity vector.
+### Bedrock Edition のスポーン
+1. **`CAddActor`**: ランタイム ID、アクター型の識別子、位置、回転、埋め込みの `SyncedActorDataList` を宣言します。
+2. **`CSetActorMotion`**: 初期の速度ベクトルを設定します。
 
 ---
 
-## Movement & Position Synchronization
+## 移動と位置の同期
 
-Transmitting absolute 64-bit coordinates every tick would congest network bandwidth. Instead, Pumpkin dynamically switches between compact relative delta updates and authoritative full synchronization based on movement distance:
+毎ティック 64 ビットの絶対座標を送信すると、ネットワーク帯域が圧迫されます。そのため Pumpkin は、移動距離に基づいて、コンパクトな相対デルタ更新と権威ある完全同期を動的に切り替えます:
 
-| Metric / Scenario | Threshold | Java Protocol Packet | Bedrock Protocol Packet | Bandwidth Impact |
+| 指標 / シナリオ | しきい値 | Java プロトコルパケット | Bedrock プロトコルパケット | 帯域への影響 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Incremental Movement** | $\Delta < 8$ blocks per tick | `CUpdateEntityPos` / `CUpdateEntityPosRot` | `CMoveActorDelta` | Minimal (fixed-point byte deltas) |
-| **Teleport / Long Distance** | $\Delta \ge 8$ blocks or chunk warp | `CTeleportEntity` / `CEntityPositionSync` | `CMoveActorAbsolute` | Full 64-bit float coordinate payload |
-| **Rotation Only** | Position unchanged | `CUpdateEntityRot` & `CHeadRot` | `CMoveActorDelta` (rot flags only) | Minimal (byte angles) |
+| **増分移動** | 1 ティックあたり $\Delta < 8$ ブロック | `CUpdateEntityPos` / `CUpdateEntityPosRot` | `CMoveActorDelta` | 最小（固定小数点バイトのデルタ） |
+| **テレポート / 長距離** | $\Delta \ge 8$ ブロック、またはチャンクのワープ | `CTeleportEntity` / `CEntityPositionSync` | `CMoveActorAbsolute` | 64 ビット浮動小数点の座標ペイロード全体 |
+| **回転のみ** | 位置は変わらない | `CUpdateEntityRot` & `CHeadRot` | `CMoveActorDelta`（回転フラグのみ） | 最小（バイト単位の角度） |
 
-### 1. Relative Delta Movement
-If the entity moved less than 8 blocks in a single tick, Pumpkin sends delta packets using fixed-point encoded increments:
-- **Java**: `CUpdateEntityPos` (XYZ delta), `CUpdateEntityRot` (yaw/pitch delta), or `CUpdateEntityPosRot` (both).
-- **Bedrock**: `CMoveActorDelta` with bitflags indicating which coordinates changed (`MOVE_ACTOR_DELTA_FLAG_HAS_X`, `HAS_Y`, `HAS_Z`).
+### 1. 相対デルタ移動
+エンティティが 1 ティックで 8 ブロック未満しか移動しなかった場合、Pumpkin は固定小数点でエンコードされた増分を使ってデルタパケットを送信します:
+- **Java**: `CUpdateEntityPos`（XYZ デルタ）、`CUpdateEntityRot`（ヨー／ピッチデルタ）、または `CUpdateEntityPosRot`（両方）。
+- **Bedrock**: どの座標が変化したかを示すビットフラグ付きの `CMoveActorDelta`（`MOVE_ACTOR_DELTA_FLAG_HAS_X`、`HAS_Y`、`HAS_Z`）。
 
-### 2. Full Position Synchronization
-When an entity teleports, crosses chunk boundaries, or accumulates floating-point drift:
-- **Java**: Sends `CEntityPositionSync` containing absolute coordinates, velocities, and on-ground flags.
-- **Bedrock**: Sends `CMoveActorAbsolute`.
-
----
-
-## Passenger & Vehicle Mounting
-
-When an entity mounts another entity (e.g., a player mounting a horse, boat, or minecart):
-
-- **Java Edition**: Sends `CSetPassengers` containing the vehicle's `VarInt` entity ID and an array of passenger entity IDs.
-- **Bedrock Edition**: Sends `CSetActorLink` defining the rider and vehicle runtime IDs and link type (`Rider`, `Passenger`).
+### 2. 完全な位置同期
+エンティティがテレポートしたとき、チャンク境界を越えたとき、または浮動小数点のずれが蓄積したとき:
+- **Java**: 絶対座標、速度、接地フラグを含む `CEntityPositionSync` を送信します。
+- **Bedrock**: `CMoveActorAbsolute` を送信します。
 
 ---
 
-## Despawning & Entity Removal
+## 乗客と乗り物の搭乗
 
-When an entity dies, is removed from the world, or steps out of a player's tracking radius:
+エンティティが別のエンティティに乗るとき（例: プレイヤーが馬、ボート、トロッコに乗る）:
 
-- **Java Edition**: Sends `CRemoveEntities` with an array of entity IDs.
-- **Bedrock Edition**: Sends `CRemoveActor` with the entity's runtime ID.
+- **Java Edition**: 乗り物の `VarInt` エンティティ ID と乗客のエンティティ ID の配列を含む `CSetPassengers` を送信します。
+- **Bedrock Edition**: 乗り手と乗り物のランタイム ID、およびリンクの種類（`Rider`、`Passenger`）を定義する `CSetActorLink` を送信します。
 
-The client immediately frees its local rendering and audio memory for the removed entity.
+---
+
+## デスポーンとエンティティの削除
+
+エンティティが死亡したとき、ワールドから削除されたとき、またはプレイヤーの追跡半径の外に出たとき:
+
+- **Java Edition**: エンティティ ID の配列を含む `CRemoveEntities` を送信します。
+- **Bedrock Edition**: エンティティのランタイム ID を含む `CRemoveActor` を送信します。
+
+クライアントは削除されたエンティティのローカルな描画メモリと音声メモリを即座に解放します。

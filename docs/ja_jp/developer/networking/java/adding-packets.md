@@ -1,22 +1,22 @@
-# Adding a Java Edition Packet
+# Java Edition パケットの追加
 
-This guide walks you through implementing, serializing, dispatching, and sending a new Java Edition packet in Pumpkin.
-
----
-
-## Naming Conventions
-
-To keep packet definitions uniform across the codebase, follow these naming conventions:
-
-- **Clientbound packets** (Server → Client) must start with **`C`** (e.g., `CBlockUpdate`, `CPlayDisconnect`).
-- **Serverbound packets** (Client → Server) must start with **`S`** (e.g., `SChatCommand`, `SPlayerPosition`).
-- If a packet exists in multiple states, prefix the state name before the packet action (e.g., `CLoginDisconnect`, `CConfigDisconnect`, and `CPlayDisconnect`).
+このガイドでは、Pumpkin で新しい Java Edition パケットを実装、シリアライズ、ディスパッチ、送信する手順を説明します。
 
 ---
 
-## Step 1: Find the Packet ID in `pumpkin-data`
+## 命名規則
 
-Packet IDs across all supported Minecraft versions are maintained in `pumpkin-data`. Import the corresponding constant:
+パケット定義をコードベース全体で統一するため、以下の命名規則に従ってください:
+
+- **Clientbound パケット**（サーバー → クライアント）は **`C`** で始まる必要があります（例: `CBlockUpdate`、`CPlayDisconnect`）。
+- **Serverbound パケット**（クライアント → サーバー）は **`S`** で始まる必要があります（例: `SChatCommand`、`SPlayerPosition`）。
+- パケットが複数の状態に存在する場合は、パケットのアクションの前に状態名を付けます（例: `CLoginDisconnect`、`CConfigDisconnect`、`CPlayDisconnect`）。
+
+---
+
+## ステップ 1: `pumpkin-data` でパケット ID を探す
+
+サポートされているすべての Minecraft バージョンのパケット ID は `pumpkin-data` で管理されています。対応する定数をインポートします:
 
 ```rust
 // Clientbound Play state disconnect
@@ -28,12 +28,12 @@ use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
 
 ---
 
-## Step 2: Implementing a Clientbound Packet
+## ステップ 2: Clientbound パケットの実装
 
-Clientbound packets are sent from Pumpkin to the Minecraft client. They implement the `ClientPacket` trait from `pumpkin-protocol`.
+Clientbound パケットは Pumpkin から Minecraft クライアントへ送信されます。`pumpkin-protocol` の `ClientPacket` トレイトを実装します。
 
-### 1. Create the Struct File
-Place the file in `crates/pumpkin-protocol/src/java/client/<state>/<packet_name>.rs` (e.g., `play/disconnect.rs`):
+### 1. 構造体ファイルの作成
+ファイルを `crates/pumpkin-protocol/src/java/client/<state>/<packet_name>.rs` に配置します（例: `play/disconnect.rs`）:
 
 ```rust
 use std::io::Write;
@@ -69,8 +69,8 @@ impl ClientPacket for CPlayDisconnect<'_> {
 }
 ```
 
-### 2. Export the Module
-In `crates/pumpkin-protocol/src/java/client/<state>/mod.rs`:
+### 2. モジュールのエクスポート
+`crates/pumpkin-protocol/src/java/client/<state>/mod.rs`:
 
 ```rust
 mod disconnect;
@@ -79,12 +79,12 @@ pub use disconnect::*;
 
 ---
 
-## Step 3: Implementing a Serverbound Packet
+## ステップ 3: Serverbound パケットの実装
 
-Serverbound packets are received by Pumpkin from the game client. They implement the `ServerPacket` trait from `pumpkin-protocol`.
+Serverbound パケットはゲームクライアントから Pumpkin が受信します。`pumpkin-protocol` の `ServerPacket` トレイトを実装します。
 
-### 1. Create the Struct File
-Place the file in `crates/pumpkin-protocol/src/java/server/<state>/<packet_name>.rs` (e.g., `play/player_position.rs`):
+### 1. 構造体ファイルの作成
+ファイルを `crates/pumpkin-protocol/src/java/server/<state>/<packet_name>.rs` に配置します（例: `play/player_position.rs`）:
 
 ```rust
 use pumpkin_data::packet::serverbound::play::MOVE_PLAYER_POS;
@@ -121,8 +121,8 @@ impl<'a> ServerPacket<'a> for SPlayerPosition {
 }
 ```
 
-### 2. Export the Module
-In `crates/pumpkin-protocol/src/java/server/<state>/mod.rs`:
+### 2. モジュールのエクスポート
+`crates/pumpkin-protocol/src/java/server/<state>/mod.rs`:
 
 ```rust
 mod player_position;
@@ -131,11 +131,11 @@ pub use player_position::*;
 
 ---
 
-## Step 4: Network Codec Extension Helpers
+## ステップ 4: ネットワークコーデックの拡張ヘルパー
 
-`NetworkWriteExt` and `NetworkReadExt` provide helper methods for standard Minecraft types:
+`NetworkWriteExt` と `NetworkReadExt` は標準的な Minecraft の型向けのヘルパーメソッドを提供します:
 
-| Data Type | Reading Method | Writing Method |
+| データ型 | 読み込みメソッド | 書き込みメソッド |
 | :--- | :--- | :--- |
 | **`VarInt`** | `bytebuf.get_var_int()?` | `write.write_var_int(val)?` |
 | **`VarLong`** | `bytebuf.get_var_long()?` | `write.write_var_long(val)?` |
@@ -147,11 +147,11 @@ pub use player_position::*;
 
 ---
 
-## Step 5: Handling Incoming Packets in `pumpkin`
+## ステップ 5: `pumpkin` での受信パケットの処理
 
-Incoming serverbound packets must be handled in the appropriate state handler in `crates/pumpkin/src/net/java/`.
+受信した serverbound パケットは `crates/pumpkin/src/net/java/` の適切な状態ハンドラーで処理する必要があります。
 
-For packets in the **Play state**, open `crates/pumpkin/src/net/java/mod.rs` and update `handle_play_packet`:
+**Play 状態**のパケットは、`crates/pumpkin/src/net/java/mod.rs` を開いて `handle_play_packet` を更新します:
 
 ```rust
 // In crates/pumpkin/src/net/java/mod.rs
@@ -176,7 +176,7 @@ pub fn handle_play_packet(
 }
 ```
 
-Then implement the handler function:
+次に、ハンドラー関数を実装します:
 
 ```rust
 impl JavaClient {
@@ -189,9 +189,9 @@ impl JavaClient {
 
 ---
 
-## Step 6: Sending Outgoing Packets
+## ステップ 6: 発信パケットの送信
 
-To send a clientbound packet to a player:
+プレイヤーに clientbound パケットを送信するには:
 
 ```rust
 // 1. Send directly to a player's connection

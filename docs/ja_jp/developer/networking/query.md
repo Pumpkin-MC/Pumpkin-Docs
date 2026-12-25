@@ -1,32 +1,32 @@
-# GameSpy4 Query Protocol
+# GameSpy4 Query プロトコル
 
-Pumpkin includes native support for the **GameSpy4 Query** protocol over UDP. External monitoring systems, Discord bots, and server listing platforms use Query to poll real-time player counts, MOTD, server versions, and active player lists with minimal network overhead.
+Pumpkin は UDP 上の **GameSpy4 Query** プロトコルをネイティブにサポートしています。外部の監視システム、Discord ボット、サーバーリストプラットフォームは Query を使用して、最小限のネットワークオーバーヘッドでリアルタイムのプレイヤー数、MOTD、サーバーバージョン、アクティブなプレイヤーリストを取得します。
 
-Query wire encoding is implemented in [`crates/pumpkin-protocol/src/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-protocol/src/query.rs), and the asynchronous UDP listener is implemented in [`crates/pumpkin/src/net/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/query.rs).
-
----
-
-## Why Query? (UDP vs. Status Ping)
-
-While standard Minecraft clients ping servers via the TCP `Status` state (SLP), Query operates over stateless **UDP**:
-
-- **No TCP Handshake**: Avoids TCP connection overhead and connection state tables.
-- **Detailed Server State**: Returns comprehensive key-value metadata and a full list of connected player usernames (not available via basic TCP ping).
-- **Amplification Attack Protection**: Enforces cryptographic challenge tokens so malicious actors cannot abuse the UDP port for denial-of-service reflection attacks.
+Query のワイヤエンコーディングは [`crates/pumpkin-protocol/src/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-protocol/src/query.rs) に実装され、非同期 UDP リスナーは [`crates/pumpkin/src/net/query.rs`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/src/net/query.rs) に実装されています。
 
 ---
 
-## The Handshake & Challenge Token Flow
+## なぜ Query なのか？（UDP と Status Ping）
 
-To prevent UDP spoofing and reflection DDoS attacks, Query requires a two-step handshake:
+標準の Minecraft クライアントは TCP の `Status` 状態（SLP）を介してサーバーに ping を送りますが、Query はステートレスな **UDP** 上で動作します:
 
-1. **Handshake Challenge**: The client transmits `SHandshake` (`0xFEFD`, type `0x09`, and a 32-bit session ID). Pumpkin generates a cryptographic 32-bit integer challenge token tied to the client's `SocketAddr` and responds with `CHandshake`.
-2. **Status Query**: The client sends `SStatusRequest` containing the received challenge token:
-   - **Basic Status** (no padding): Returns MOTD, game type (`SMP`), map name, online player count, and max player capacity.
-   - **Full Status** (4-byte padding): Returns detailed server metadata key-value pairs (`hostname`, `gametype`, `game_id`, `version`, `plugins`, `map`, `numplayers`, `maxplayers`, `hostport`, `hostip`) followed by an array of online player usernames.
+- **TCP ハンドシェイクなし**: TCP 接続のオーバーヘッドと接続状態テーブルを回避します。
+- **詳細なサーバー状態**: 包括的なキー値メタデータと、接続中のプレイヤーユーザー名の完全なリストを返します（基本的な TCP ping では利用できません）。
+- **増幅攻撃からの保護**: 暗号学的チャレンジトークンを強制し、悪意のある攻撃者が UDP ポートをサービス拒否の反射攻撃に悪用できないようにします。
 
-### Challenge Token Invalidation
-In `crates/pumpkin/src/net/query.rs`, challenge tokens are stored in a thread-safe map (`Arc<RwLock<HashMap<SocketAddr, i32>>>`). A background Tokio timer purges all challenge tokens every 30 seconds to prevent replay abuse:
+---
+
+## ハンドシェイクとチャレンジトークンのフロー
+
+UDP のスプーフィングや反射 DDoS 攻撃を防ぐため、Query は 2 段階のハンドシェイクを必要とします:
+
+1. **ハンドシェイクチャレンジ**: クライアントは `SHandshake`（`0xFEFD`、タイプ `0x09`、32 ビットのセッション ID）を送信します。Pumpkin はクライアントの `SocketAddr` に結び付けられた暗号学的 32 ビット整数のチャレンジトークンを生成し、`CHandshake` で応答します。
+2. **ステータスクエリ**: クライアントは受け取ったチャレンジトークンを含む `SStatusRequest` を送信します:
+   - **基本ステータス**（パディングなし）: MOTD、ゲームタイプ（`SMP`）、マップ名、オンラインプレイヤー数、最大プレイヤー容量を返します。
+   - **完全ステータス**（4 バイトパディング）: 詳細なサーバーメタデータのキー値ペア（`hostname`、`gametype`、`game_id`、`version`、`plugins`、`map`、`numplayers`、`maxplayers`、`hostport`、`hostip`）と、それに続くオンラインプレイヤーのユーザー名の配列を返します。
+
+### チャレンジトークンの無効化
+`crates/pumpkin/src/net/query.rs` では、チャレンジトークンはスレッドセーフなマップ（`Arc<RwLock<HashMap<SocketAddr, i32>>>`）に保存されます。バックグラウンドの Tokio タイマーが 30 秒ごとにすべてのチャレンジトークンを消去し、リプレイの悪用を防ぎます:
 
 ```rust
 // Tokens are strictly bound to the client's IP and port
@@ -44,51 +44,51 @@ tokio::spawn(async move {
 
 ---
 
-## Packet Formats
+## パケット形式
 
-Every incoming Query packet starts with the 2-byte magic header `0xFEFD` followed by a 1-byte packet type:
+すべての受信 Query パケットは 2 バイトのマジックヘッダー `0xFEFD` で始まり、その後に 1 バイトのパケットタイプが続きます:
 
-| Type Byte | Name | Direction | Description |
+| タイプバイト | 名前 | 方向 | 説明 |
 | :--- | :--- | :--- | :--- |
-| `0x09` | Handshake Request | Client → Server | Client asks for a challenge token. |
-| `0x09` | Handshake Response | Server → Client | Returns the numeric token encoded as an ASCII string. |
-| `0x00` | Stat Request | Client → Server | Requests basic or full status with challenge token. |
-| `0x00` | Basic Stat Response | Server → Client | 11-byte short summary. |
-| `0x00` | Full Stat Response | Server → Client | Key-value dictionary + null-separated player list. |
+| `0x09` | ハンドシェイクリクエスト | クライアント → サーバー | クライアントがチャレンジトークンを要求します。 |
+| `0x09` | ハンドシェイクレスポンス | サーバー → クライアント | ASCII 文字列としてエンコードされた数値トークンを返します。 |
+| `0x00` | ステータスリクエスト | クライアント → サーバー | チャレンジトークン付きで基本または完全ステータスを要求します。 |
+| `0x00` | 基本ステータスレスポンス | サーバー → クライアント | 11 バイトの短いサマリー。 |
+| `0x00` | 完全ステータスレスポンス | サーバー → クライアント | キー値ディクショナリ + ヌル区切りのプレイヤーリスト。 |
 
 ---
 
-## Response Payloads
+## レスポンスペイロード
 
-### 1. Basic Status (`CBasicStatus`)
-Contains essential server fields:
-- **`motd`**: Server message of the day (stripped of color codes).
-- **`gametype`**: Fixed string `"SMP"`.
-- **`map`**: Active world/level name (e.g., `"world"`).
-- **`numplayers`**: Online player count.
-- **`maxplayers`**: Maximum configured player capacity.
-- **`hostport`**: Port number (`u16` Little Endian).
-- **`hostip`**: Server IP string.
+### 1. 基本ステータス（`CBasicStatus`）
+重要なサーバーフィールドを含みます:
+- **`motd`**: サーバーのメッセージオブザデイ（カラーコードは除去済み）。
+- **`gametype`**: 固定文字列 `"SMP"`。
+- **`map`**: アクティブなワールド/レベルの名前（例: `"world"`）。
+- **`numplayers`**: オンラインプレイヤー数。
+- **`maxplayers`**: 設定された最大プレイヤー容量。
+- **`hostport`**: ポート番号（`u16` リトルエンディアン）。
+- **`hostip`**: サーバー IP 文字列。
 
-### 2. Full Status (`CFullStatus`)
-Returns two null-terminated sections:
+### 2. 完全ステータス（`CFullStatus`）
+2 つのヌル終端セクションを返します:
 
-1. **Key-Value Metadata Map**:
-   - `hostname`: Server description / MOTD.
-   - `gametype`: `"SMP"`.
-   - `game_id`: `"MINECRAFT"`.
-   - `version`: Server protocol / Minecraft version string.
-   - `plugins`: Installed server software and plugin names.
-   - `map`: Level name.
-   - `numplayers` / `maxplayers`: Capacity stats.
-   - `hostport` / `hostip`: Network bindings.
-2. **Player List**:
-   - An array of null-terminated UTF-8 strings containing the usernames of all currently connected players.
-   - Concludes with a terminal null byte (`\0`).
+1. **キー値メタデータマップ**:
+   - `hostname`: サーバーの説明 / MOTD。
+   - `gametype`: `"SMP"`。
+   - `game_id`: `"MINECRAFT"`。
+   - `version`: サーバープロトコル / Minecraft のバージョン文字列。
+   - `plugins`: インストールされているサーバーソフトウェアとプラグイン名。
+   - `map`: レベルの名前。
+   - `numplayers` / `maxplayers`: 容量の統計。
+   - `hostport` / `hostip`: ネットワークのバインド設定。
+2. **プレイヤーリスト**:
+   - 現在接続しているすべてのプレイヤーのユーザー名を含む、ヌル終端された UTF-8 文字列の配列。
+   - 最後に終端のヌルバイト（`\0`）で締めくくられます。
 
 ---
 
-## Configuration in `pumpkin.toml`
+## `pumpkin.toml` での設定
 
 ```toml
 [networking.query]

@@ -1,27 +1,27 @@
-# Migrating Overview & Architecture
+# 移行の概要とアーキテクチャ
 
-Moving from **Bukkit / Spigot / Paper** plugin development to Pumpkin involves shifting from a Java-centric object-oriented model to a compiled, multi-language **WebAssembly (WASM)** component model.
+**Bukkit / Spigot / Paper** のプラグイン開発から Pumpkin への移行では、Java 中心のオブジェクト指向モデルから、コンパイルされた多言語の **WebAssembly (WASM)** コンポーネントモデルへと移行します。
 
 ---
 
-The table below contrasts the legacy Bukkit/Paper paradigm with Pumpkin's modern WebAssembly architecture:
+次の表は、従来の Bukkit/Paper のパラダイムと Pumpkin のモダンな WebAssembly アーキテクチャを比較したものです:
 
-| Concept | Bukkit / Spigot / Paper | Pumpkin |
+| 概念 | Bukkit / Spigot / Paper | Pumpkin |
 | :--- | :--- | :--- |
-| **Language Support** | Java / Kotlin / Scala (JVM) | Rust, Python, Kotlin, C#, Go, C |
-| **Binary Output** | `.jar` Java Archive | `.wasm` WebAssembly Component |
-| **Plugin Descriptor** | `plugin.yml` file | Programmatic `PluginMetadata` struct |
-| **Lifecycle Hooks** | `onEnable()` / `onDisable()` | `on_load(context)` / `on_unload(context)` |
-| **Security & Isolation** | Unrestricted JVM Reflection | Sandboxed WASM capability model |
-| **Concurrency** | Single-threaded tick loop (`BukkitScheduler`) | Multithreaded native execution with Async runtime |
+| **対応言語** | Java / Kotlin / Scala (JVM) | Rust, Java, Python, Kotlin, C#, Go, C, D, Zig, TypeScript |
+| **バイナリ出力** | `.jar` Java アーカイブ | `.wasm` WebAssembly コンポーネント |
+| **プラグイン記述子** | `plugin.yml` ファイル | プログラムで定義する `PluginMetadata` 構造体 |
+| **ライフサイクルフック** | `onEnable()` / `onDisable()` | `on_load(context)` / `on_unload(context)` |
+| **セキュリティと分離** | 制限のない JVM リフレクション | サンドボックス化された WASM ケイパビリティモデル |
+| **並行性** | シングルスレッドのティックループ (`BukkitScheduler`) | 非同期ランタイムを備えたマルチスレッドのネイティブ実行 |
 
 ---
 
-## Detailed Migration Topics
+## 詳細な移行トピック
 
-Explore dedicated guides on migrating each major plugin subsystem:
+主要なプラグインサブシステムごとの移行ガイドを確認してください:
 
-- [Migrating Commands](./commands) — Transitioning from `getCommand().setExecutor()` and `plugin.yml` to Brigadier command trees.
-- [Migrating Events](./events) — Replacing `@EventHandler` and `Listener` interfaces with Pumpkin's blocking vs. non-blocking event system.
-- [Migrating Inventories & GUIs](./inventories) — Moving from `Bukkit.createInventory()` to Pumpkin container and window handlers.
-- [Migrating Configuration & Data](./configuration) — Replaces `getConfig()` / `config.yml` with native TOML, JSON, or custom storage.
+- [コマンドの移行](./commands) — `getCommand().setExecutor()` と `plugin.yml` から Brigadier コマンドツリーへの移行。
+- [イベントの移行](./events) — `@EventHandler` と `Listener` インターフェースを、Pumpkin のブロッキング/非ブロッキングイベントシステムに置き換えます。
+- [インベントリと GUI の移行](./inventories) — `Bukkit.createInventory()` から Pumpkin のコンテナおよびウィンドウハンドラーへの移行。
+- [設定とデータの移行](./configuration) — `getConfig()` / `config.yml` を、ネイティブの TOML、JSON、またはカスタムストレージに置き換えます。

@@ -2,7 +2,7 @@
 
 本文在 **Minecraft Java 版 26.3（协议版本 777）** 上，将常见的 Minecraft 服务器软件（**Paper** 与 **Folia**）与 **Pumpkin** 进行性能基准对比。
 
-> [!CAUTION]
+> [!CAUTION] 小心
 > **功能完整性说明：** 尽管 Pumpkin 已经实现了地形生成、光照、区块加载、生物生成、AI 目标和实体物理，但尚未实现所有的原版机制。与成熟的原版衍生分支相比，某些机制的缺失可能会降低其基线开销。
 
 ::: tip 概览
@@ -48,7 +48,6 @@
 - 视距（View distance）：8
 - 模拟距离（Simulated distance）：8
 - 正版验证（Online mode）：false
-- RCON：false
 
 <sub><sup>关闭正版验证以便于使用非正版测试账号进行批量测试。</sup></sub>
 
