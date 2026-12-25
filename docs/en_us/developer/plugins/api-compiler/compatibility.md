@@ -1,5 +1,9 @@
 # Version compatibility
 
+Pumpkin’s [Wasm host](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-wasm-host/src/runtime.rs#L337-L351) accepts `0.2.x` plugins. To check a change against a released plugin, run the [released SDK scenario](./commands#errors).
+
+The examples below walk through a migration from `0.2` to `0.3`. Links to the 0.3 contract, adapters and cross-version tests point to an [example fork](https://github.com/MegalithOfficial/Pumpkin/tree/f3148434337dc93028386ad909ee75c96a2f93ed) where both versions exist.
+
 Suppose we have a plugin that gives the winner of a minigame a gold display name. When the next round starts, the plugin calls `player.clear-display-name()` to put the player’s name back.
 
 Now let’s say we want a single method for both jobs. We make the name in `player.set-display-name` optional and remove `clear-display-name`. New plugins can pass `none` to clear the name. What happens to the plugin that’s already on the server?
@@ -64,19 +68,19 @@ Look up the same method in [`api diff`](./commands#compare) and you’ll see `re
 
 The compiler follows nested types. Changing a record inside a list can affect every operation that accepts or returns that list, even if you didn’t edit any of those functions.
 
-### How the server loads the plugin
+### How the example host loads the plugin
 
 At build time the compiler starts with the active contract and follows each `from` back through the frozen contracts. It builds a route from each supported version to the current one. The generated `runtime_tracks.rs` contains the supported versions and the code to register their imports with Wasmtime.
 
 When an old interface has the same functions, types and routes, the host can reuse its current bindings. Otherwise it registers the members of the historical interface individually. An old plugin still sees just the methods its interface declares.
 
-At load time the [Wasm host](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/crates/pumpkin-wasm-host/src/runtime.rs) reads the plugin’s metadata. A package version such as `0.2.1` selects the `0.2` contract. For an older supported component, the host [adjusts the outer export names](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/crates/pumpkin-wasm-host/src/runtime/tracks.rs) in memory so the current bindings can find them. The imports still refer to the old version. That’s how a call to `clear-display-name` reaches the generated function above. The plugin file on disk stays untouched.
+At load time the example host reads the plugin’s metadata. A package version such as `0.2.1` selects the `0.2` contract. For an older supported component, the host [adjusts the outer export names](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/crates/pumpkin-wasm-host/src/runtime/tracks.rs) in memory so the current bindings can find them. The imports still refer to the old version. That’s how a call to `clear-display-name` reaches the generated function above. The plugin file on disk stays untouched.
 
 This path applies to WebAssembly components. The native WIT loader requires the current contract.
 
 ## Frozen contracts {#versions}
 
-A contract covers a major and minor version. The WIT package also has a patch number. For our minigame, these are the files we’d look at in Pumpkin.
+A contract covers a major and minor version. The WIT package also has a patch number. For our minigame, these are the files we’d look at in the example fork.
 
 - `crates/pumpkin-plugin-wit/v0.2/`\
   The WIT files used to build 0.2 plugins.
@@ -326,7 +330,7 @@ Use a unique, unconditional, safe function visible outside its own module. A syn
 
 Each file describes one step. Suppose 0.2 called `send(string)`, 0.3 changed the argument to an integer, 0.4 renamed the operation to `post`, and 0.5 changed the argument to a boolean. The compiler can carry the first adapter through the rename. It can’t decide how two custom adapters should compose.
 
-The [compiler test](https://github.com/MegalithOfficial/Pumpkin/blob/f3148434337dc93028386ad909ee75c96a2f93ed/tools/pumpkin-api-compiler/src/compat/tests.rs#L405-L431) keeps every frozen file intact and adds this rule to the last step.
+The [compiler test](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/compat/tests.rs#L405-L431) keeps every frozen file intact and adds this rule to the last step.
 
 ```json [rules]
 {

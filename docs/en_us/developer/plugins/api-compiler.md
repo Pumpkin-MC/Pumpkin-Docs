@@ -4,7 +4,7 @@ import ApiCompiler from '../../../.vitepress/components/ApiCompiler.vue'
 
 # Plugin API Compiler
 
-We write the methods we expose to plugins in Rust. We define events alongside the game code that fires them. The [API compiler](https://github.com/Pumpkin-MC/Pumpkin/tree/fa70c4b51/tools/pumpkin-api-compiler) reads both and generates the interface a plugin sees and the code Pumpkin needs to implement it.
+We write the methods we expose to plugins in Rust. We define events alongside the game code that fires them. The [API compiler](https://github.com/Pumpkin-MC/Pumpkin/tree/e4ed72ac2/tools/pumpkin-api-compiler) reads both and generates the interface a plugin sees and the code Pumpkin needs to implement it.
 
 To try it yourself, [add a function](./api-compiler/adding-a-function) that reads a whole list of UUIDs in one call. The [type mapping reference](./api-compiler/type-mapping) covers the Rust signatures you can use.
 
@@ -24,7 +24,7 @@ We wanted to write the event once and have Pumpkin work out the rest from its de
 
 The compiler reads [methods and resources](./api-compiler/methods) from the `#[api]` declarations in `pumpkin-plugin-host`. It finds [events](./api-compiler/events) by looking for structs that derive `Event` in `pumpkin-core`. We choose which methods a plugin can call. Making a Rust method public in the game code alone won’t expose it to plugins.
 
-Both sets of declarations end up in the same WebAssembly Interface Types (WIT) package. Start with `world plugin` in [plugin.wit](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-wit/v0.2/plugin.wit). Read the imports and exports from the plugin’s point of view. You import a method from Pumpkin to get a player’s position. You export a callback so Pumpkin can call you when an event fires.
+Both sets of declarations end up in the same WebAssembly Interface Types (WIT) package. Start with `world plugin` in [plugin.wit](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-wit/v0.2/plugin.wit). Read the imports and exports from the plugin’s point of view. You import a method from Pumpkin to get a player’s position. You export a callback so Pumpkin can call you when an event fires.
 
 Once the compiler resolves the types in that package, it generates code for each side. That’s why you see `event_bindings.rs` twice in the diagram. The server uses its copy to find the right Rust event. The SDK uses its copy to pick the methods that read and update it.
 
@@ -38,6 +38,6 @@ That means a plugin you built before we added camera angles can still change whe
 
 ## When the compiler runs
 
-Cargo runs the compiler from [build.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-wasm-host/build.rs) when it builds `pumpkin-wasm-host`. That output stays in Cargo’s build directory. We use [`pumpkin-codegen`](./api-compiler/commands#generate) to update the WIT files and the Rust SDK in the repository. By the time Pumpkin loads a plugin, both steps are already done.
+Cargo runs the compiler from [build.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-wasm-host/build.rs) when it builds `pumpkin-wasm-host`. That output stays in Cargo’s build directory. We use [`pumpkin-codegen`](./api-compiler/commands#generate) to update the WIT files and the Rust SDK in the repository. By the time Pumpkin loads a plugin, both steps are already done.
 
 [Compiler internals](./api-compiler/internals) follows the UUID example from the Rust syntax tree to the generated host method and the copy of the interface that ships with the SDK.

@@ -22,7 +22,7 @@ We can return one [optional UUID](./type-mapping#containers) per line. The plugi
 
 Start with an active development contract. We’ll use the `0.2.1` package in this example. If your contract is frozen, [prepare and activate its successor](./commands#freeze) first. Use the package version that introduces the function for `since`.
 
-Open [uuid.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/uuid.rs) in `pumpkin-plugin-host`. The module already imports `api` and defines `Uuid`. Add just the function in the first tab. The second tab shows what you should get after generation.
+Open [uuid.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/uuid.rs) in `pumpkin-plugin-host`. The module already imports `api` and defines `Uuid`. Add just the function in the first tab. The second tab shows what you should get after generation.
 
 ::: code-group
 
@@ -45,7 +45,7 @@ parse-many: func(entries: list<string>) -> list<option<uuid>>;
 
 `parse` already knows which strings make a valid UUID. Using it here keeps both functions in agreement. Notice the `map`. Changing it to `filter_map` would lose the very information we wanted to keep.
 
-Why don’t we have to register the function anywhere? The [plugin world](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-wit/v0.2/plugin.wit) already imports `uuid`. The compiler picks up public functions marked with `#[api]` in that module. There’s no player handle or server context involved.
+Why don’t we have to register the function anywhere? The [plugin world](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-wit/v0.2/plugin.wit) already imports `uuid`. The compiler picks up public functions marked with `#[api]` in that module. There’s no player handle or server context involved.
 
 ## Update the local SDK {#generate}
 
