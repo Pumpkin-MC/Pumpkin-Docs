@@ -1,38 +1,67 @@
 # Basic Logic
 
-This section covers the basic structure of a Pumpkin plugin in Python.
+Python plugins can use a script with a metadata file or a class that registers
+itself with the SDK.
 
-## Plugin Class
+## Script-style plugins
 
-Every Python plugin must inherit from the `Plugin` class. This class provides the base structure and methods needed for the server to interact with your plugin.
+Put your plugin functions in the Python file selected by `plugin.toml`, as shown
+in the [Quick Start](./quick-start). The build tool validates the metadata and
+embeds it in the WebAssembly component.
 
-```python
-from pumpkin_api import Plugin, PluginMetadata, context
+### Metadata
+
+- `name` defaults to the entrypoint filename without `.py`.
+- `version` defaults to `"0.1.0"`.
+- `author` takes one name. Use `authors = ["Alice", "Bob"]` instead for a list of names.
+- `description` defaults to an empty string.
+- `dependencies` and `permissions` are lists of strings and default to empty lists.
+- `entrypoint` defaults to `"main.py"`.
+
+### Lifecycle callbacks
+
+Use `on_load` to initialize your plugin and `on_unload` to clean up. Both are
+optional. Each can be a regular `def` or an `async def` and can take either no
+arguments or one required positional argument. That argument is a
+`pumpkin_api.simple.Context`, whose `data_folder` property gives the plugin's
+data directory as a `pathlib.Path`.
+
+## Class-based plugins
+
+If you prefer the class-based API, inherit from `Plugin`, return your metadata
+from the `metadata` method, and call `register_plugin`:
+
+```python [main.py]
+from pumpkin_api import Plugin, context, logging, metadata, register_plugin
+
 
 class MyPlugin(Plugin):
-    def metadata(self) -> PluginMetadata:
-        # Define plugin metadata here
-        pass
+    def metadata(self) -> metadata.PluginMetadata:
+        return metadata.PluginMetadata(
+            name="hello-python",
+            version="0.1.0",
+            authors=["you"],
+            description="My first Pumpkin plugin.",
+            dependencies=[],
+            permissions=[],
+        )
 
-    def on_load(self, ctx: context.Context) -> None:
-        # Code to run when the plugin is loaded
-        pass
+    def on_load(self, ctx: context.Context):
+        logging.log(logging.Level.INFO, "Hello from Python!")
 
-    def on_unload(self, ctx: context.Context) -> None:
-        # Code to run when the plugin is unloaded
-        pass
+    def on_unload(self, ctx: context.Context):
+        logging.log(logging.Level.INFO, "Goodbye from Python!")
+
+
+register_plugin(MyPlugin)
 ```
 
-## Plugin Metadata
+Pass the Python file to the build tool:
 
-The `metadata` method must return a `PluginMetadata` object, which contains information about your plugin.
+```bash
+pumpkin-plugin-build main.py
+```
 
-- `name`: The name of your plugin.
-- `version`: The version of your plugin.
-- `authors`: A list of authors.
-- `description`: A short description of what your plugin does.
-
-## Loading and Unloading
-
-- `on_load`: This method is called when the server loads your plugin. You should use this to register events, commands, and perform any initialization.
-- `on_unload`: This method is called when the server unloads your plugin. Use this for cleanup if necessary.
+A module name such as `pumpkin-plugin-build main` also works. If
+`pumpkin-plugin-build` cannot find `plugin.toml` and you omit the argument, it
+asks you to specify the metadata file or Python entrypoint.
