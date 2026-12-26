@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ diagram: 'build' | 'teleport' | 'internals', left: string, right: string }>()
+defineProps<{ diagram: 'build' | 'teleport' | 'internals', left: string, right: string, packageLabel?: string }>()
 </script>
 
 <template>
@@ -17,7 +17,7 @@ defineProps<{ diagram: 'build' | 'teleport' | 'internals', left: string, right: 
                 <div><b>api::collect</b><span>Interface, Operation</span></div>
                 <div><b>events::collect</b><span>Event, Field</span></div>
             </div>
-            <b>WIT package</b>
+            <b>{{ packageLabel ?? 'WIT package' }}</b>
             <span>wit_parser::Resolve</span>
         </template>
         <b v-else>PlayerTeleportEvent</b>
