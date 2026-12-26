@@ -229,6 +229,20 @@ export const zhCN = defineConfig({
                         collapsed: true,
                         items: [
                             { text: "概述", link: "/zh_cn/developer/plugins/" },
+                            {
+                                text: "插件 API 编译器",
+                                collapsed: true,
+                                items: [
+                                    { text: "概述", link: "/zh_cn/developer/plugins/api-compiler" },
+                                    { text: "方法与资源", link: "/zh_cn/developer/plugins/api-compiler/methods" },
+                                    { text: "事件", link: "/zh_cn/developer/plugins/api-compiler/events" },
+                                    { text: "版本兼容性", link: "/zh_cn/developer/plugins/api-compiler/compatibility" },
+                                    { text: "编译器命令", link: "/zh_cn/developer/plugins/api-compiler/commands" },
+                                    { text: "添加函数", link: "/zh_cn/developer/plugins/api-compiler/adding-a-function" },
+                                    { text: "类型映射", link: "/zh_cn/developer/plugins/api-compiler/type-mapping" },
+                                    { text: "编译器内部原理", link: "/zh_cn/developer/plugins/api-compiler/internals" },
+                                ],
+                            },
                             { text: "添加插件加载器", link: "/zh_cn/developer/plugins/loaders" },
                             { text: "WASM 签名与校验", link: "/zh_cn/developer/plugins/wasm-signing" },
                         ],

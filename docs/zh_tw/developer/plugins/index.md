@@ -49,6 +49,7 @@ Pumpkin 提供模組化、多執行環境的插件引擎，設計目標是效能
 
 深入瞭解 Pumpkin 插件系統的內部機制：
 
+- **[插件 API 編譯器](/zh_tw/developer/plugins/api-compiler)** 以一個 Rust 方法和玩家傳送事件為例，介紹 WIT、主機綁定和 Rust SDK 的生成過程。
 - **[新增插件載入器](/zh_tw/developer/plugins/loaders)**：為新的指令碼語言和執行階段實現 `PluginLoader` trait 的分步指南。
 - **[WASM 簽名與驗證](/zh_tw/developer/plugins/wasm-signing)**：Ed25519 加密簽名、W3C `wasmsign2` 自訂節和市集授權驗證的詳細規範。
 
