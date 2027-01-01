@@ -3,7 +3,7 @@
 On a Linux server you usually want Pumpkin to start at boot, restart if it crashes and keep running after you log out. On distributions that use systemd (Debian, Ubuntu, Fedora, Arch, openSUSE and most others) a *unit file* does all of that. This page walks through a minimal, hardened unit for a Pumpkin server.
 
 ::: tip NixOS
-NixOS users do not need to write a unit by hand: the `services.pumpkin-mc` module described on the [Getting Started](../#nixos-module) page already runs Pumpkin as a systemd service.
+NixOS users do not need to write a unit by hand: the `services.pumpkin` module described on the [Getting Started](../#nixos-module) page already runs Pumpkin as a systemd service.
 :::
 
 ## 1. Create a user and a directory
