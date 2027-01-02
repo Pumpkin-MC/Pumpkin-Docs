@@ -4,50 +4,59 @@ This guide will help you get started with writing Pumpkin server plugins using P
 
 ## Installation
 
-First, you need to install the `pumpkin-api-py` library:
+Install Python 3.11 or newer, then install the `pumpkin-api-py` library:
 
 ```bash
-pip install pumpkin-api-py
+python -m pip install pumpkin-api-py
 ```
 
 ## Creating your first plugin
 
-Create a file named `main.py` and add the following content:
+Create a directory for your plugin. Inside it, create `main.py` with two
+functions that log when the server loads and unloads the plugin:
 
-```python
-from pumpkin_api import (
-    Plugin, PluginMetadata, register_plugin, 
-    server, event, command, text, context
-)
+```python [main.py]
+from pumpkin_api.simple import INFO, log
 
-class MyPlugin(Plugin):
-    def metadata(self) -> PluginMetadata:
-        return PluginMetadata(
-            name="my-plugin",
-            version="0.1.0",
-            authors=["you"],
-            description="An example plugin."
-        )
 
-    def on_load(self, ctx: context.Context) -> None:
-        print("Python plugin loaded!")
-        
-        # Register an event handler
-        self.register_event(ctx, event.EventType.PLAYER_JOIN_EVENT, self.on_player_join)
+def on_load():
+    log(INFO, "Hello from Python!")
 
-    def on_player_join(self, srv: server.Server, evt: event.PlayerJoinEventData) -> event.PlayerJoinEventData:
-        print(f"Player {evt.player.get_name()} joined!")
-        return evt
 
-register_plugin(MyPlugin)
+def on_unload():
+    log(INFO, "Goodbye from Python!")
+```
+
+In the same directory, create `plugin.toml` to describe your plugin:
+
+```toml [plugin.toml]
+name = "hello-python"
+version = "0.1.0"
+author = "you"
+description = "My first Pumpkin plugin."
 ```
 
 ## Building the plugin
 
-Build your plugin into a WebAssembly component using the provided build tool:
+From the directory containing `plugin.toml`, run:
 
 ```bash
-pumpkin-plugin-build main -o my_plugin.wasm
+pumpkin-plugin-build
 ```
 
-This will generate a `my_plugin.wasm` file that you can place in the `plugins` folder of your Pumpkin server.
+Copy the generated `plugin.wasm` into your Pumpkin server's `plugins` directory
+and start the server. Look for `Hello from Python!` in the server log.
+
+The build tool looks for `plugin.toml` in the current directory. You can pass a
+different metadata file explicitly and use `-o` to name the output:
+
+```bash
+pumpkin-plugin-build path/to/plugin.toml -o hello.wasm
+```
+
+By default, the build tool uses the `main.py` next to `plugin.toml`. To use a different file, add
+`entrypoint = "src/hello.py"` to `plugin.toml`. The path is relative to the
+metadata file and must stay within its directory.
+
+See [Basic Logic](./basic-logic) for more about metadata and lifecycle
+callbacks, or to use the class-based API.
