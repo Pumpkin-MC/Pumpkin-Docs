@@ -3,7 +3,7 @@
 在 Linux 服务器上，你通常希望 Pumpkin 开机自启、崩溃后自动重启，并在你退出登录后继续运行。在使用 systemd 的发行版（Debian、Ubuntu、Fedora、Arch、openSUSE 以及大多数其他发行版）上，一个*单元文件*就能完成上述所有工作。本页将带你为一个 Pumpkin 服务器编写一个最小化的、经过安全加固的单元文件。
 
 ::: tip NixOS
-NixOS 用户无需手动编写单元文件：[快速开始](../#nixos-module)页面中描述的 `services.pumpkin-mc` 模块已经将 Pumpkin 作为 systemd 服务运行。
+NixOS 用户无需手动编写单元文件：[快速开始](../#nixos-module)页面中描述的 `services.pumpkin` 模块已经将 Pumpkin 作为 systemd 服务运行。
 :::
 
 ## 1. 创建用户和目录
