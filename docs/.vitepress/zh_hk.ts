@@ -209,6 +209,20 @@ export const zhHK = defineConfig({
                         collapsed: true,
                         items: [
                             { text: "概述", link: "/zh_hk/developer/plugins/" },
+                            {
+                                text: "插件 API 編譯器",
+                                collapsed: true,
+                                items: [
+                                    { text: "概述", link: "/zh_hk/developer/plugins/api-compiler" },
+                                    { text: "方法與資源", link: "/zh_hk/developer/plugins/api-compiler/methods" },
+                                    { text: "事件", link: "/zh_hk/developer/plugins/api-compiler/events" },
+                                    { text: "版本相容性", link: "/zh_hk/developer/plugins/api-compiler/compatibility" },
+                                    { text: "編譯器指令", link: "/zh_hk/developer/plugins/api-compiler/commands" },
+                                    { text: "新增函數", link: "/zh_hk/developer/plugins/api-compiler/adding-a-function" },
+                                    { text: "類型對映", link: "/zh_hk/developer/plugins/api-compiler/type-mapping" },
+                                    { text: "編譯器內部原理", link: "/zh_hk/developer/plugins/api-compiler/internals" },
+                                ],
+                            },
                             { text: "新增插件載入器", link: "/zh_hk/developer/plugins/loaders" },
                             { text: "WASM 簽名與校驗", link: "/zh_hk/developer/plugins/wasm-signing" },
                         ],

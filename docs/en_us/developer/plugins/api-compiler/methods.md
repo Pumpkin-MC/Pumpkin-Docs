@@ -1,6 +1,6 @@
 # Methods and resources
 
-If you’re adding a method to the plugin API, start in [pumpkin-plugin-host](https://github.com/Pumpkin-MC/Pumpkin/tree/fa70c4b51/crates/pumpkin-plugin-host/src). Import `pumpkin_macros::api` and put `#[api]` on the function you want to expose. For a method on an existing resource, check the `impl` first. It may already export every public method in the block.
+If you’re adding a method to the plugin API, start in [pumpkin-plugin-host](https://github.com/Pumpkin-MC/Pumpkin/tree/e4ed72ac2/crates/pumpkin-plugin-host/src). Import `pumpkin_macros::api` and put `#[api]` on the function you want to expose. For a method on an existing resource, check the `impl` first. It may already export every public method in the block.
 
 | What you’re changing | Macro options |
 | --- | --- |
@@ -8,13 +8,13 @@ If you’re adding a method to the plugin API, start in [pumpkin-plugin-host](ht
 | [WIT name and execution](#execution) | `name`, `blocking` |
 | [Errors returned to the plugin](#errors) | `guest_allocation_error` |
 | [Where a method appears](#method) | `method`, `resource_method` |
-| [Types shared by interfaces](#imports) | `import`, `alias`, `constants`, `owner`, `mapped` |
+| [Types shared by interfaces](#imports) | `import`, `alias`, `generate_from`, `constants`, `owner`, `mapped` |
 | [Value types](#values) | `structural`, `mirror`, `flags` |
 | [API versions](#source) | `since`, `deprecated` |
 
 ## Free functions
 
-Take [uuid.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/uuid.rs). The plugin passes a string to `parse` and gets a UUID back. There’s no receiver, so we expose `parse` as a free function.
+Take [uuid.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/uuid.rs). The plugin passes a string to `parse` and gets a UUID back. There’s no receiver, so we expose `parse` as a free function.
 
 ::: code-group
 
@@ -74,11 +74,11 @@ resource player {
 
 :::
 
-Why no `#[api]` on `is_sneaking`? The attribute on the `impl` covers it. The compiler takes the resource name from the receiver type and converts it to kebab-case. `Player` becomes `player` and `CommandNode` becomes `command-node`. `mapped` lets the generated host code wrap the value it finds in the resource table in our [Player](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/player.rs) tuple struct. The plugin sees neither the `Arc` nor the fields of `CorePlayer`.
+Why no `#[api]` on `is_sneaking`? The attribute on the `impl` covers it. The compiler takes the resource name from the receiver type and converts it to kebab-case. `Player` becomes `player` and `CommandNode` becomes `command-node`. `mapped` lets the generated host code wrap the value it finds in the resource table in our [Player](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/player.rs) tuple struct. The plugin sees neither the `Arc` nor the fields of `CorePlayer`.
 
 ### When the receiver has a different name
 
-A plugin holds a `text-component`, but the methods in [text.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/text.rs#L13-L51) live on `Text`. Here’s how the two names fit together.
+A plugin holds a `text-component`, but the methods in [text.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/text.rs#L13-L51) live on `Text`. Here’s how the two names fit together.
 
 ```rust
 pub type TextComponent = pumpkin_util::text::TextComponent;
@@ -99,11 +99,11 @@ impl Text {
 
 `name` keeps the published resource name. The plain alias `TextComponent` matches it by spelling, so the compiler treats the return value as an owned handle. The host uses `Text` as a view when a method borrows that handle. See the two `From` implementations in the linked file for shared and mutable borrows.
 
-Keep the alias unannotated when an `impl` already declares the resource. Use `#[api(resource)]` on an alias only when a handwritten WIT fragment already declares the resource and there’s no generated `impl`. For example, [gametest.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/gametest.rs#L8-L14) binds `SimulatedPlayer` to `SimulatedPlayerHandle` this way.
+Keep the alias unannotated when an `impl` already declares the resource. Use `#[api(resource)]` on an alias only when a handwritten WIT fragment already declares the resource and there’s no generated `impl`. For example, [gametest.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/gametest.rs#L8-L14) binds `SimulatedPlayer` to `SimulatedPlayerHandle` this way.
 
 ### Constructors, static functions and ownership
 
-Here’s a small example based on the [compiler tests](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/api/tests.rs). `Meter` only holds a number, so we can store it directly. Change tabs to see which of the five functions make it into WIT.
+Here’s a small example based on the [compiler tests](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/api/tests.rs). `Meter` only holds a number, so we can store it directly. Change tabs to see which of the five functions make it into WIT.
 
 ::: code-group
 
@@ -159,7 +159,7 @@ What happens to the two handles after `combine(a, b)`? You can still call `a.rea
 
 ## Names and execution {#execution}
 
-The Rust method that copies an item stack is called `copy`. The published WIT calls it `clone`. We keep the old spelling with `name` in [item_stack.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/item_stack.rs).
+The Rust method that copies an item stack is called `copy`. The published WIT calls it `clone`. We keep the old spelling with `name` in [item_stack.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/item_stack.rs).
 
 ::: code-group
 
@@ -179,9 +179,9 @@ clone: async func() -> item-stack;
 
 With no override, `get_max_count` becomes `get-max-count`. Use kebab-case for WIT names. You can’t rename a constructor or mark it `static_method`.
 
-If a name is a Rust keyword, use a raw identifier on the host. For example, `#[api] pub fn r#move() {}` exports `move: func();` in WIT. Rust plugins call `move_()`. The SDK uses the same trailing underscore for [function re-exports](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/sdk.rs#L411-L424) and generated forwarding methods.
+If a name is a Rust keyword, use a raw identifier on the host. For example, `#[api] pub fn r#move() {}` exports `move: func();` in WIT. Rust plugins call `move_()`. The SDK uses the same trailing underscore for [function re-exports](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/sdk.rs#L411-L424) and generated forwarding methods.
 
-In [boss_bar.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/boss_bar.rs), `get_health` is an `async fn` and `set_health` is a regular `fn` with `#[api(blocking)]`. The plugin can await both.
+In [boss_bar.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/boss_bar.rs), `get_health` is an `async fn` and `set_health` is a regular `fn` with `#[api(blocking)]`. The plugin can await both.
 
 ```wit [boss-bar.wit]
 get-health: async func() -> f32;
@@ -222,7 +222,7 @@ constructor(title: text-component, color: boss-bar-color, division: boss-bar-div
 
 Pumpkin supplies `ctx`. The plugin starts with `title`. You can take one shared `&HostContext<'_>` per operation. The outer `HostResult` also stays on the host. If `ctx.require_server()?` fails, the call traps.
 
-A plugin can reasonably expect invalid JSON, though. [Text::from_json](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/text.rs) gives the caller an error it can handle.
+A plugin can reasonably expect invalid JSON, though. [Text::from_json](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/text.rs) gives the caller an error it can handle.
 
 ::: code-group
 
@@ -295,26 +295,50 @@ If you’re updating older code, replace `resource = "player"` on an importing a
 
 ### Importing values
 
-These declarations come from [item_stack.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/item_stack.rs).
+The compiler looks up the Rust alias in kebab case. In `item_stack.rs`, `AttributeModifier` gives us `attribute-modifier` even though the Rust type on the right is called `Modifier`.
 
 ```rust [item_stack.rs]
-#[api(import = "data-components")]
-pub type DataComponent = pumpkin_data::data_component::DataComponent;
-
-#[api(import = "attributes", name = "attribute-modifier")]
+#[api(import = "attributes")]
 pub type AttributeModifier = pumpkin_core::entity::attributes::Modifier;
 
+#[api(import = "common", name = "nbt-tree")]
+pub type NbtOutput = NbtTag;
+```
+
+We use `name` for `NbtOutput` because the type in `common` is called `nbt-tree`. If you need `NbtOutput` in another module, import `nbt-tree` from `common` there too. The Rust alias doesn’t add a type called `nbt-output` to `item-stack.wit`. Both imports use existing conversions. You can find the two `From` implementations for `Modifier` in the [Wasm host](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-wasm-host/src/item_stack.rs).
+
+### Generating enum conversions
+
+When the Rust variants match the WIT cases, we can ask the compiler to write both `From` implementations. Take `Screen`. We need it in event payloads and when a plugin opens a GUI.
+
+::: code-group
+
+```rust [event_types.rs]
+#[api(import = "screens", generate_from)]
+pub type Screen = pumpkin_data::screen::WindowType;
+```
+
+```rust [gui.rs]
+#[api(import = "screens")]
+pub type Screen = crate::event_types::Screen;
+```
+
+:::
+
+Put `generate_from` on just one import of `screens.screen`. The GUI uses the same conversions. We import from `screens` in both files because `event_types.rs` has no WIT interface of its own. Adding `name = "screen"` to either declaration would leave both the WIT and the conversions unchanged.
+
+Some Rust types use associated constants for the cases. In `item_stack.rs` we only need to turn the plugin’s choice into a reference to one of those constants.
+
+```rust [item_stack.rs]
 #[api(import = "attributes", constants = pumpkin_data::attributes::Attributes)]
 pub type Attribute = &'static pumpkin_data::attributes::Attributes;
 ```
 
-- `import` alone looks up the kebab-case alias name. For an external Rust enum such as `DataComponent`, the compiler generates conversions for the cases of `data-component`. A declared record with a matching name uses ordinary value conversions.
-- `name` selects the source WIT type explicitly. The `attribute-modifier` example uses existing `From` conversions for `Modifier`.
-- `constants` tells the compiler where to find the associated constants that represent the enum cases on the Rust side. Give it a Rust path without quotes. Use it with `import` alone.
+Pass the path without quotes. Use `constants` for this one-way conversion and `generate_from` for matching enums. Either accepts `name` when the WIT type has a different name.
 
 ### Renaming a handle
 
-[GameTest](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/gametest.rs#L8-L9) calls a world a dimension. Compare the source declaration with the generated import.
+[GameTest](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/gametest.rs#L8-L9) calls a world a dimension. Compare the source declaration with the generated import.
 
 ```rust
 #[api(import = "world", name = "world", alias = "dimension")]
@@ -329,7 +353,7 @@ A parameter of type `&Dimension` becomes `borrow<dimension>`. The resource still
 
 ### Two imports with the same name
 
-Both packet interfaces export `clientbound-packet`. In [player.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/player.rs) we give each import a local name.
+Both packet interfaces export `clientbound-packet`. In [player.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/player.rs) we give each import a local name.
 
 ::: code-group
 
@@ -350,9 +374,9 @@ use bedrock-packets.{clientbound-packet as bedrock-packet};
 
 :::
 
-`alias` requires both `import` and `name`. It changes the name inside the importing interface only. The optional `mapped` here selects a host conversion for the packet. The plugin still passes a packet even though the Rust function works with `Option<Bytes>`.
+Use `alias` with `import` to change the name inside the importing interface. You can omit `name` when the Rust alias already gives you the source WIT name. The optional `mapped` here selects a host conversion for the packet. The plugin still passes a packet even though the Rust function works with `Option<Bytes>`.
 
-You’ll also see `#[api(import = "forms", mapped)]` when the names already agree, and `#[api(mapped)]` on [CustomEnchantment](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/enchantments.rs) for a type in the current interface. A mapped value passed directly as an argument needs an async or blocking operation. A list of mapped values needs a synchronous one.
+You’ll also see `#[api(import = "forms", mapped)]` when the names already agree, and `#[api(mapped)]` on [CustomEnchantment](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/enchantments.rs) for a type in the current interface. If another module needs the same adapter, repeat the mapped import there. A mapped value passed directly as an argument needs an async or blocking operation. A list of mapped values needs a synchronous one.
 
 ### Choosing where a type lives
 
@@ -365,7 +389,7 @@ pub struct SpawnPoint {
 }
 ```
 
-This [compiler test](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/output.rs) puts the WIT record in `player` while keeping the Rust struct in `actions`. Use `owner` by itself on a struct or enum. Omit it for a type in its own interface.
+This [compiler test](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/tools/pumpkin-api-compiler/src/output.rs) puts the WIT record in `player` while keeping the Rust struct in `actions`. Use `owner` by itself on a struct or enum. Omit it for a type in its own interface.
 
 ## Records, enums and flags {#values}
 
@@ -382,7 +406,7 @@ Use plain `#[api]` on a struct with public named fields for a WIT record. An enu
 
 ### Reusing an existing Rust type
 
-[common.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/common.rs) already has access to Pumpkin’s RGB color type. We use `structural` to read the fields from that definition. The WIT names are shorter, so we supply the three renames.
+[common.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/common.rs) already has access to Pumpkin’s RGB color type. We use `structural` to read the fields from that definition. The WIT names are shorter, so we supply the three renames.
 
 ::: code-group
 
@@ -404,15 +428,28 @@ record rgb-color {
 
 :::
 
-The alias must point to a concrete type the compiler can find in the workspace. For a definition in a different WIT interface, use the form `#[api(import = "limits", name = "bounds", structural)]`. Field order matters even when every field has the same type.
+The alias must point to a concrete type the compiler can find in the workspace. To use `bounds` from another interface, put `#[api(import = "limits", structural)]` on a Rust alias called `Bounds`. If you call it `Range`, add `name = "bounds"`. Field order matters even when every field has the same type.
 
-If you keep a separate Rust enum with the same unit variants as an internal one, `mirror` generates both `From` implementations. For example, [boss_bar.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/boss_bar.rs) puts `#[api(mirror = "BossbarColor")]` on `BossBarColor`. The variant names must match. Use `mirror` alone.
+### Keeping an existing enum case
 
-This is where the [Rust macro](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-macros/src/lib.rs#L1167-L1215) and the [API compiler](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/tools/pumpkin-api-compiler/src/api.rs) do different jobs. Apart from generating those conversions for `mirror`, the macro passes the Rust item through. The compiler reads the annotations from the source files. A successful build of `pumpkin-plugin-host` alone doesn’t check every option.
+When Java 26.4.1 came out, plugins already knew the WIT case `v-26-4`. In [player.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/player.rs) we map the new Rust variant to that case too.
+
+```rust
+#[api(structural(V_26_4_1 = "v-26-4"))]
+pub type JavaMinecraftVersion = pumpkin_util::version::JavaMinecraftVersion;
+```
+
+A plugin sees `v-26-4` for both versions. If it sends that case back, the host gets `V_26_4`. The [host test](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-wasm-host/src/events/server.rs#L340-L347) checks all three conversions.
+
+### Mirroring a Rust enum
+
+In `boss_bar.rs` we have two Rust enums. The game uses `BossbarColor` and the plugin API exposes `BossBarColor`. We put `#[api(mirror = BossbarColor)]` on `BossBarColor` so we can convert either way. In `command.rs` the two enums have the same name, so we use the full path, `#[api(mirror = pumpkin_core::world::bossbar::BossbarColor)]`.
+
+Use `mirror` on its own and pass a Rust path without quotes or generic arguments. Both enums must have the same unit variants. The Rust macro writes these two `From` implementations when you build `pumpkin-plugin-host`. The API compiler reads the annotations separately and generates [imported enum conversions](#generating-enum-conversions) when you build `pumpkin-wasm-host`.
 
 ### Selecting multiple flags
 
-A world generation overlay can run in several phases. [world_chunks.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/world_chunks.rs) uses `flags` so a plugin can select any combination. Every field must be a public `bool`.
+A world generation overlay can run in several phases. [world_chunks.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/world_chunks.rs) uses `flags` so a plugin can select any combination. Every field must be a public `bool`.
 
 ::: code-group
 
@@ -443,7 +480,7 @@ flags overlay-phases {
 
 ## Modules and versions {#source}
 
-The compiler starts at [lib.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-plugin-host/src/lib.rs). If you add a file and forget its `pub mod`, the compiler won’t see it. Usually the file name gives you the interface name. Three module constants let you keep an existing WIT layout.
+The compiler starts at [lib.rs](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-plugin-host/src/lib.rs). If you add a file and forget its `pub mod`, the compiler won’t see it. Usually the file name gives you the interface name. Three module constants let you keep an existing WIT layout.
 
 - `pub const API_INTERFACE: &str = "world";` puts the declarations in `world_chunks.rs` in the same interface as those in `world.rs`.
 - `pub const API_SINCE: &str = "0.1.0";` sets the interface’s introduction version. Modules sharing an interface must agree.
@@ -483,7 +520,7 @@ Put all options for an item in one `#[api(...)]`. The compiler rejects repeated 
 
 Now add a method next to `is_sneaking`. The server builds, but a plugin using your local Rust SDK gets “method not found”. Look for the method in `crates/pumpkin-plugin-api/wit/plugin.wit` first.
 
-When Cargo builds `pumpkin-wasm-host`, its [build script](https://github.com/Pumpkin-MC/Pumpkin/blob/fa70c4b51/crates/pumpkin-wasm-host/build.rs) runs the API compiler. Cargo puts the result in the host’s build directory. The Rust SDK still uses the copy in its own directory.
+When Cargo builds `pumpkin-wasm-host`, its [build script](https://github.com/Pumpkin-MC/Pumpkin/blob/e4ed72ac2/crates/pumpkin-wasm-host/build.rs) runs the API compiler. Cargo puts the result in the host’s build directory. The Rust SDK still uses the copy in its own directory.
 
 To update the WIT files and the Rust SDK together, run this from the root of the Pumpkin checkout.
 

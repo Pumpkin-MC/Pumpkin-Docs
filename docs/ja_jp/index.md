@@ -80,12 +80,12 @@ docker run --rm \
 
 ## Nix / NixOS
 
-Pumpkin は [nixpkgs](https://github.com/NixOS/nixpkgs) で `pumpkin-mc` パッケージとして利用できます（[@DerGrumpf](https://github.com/DerGrumpf) がメンテナンス）。また、systemd サービスとして実行するための `services.pumpkin-mc` NixOS モジュールも提供されています。
+Pumpkin は [nixpkgs](https://github.com/NixOS/nixpkgs) で `pumpkin` パッケージとして利用できます（[@DerGrumpf](https://github.com/DerGrumpf) がメンテナンス）。また、systemd サービスとして実行するための `services.pumpkin` NixOS モジュールも提供されています。
 
 ### インストールせずに試す
 
 ```shell
-nix run nixpkgs#pumpkin-mc
+nix run nixpkgs#pumpkin
 ```
 
 ### NixOS モジュール {#nixos-module}
@@ -93,21 +93,21 @@ nix run nixpkgs#pumpkin-mc
 `configuration.nix` に以下を追加します:
 
 ```nix
-services.pumpkin-mc = {
+services.pumpkin = {
   enable = true;
   openFirewall = true;
 };
 ```
 
-これは Pumpkin を強化された systemd サービス（`DynamicUser`、`ProtectSystem = "strict"`、追加のケイパビリティなし）として `/var/lib/pumpkin-mc` 配下で実行します。このモジュールは、Java/Bedrock/query/プロキシのネットワーキング、ホワイトリスト、ワールドストレージ、ログ、PvP など、`pumpkin.toml` の大部分に対する型付きオプションを公開しており、まだ対応していない項目には自由形式の `settings` オプションがあります。
+これは Pumpkin を強化された systemd サービス（`DynamicUser`、`ProtectSystem = "strict"`、追加のケイパビリティなし）として `/var/lib/pumpkin` 配下で実行します。このモジュールは、Java/Bedrock/query/プロキシのネットワーキング、ホワイトリスト、ワールドストレージ、ログ、PvP など、`pumpkin.toml` の大部分に対する型付きオプションを公開しており、まだ対応していない項目には自由形式の `settings` オプションがあります。
 
 > [!NOTE]
 > Velocity 転送シークレットは Nix ストアに保存されるのではなく、サービス起動時にファイルから読み込まれます（`proxy.velocity.secretFile` 経由）。そのため、`sops-nix` や `agenix` のようなシークレットマネージャーと組み合わせて利用できます。
 
-オプションの完全なリストについては[モジュールのソース](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix)を参照するか、次を実行してください:
+オプションの完全なリストについては[モジュールのソース](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin.nix)を参照するか、次を実行してください:
 
 ```shell
-nixos-option services.pumpkin-mc
+nixos-option services.pumpkin
 ```
 
 ## テストサーバー

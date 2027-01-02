@@ -3,7 +3,7 @@
 Linux サーバーでは通常、Pumpkin を起動時に自動で開始し、クラッシュしたら再起動し、ログアウト後も実行し続けるようにしたいものです。systemd を使用するディストリビューション（Debian、Ubuntu、Fedora、Arch、openSUSE など大部分）では、*ユニットファイル* がそのすべてを担います。このページでは、Pumpkin サーバー向けの最小限で強化されたユニットを順を追って説明します。
 
 ::: tip NixOS
-NixOS ユーザーはユニットを手で書く必要はありません。[クイックスタート](../#nixos-module)ページで説明されている `services.pumpkin-mc` モジュールが、Pumpkin をすでに systemd サービスとして実行します。
+NixOS ユーザーはユニットを手で書く必要はありません。[クイックスタート](../#nixos-module)ページで説明されている `services.pumpkin` モジュールが、Pumpkin をすでに systemd サービスとして実行します。
 :::
 
 ## 1. ユーザーとディレクトリを作成する

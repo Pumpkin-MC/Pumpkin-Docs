@@ -80,12 +80,12 @@ docker run --rm \
 
 ## Nix / NixOS
 
-Pumpkin 以 `pumpkin-mc` 软件包的形式收录于 [nixpkgs](https://github.com/NixOS/nixpkgs)（由 [@DerGrumpf](https://github.com/DerGrumpf) 维护），同时提供 `services.pumpkin-mc` NixOS 模块，可将其作为 systemd 服务运行。
+Pumpkin 以 `pumpkin` 软件包的形式收录于 [nixpkgs](https://github.com/NixOS/nixpkgs)（由 [@DerGrumpf](https://github.com/DerGrumpf) 维护），同时提供 `services.pumpkin` NixOS 模块，可将其作为 systemd 服务运行。
 
 ### 无需安装即可试用
 
 ```shell
-nix run nixpkgs#pumpkin-mc
+nix run nixpkgs#pumpkin
 ```
 
 ### NixOS 模块 {#nixos-module}
@@ -93,21 +93,21 @@ nix run nixpkgs#pumpkin-mc
 将以下内容添加到你的 `configuration.nix`：
 
 ```nix
-services.pumpkin-mc = {
+services.pumpkin = {
   enable = true;
   openFirewall = true;
 };
 ```
 
-这会在 `/var/lib/pumpkin-mc` 下以经过安全加固的 systemd 服务运行 Pumpkin（`DynamicUser`、`ProtectSystem = "strict"`，无额外权能）。该模块为 `pumpkin.toml` 中的大部分配置提供了带类型的选项，包括 Java/基岩版/Query/代理网络、白名单、世界存储、日志、PVP 等，另有一个 `settings` 自由格式选项，可用于尚未覆盖的配置。
+这会在 `/var/lib/pumpkin` 下以经过安全加固的 systemd 服务运行 Pumpkin（`DynamicUser`、`ProtectSystem = "strict"`，无额外权能）。该模块为 `pumpkin.toml` 中的大部分配置提供了带类型的选项，包括 Java/基岩版/Query/代理网络、白名单、世界存储、日志、PVP 等，另有一个 `settings` 自由格式选项，可用于尚未覆盖的配置。
 
 > [!NOTE] 注意
 > Velocity 转发密钥会在服务启动时从文件中读取（通过 `proxy.velocity.secretFile`），而不会存储在 Nix store 中，因此可与 `sops-nix` 或 `agenix` 等密钥管理器配合使用。
 
-完整选项列表请参阅[模块源码](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin-mc.nix)，或运行：
+完整选项列表请参阅[模块源码](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/games/pumpkin.nix)，或运行：
 
 ```shell
-nixos-option services.pumpkin-mc
+nixos-option services.pumpkin
 ```
 
 ## 测试服务器
