@@ -338,6 +338,18 @@ export const enUS = defineConfig({
                                 text: "Events",
                                 link: "/plugin-dev/python/events",
                             },
+                            {
+                                text: "Players, Worlds, and Entities",
+                                link: "/plugin-dev/python/players-and-worlds",
+                            },
+                            {
+                                text: "Items, Inventories, and Recipes",
+                                link: "/plugin-dev/python/items",
+                            },
+                            {
+                                text: "Data, Tasks, and Plugin Messages",
+                                link: "/plugin-dev/python/data",
+                            },
                         ],
                     },
                     {
